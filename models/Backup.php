@@ -42,7 +42,17 @@ class Backup
      */
     public static function getBackupDir(): string
     {
-        return realpath(__DIR__ . '/../backups') ?: (__DIR__ . '/../backups');
+        $localDir = realpath(__DIR__ . '/../backups') ?: (__DIR__ . '/../backups');
+        if (is_dir($localDir) && is_writable($localDir)) {
+            return $localDir;
+        }
+
+        // Fallback to system temp dir on read-only serverless hosts (e.g. Vercel)
+        $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'equityflow_backups';
+        if (!is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0750, true);
+        }
+        return realpath($tmpDir) ?: $tmpDir;
     }
 
     /**
