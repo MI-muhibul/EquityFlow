@@ -118,11 +118,14 @@ class Transaction
             ];
         }
 
-        $pdo = Database::getConnection();
+        $pdo   = Database::getConnection();
+        $ownTx = !$pdo->inTransaction();
 
         try {
-            // Begin transactional boundary
-            $pdo->beginTransaction();
+            // Begin transactional boundary when not already inside an outer transaction
+            if ($ownTx) {
+                $pdo->beginTransaction();
+            }
 
             // 1. Lock and validate active customer record for atomic update, strictly scoped to user_id
             $stmtCust = $pdo->prepare(
@@ -132,7 +135,7 @@ class Transaction
             $customer = $stmtCust->fetch();
 
             if (!$customer) {
-                $pdo->rollBack();
+                if ($ownTx) $pdo->rollBack();
                 return [
                     'success'     => false,
                     'txn_id'      => null,
@@ -410,7 +413,9 @@ class Transaction
             }
 
             // Commit all changes atomically
-            $pdo->commit();
+            if ($ownTx) {
+                $pdo->commit();
+            }
 
             return [
                 'success'     => true,
@@ -420,7 +425,7 @@ class Transaction
             ];
 
         } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
+            if ($ownTx && $pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             return [

@@ -105,6 +105,9 @@ if (!function_exists('navClass')) {
                 <a href="index.php?page=dashboard" class="nav-link<?= navClass('dashboard', $activePage) ?>">
                     <?= e(t('nav_dashboard')) ?>
                 </a>
+                <a href="index.php?page=quick-sale" class="nav-link<?= navClass('quick-sale', $activePage) ?>">
+                    <?= e(t('nav_quick_sale')) ?>
+                </a>
                 <a href="index.php?page=customers" class="nav-link<?= navClass('customers', $activePage) ?>">
                     <?= e(t('nav_customers')) ?>
                 </a>

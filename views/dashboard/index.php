@@ -36,7 +36,10 @@ declare(strict_types=1);
             </p>
         </div>
         <div class="d-flex flex-wrap gap-1">
-            <a href="index.php?page=transactions&amp;action=create" class="btn btn-primary btn-sm">
+            <a href="index.php?page=quick-sale" class="btn btn-primary btn-sm">
+                + <?= e(t('nav_quick_sale')) ?>
+            </a>
+            <a href="index.php?page=transactions&amp;action=create" class="btn btn-secondary btn-sm">
                 + <?= e(t('btn_new_transaction')) ?>
             </a>
             <a href="index.php?page=customers&amp;action=create" class="btn btn-secondary btn-sm">

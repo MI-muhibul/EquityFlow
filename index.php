@@ -47,6 +47,7 @@ $currentLang = get_current_lang();
 // -----------------------------------------------------------------------------
 $routeWhitelist = [
     'dashboard'    => 'DashboardController',
+    'quick-sale'   => 'QuickSaleController',
     'customers'    => 'CustomerController',
     'transactions' => 'TransactionController',
     'inventory'    => 'ProductController',

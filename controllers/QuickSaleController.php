@@ -1,0 +1,373 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * controllers/QuickSaleController.php
+ * -----------------------------------------------------------------------------
+ * Controller for Quick Sale (POS) counter, checkout, printable receipt,
+ * sales history, and authorized sale voiding.
+ * -----------------------------------------------------------------------------
+ */
+
+require_once __DIR__ . '/../config/constants.php';
+require_once __DIR__ . '/../config/auth_guard.php';
+require_once __DIR__ . '/../config/csrf.php';
+require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
+require_once __DIR__ . '/../models/QuickSale.php';
+require_once __DIR__ . '/../models/Product.php';
+require_once __DIR__ . '/../models/Customer.php';
+require_once __DIR__ . '/../models/Setting.php';
+
+class QuickSaleController
+{
+    public function handleRequest(): void
+    {
+        require_login();
+
+        $action = input_string($_GET, 'action', 'index');
+
+        switch ($action) {
+            case 'checkout':
+                $this->checkout();
+                break;
+            case 'receipt':
+                $this->receipt();
+                break;
+            case 'history':
+                $this->history();
+                break;
+            case 'void':
+                $this->voidSale();
+                break;
+            case 'index':
+            default:
+                $this->index();
+                break;
+        }
+    }
+
+    private function render404(): void
+    {
+        http_response_code(404);
+        $activePage = '404';
+        $pageTitle  = t('page_not_found');
+        require __DIR__ . '/../views/404.php';
+        exit;
+    }
+
+    private function &getCart(int $userId): array
+    {
+        if (!isset($_SESSION['pos_cart']) || !is_array($_SESSION['pos_cart'])) {
+            $_SESSION['pos_cart'] = [];
+        }
+        if (!isset($_SESSION['pos_cart'][$userId]) || !is_array($_SESSION['pos_cart'][$userId])) {
+            $_SESSION['pos_cart'][$userId] = [
+                'items'          => [],
+                'discount'       => '0.00',
+                'payment_method' => 'cash',
+                'cust_id'        => 0,
+            ];
+        }
+        return $_SESSION['pos_cart'][$userId];
+    }
+
+    private function redirectToCounter(string $query = ''): void
+    {
+        $url = 'index.php?page=quick-sale';
+        if ($query !== '') {
+            $url .= '&q=' . urlencode($query);
+        }
+        header('Location: ' . $url);
+        exit;
+    }
+
+    /**
+     * Counter page: fast product search + session cart + checkout form.
+     */
+    public function index(): void
+    {
+        $userId      = current_user_id();
+        $searchQuery = input_string($_GET, 'q', '');
+        $cart        = &$this->getCart($userId);
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+                flash_set('danger', t('error_csrf'));
+                $this->redirectToCounter($searchQuery);
+            }
+
+            $cartAction = input_string($_POST, 'cart_action', '');
+            $postQuery  = input_string($_POST, 'q', $searchQuery);
+
+            switch ($cartAction) {
+                case 'add_item':
+                    $prodId = input_int($_POST, 'prod_id', 0);
+                    $qty    = input_decimal($_POST, 'qty', 1.0);
+                    $prod   = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+
+                    if (!$prod) {
+                        flash_set('danger', t('error_product_not_found'));
+                    } elseif ($qty === null || $qty <= 0) {
+                        flash_set('danger', t('error_invalid_number'));
+                    } else {
+                        $existingQty = isset($cart['items'][$prodId]) ? (float)$cart['items'][$prodId] : 0.0;
+                        $newQty      = round($existingQty + $qty, 2);
+                        $stock       = (float)$prod['stock'];
+
+                        if ($newQty > $stock) {
+                            flash_set('danger', sprintf(t('pos_insufficient_stock'), (string)$prod['name'], format_qty($stock)));
+                        } else {
+                            $cart['items'][$prodId] = $newQty;
+                        }
+                    }
+                    $this->redirectToCounter($postQuery);
+                    break;
+
+                case 'update_qty':
+                    $prodId = input_int($_POST, 'prod_id', 0);
+                    $qty    = input_decimal($_POST, 'qty', 0.0);
+
+                    if ($qty === null || $qty <= 0) {
+                        unset($cart['items'][$prodId]);
+                    } else {
+                        $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+                        if (!$prod) {
+                            unset($cart['items'][$prodId]);
+                        } elseif ($qty > (float)$prod['stock']) {
+                            flash_set('danger', sprintf(t('pos_insufficient_stock'), (string)$prod['name'], format_qty((float)$prod['stock'])));
+                        } else {
+                            $cart['items'][$prodId] = round($qty, 2);
+                        }
+                    }
+                    $this->redirectToCounter($postQuery);
+                    break;
+
+                case 'remove_item':
+                    $prodId = input_int($_POST, 'prod_id', 0);
+                    unset($cart['items'][$prodId]);
+                    $this->redirectToCounter($postQuery);
+                    break;
+
+                case 'clear_cart':
+                    $cart['items']          = [];
+                    $cart['discount']       = '0.00';
+                    $cart['payment_method'] = 'cash';
+                    $cart['cust_id']        = 0;
+                    $this->redirectToCounter($postQuery);
+                    break;
+
+                case 'apply_discount':
+                    $disc = input_decimal($_POST, 'discount', 0.0);
+                    $cart['discount']       = ($disc !== null && $disc >= 0) ? number_format($disc, 2, '.', '') : '0.00';
+                    $pm                     = input_string($_POST, 'payment_method', $cart['payment_method']);
+                    if (in_array($pm, QuickSale::PAYMENT_METHODS, true)) {
+                        $cart['payment_method'] = $pm;
+                    }
+                    $cart['cust_id'] = input_int($_POST, 'cust_id', 0);
+                    $this->redirectToCounter($postQuery);
+                    break;
+            }
+        }
+
+        $products = QuickSale::searchProducts($userId, $searchQuery, 30);
+
+        // Hydrate cart items with live DB prices & stock
+        $cartLines = [];
+        $subtotal  = '0.00';
+
+        foreach ($cart['items'] as $prodId => $qty) {
+            $prod = Product::findById((int)$prodId, $userId);
+            if (!$prod) {
+                unset($cart['items'][$prodId]);
+                continue;
+            }
+            $qtyStr    = number_format((float)$qty, 2, '.', '');
+            $priceStr  = number_format((float)$prod['retail_price'], 2, '.', '');
+            $lineTotal = bcadd(bcmul($qtyStr, $priceStr, 4), '0.005', 2);
+            $subtotal  = bcadd($subtotal, $lineTotal, 2);
+
+            $cartLines[] = [
+                'prod_id'      => (int)$prod['prod_id'],
+                'name'         => (string)$prod['name'],
+                'unit'         => (string)$prod['base_unit'],
+                'stock'        => (float)$prod['stock'],
+                'qty'          => (float)$qtyStr,
+                'retail_price' => (float)$priceStr,
+                'line_total'   => (float)$lineTotal,
+            ];
+        }
+
+        $discountStr = number_format((float)$cart['discount'], 2, '.', '');
+        if (bccomp($discountStr, $subtotal, 2) > 0) {
+            $discountStr = $subtotal;
+        }
+        $payableTotal = bcsub($subtotal, $discountStr, 2);
+
+        $customers = Customer::getAll($userId);
+        $checkoutFormId = form_id_create('quick_sale_checkout');
+
+        $activePage = 'quick-sale';
+        $pageTitle  = t('pos_title');
+        require __DIR__ . '/../views/quick_sale/index.php';
+    }
+
+    /**
+     * Process Quick Sale checkout (POST only).
+     */
+    public function checkout(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirectToCounter();
+        }
+
+        $userId = current_user_id();
+
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            flash_set('danger', t('error_csrf'));
+            $this->redirectToCounter();
+        }
+
+        $idempotencyKey = input_string($_POST, 'form_id', '');
+        $cart           = &$this->getCart($userId);
+
+        // Handle double-click replay even if first click already cleared the cart
+        if (empty($cart['items']) && $idempotencyKey !== '') {
+            $existing = QuickSale::findByIdempotencyKey($userId, $idempotencyKey);
+            if ($existing !== null) {
+                header('Location: index.php?page=quick-sale&action=receipt&id=' . (int)$existing['sale_id']);
+                exit;
+            }
+        }
+
+        if (empty($cart['items'])) {
+            flash_set('danger', t('pos_cart_empty'));
+            $this->redirectToCounter();
+        }
+
+        $items = [];
+        foreach ($cart['items'] as $prodId => $qty) {
+            $items[] = [
+                'prod_id' => (int)$prodId,
+                'qty'     => (float)$qty,
+            ];
+        }
+
+        $paymentMethod = input_string($_POST, 'payment_method', 'cash');
+        $custId        = input_int($_POST, 'cust_id', 0);
+        $discount      = input_decimal($_POST, 'discount', 0.0) ?? 0.0;
+        $paidRaw       = input_string($_POST, 'paid_amount', '');
+        $paidAmount    = $paidRaw !== '' ? (input_decimal($_POST, 'paid_amount', null)) : null;
+        $note          = input_string($_POST, 'note', '');
+
+        // Consume form_id if present (still pass as idempotency_key to DB layer)
+        if ($idempotencyKey !== '') {
+            form_id_consume($idempotencyKey, 'quick_sale_checkout');
+        }
+
+        try {
+            $sale = QuickSale::checkout($userId, $items, [
+                'payment_method'  => $paymentMethod,
+                'cust_id'         => $custId > 0 ? $custId : null,
+                'discount'        => $discount,
+                'paid_amount'     => $paidAmount,
+                'idempotency_key' => $idempotencyKey !== '' ? $idempotencyKey : null,
+                'note'            => $note,
+            ]);
+
+            // Clear cart on success
+            $cart['items']          = [];
+            $cart['discount']       = '0.00';
+            $cart['payment_method'] = 'cash';
+            $cart['cust_id']        = 0;
+
+            flash_set('success', sprintf(t('pos_sale_completed'), (string)$sale['receipt_no']));
+            header('Location: index.php?page=quick-sale&action=receipt&id=' . (int)$sale['sale_id']);
+            exit;
+        } catch (\Throwable $e) {
+            flash_set('danger', $e->getMessage());
+            $this->redirectToCounter();
+        }
+    }
+
+    /**
+     * Printable receipt view for a specific sale (strictly scoped to user_id).
+     */
+    public function receipt(): void
+    {
+        $userId = current_user_id();
+        $saleId = input_int($_GET, 'id', 0);
+        if ($saleId <= 0) {
+            $this->render404();
+        }
+
+        $sale = QuickSale::findById($saleId, $userId);
+        if ($sale === null) {
+            $this->render404();
+        }
+
+        $shopName    = Setting::get($userId, 'shop_name', APP_NAME);
+        $shopPhone   = Setting::get($userId, 'shop_phone', '');
+        $shopAddress = Setting::get($userId, 'shop_address', '');
+
+        $activePage = 'quick-sale';
+        $pageTitle  = t('pos_receipt_title') . ' - ' . (string)$sale['receipt_no'];
+        require __DIR__ . '/../views/quick_sale/receipt.php';
+    }
+
+    /**
+     * Quick Sale history list with search & filters.
+     */
+    public function history(): void
+    {
+        $userId = current_user_id();
+        $page   = max(1, input_int($_GET, 'p', 1));
+        $filters = [
+            'q'              => input_string($_GET, 'q', ''),
+            'payment_method' => input_string($_GET, 'payment_method', ''),
+            'status'         => input_string($_GET, 'status', ''),
+        ];
+
+        $result = QuickSale::paginate($userId, $filters, $page, 20);
+
+        $activePage = 'quick-sale';
+        $pageTitle  = t('pos_history_title');
+        require __DIR__ . '/../views/quick_sale/history.php';
+    }
+
+    /**
+     * Void a completed sale with a reason (POST only).
+     */
+    public function voidSale(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: index.php?page=quick-sale&action=history');
+            exit;
+        }
+
+        $userId = current_user_id();
+        $saleId = input_int($_POST, 'sale_id', 0);
+
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            flash_set('danger', t('error_csrf'));
+            header('Location: index.php?page=quick-sale&action=history');
+            exit;
+        }
+
+        if ($saleId <= 0 || QuickSale::findById($saleId, $userId) === null) {
+            $this->render404();
+        }
+
+        $reason = input_string($_POST, 'void_reason', '');
+
+        try {
+            $voided = QuickSale::voidSale($saleId, $userId, $reason);
+            flash_set('success', sprintf(t('pos_sale_voided'), (string)$voided['receipt_no']));
+        } catch (\Throwable $e) {
+            flash_set('danger', $e->getMessage());
+        }
+
+        header('Location: index.php?page=quick-sale&action=receipt&id=' . $saleId);
+        exit;
+    }
+}
