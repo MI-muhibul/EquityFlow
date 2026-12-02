@@ -21,7 +21,7 @@ class SupplierController
     public function handleRequest(): void
     {
         require_login();
-        $action = input_string($_GET, 'action', 'index');
+        $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
             case 'create':
@@ -55,10 +55,10 @@ class SupplierController
     public function index(): void
     {
         $userId = current_user_id();
-        $page   = max(1, input_int($_GET, 'p', 1));
+        $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
-            'q'        => input_string($_GET, 'q', ''),
-            'with_due' => input_int($_GET, 'with_due', 0) === 1,
+            'q'        => input_string($_GET, 'q', 100) ?? '',
+            'with_due' => (input_int($_GET, 'with_due', 0) ?? 0) === 1,
         ];
 
         $result     = Supplier::paginate($userId, $filters, $page, 20);
@@ -80,10 +80,10 @@ class SupplierController
                 exit;
             }
 
-            $name    = input_string($_POST, 'name', '');
-            $phone   = input_string($_POST, 'phone', '');
-            $address = input_string($_POST, 'address', '');
-            $notes   = input_string($_POST, 'notes', '');
+            $name    = input_string($_POST, 'name', 120) ?? '';
+            $phone   = input_string($_POST, 'phone', 30) ?? '';
+            $address = input_string($_POST, 'address', 255) ?? '';
+            $notes   = input_string($_POST, 'notes', 255) ?? '';
 
             try {
                 $newId = Supplier::create($userId, $name, $phone, $address, $notes);
@@ -104,7 +104,7 @@ class SupplierController
     public function edit(): void
     {
         $userId     = current_user_id();
-        $supplierId = input_int($_GET, 'id', 0);
+        $supplierId = input_int($_GET, 'id', 1) ?? 0;
         $supplier   = $supplierId > 0 ? Supplier::findById($supplierId, $userId) : null;
         if (!$supplier) {
             $this->render404();
@@ -118,10 +118,10 @@ class SupplierController
                 exit;
             }
 
-            $name    = input_string($_POST, 'name', '');
-            $phone   = input_string($_POST, 'phone', '');
-            $address = input_string($_POST, 'address', '');
-            $notes   = input_string($_POST, 'notes', '');
+            $name    = input_string($_POST, 'name', 120) ?? '';
+            $phone   = input_string($_POST, 'phone', 30) ?? '';
+            $address = input_string($_POST, 'address', 255) ?? '';
+            $notes   = input_string($_POST, 'notes', 255) ?? '';
 
             try {
                 Supplier::update($supplierId, $userId, $name, $phone, $address, $notes);
@@ -141,7 +141,7 @@ class SupplierController
     public function view(): void
     {
         $userId     = current_user_id();
-        $supplierId = input_int($_GET, 'id', 0);
+        $supplierId = input_int($_GET, 'id', 1) ?? 0;
         $supplier   = $supplierId > 0 ? Supplier::findById($supplierId, $userId) : null;
         if (!$supplier) {
             $this->render404();
@@ -163,7 +163,7 @@ class SupplierController
         }
 
         $userId     = current_user_id();
-        $supplierId = input_int($_POST, 'supplier_id', 0);
+        $supplierId = input_int($_POST, 'supplier_id', 1) ?? 0;
 
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
@@ -175,11 +175,11 @@ class SupplierController
             $this->render404();
         }
 
-        $amount        = input_decimal($_POST, 'amount', 0.0) ?? 0.0;
-        $paymentMethod = input_string($_POST, 'payment_method', 'cash');
-        $purchaseId    = input_int($_POST, 'purchase_id', 0);
-        $paymentDate   = input_string($_POST, 'payment_date', date('Y-m-d'));
-        $note          = input_string($_POST, 'note', '');
+        $amount        = input_decimal($_POST, 'amount', 0.01) ?? 0.0;
+        $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
+        $purchaseId    = input_int($_POST, 'purchase_id', 0) ?? 0;
+        $paymentDate   = input_string($_POST, 'payment_date', 20) ?? date('Y-m-d');
+        $note          = input_string($_POST, 'note', 255) ?? '';
 
         try {
             Supplier::recordPayment(

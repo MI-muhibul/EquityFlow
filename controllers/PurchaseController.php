@@ -23,7 +23,7 @@ class PurchaseController
     public function handleRequest(): void
     {
         require_login();
-        $action = input_string($_GET, 'action', 'index');
+        $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
             case 'create':
@@ -64,10 +64,10 @@ class PurchaseController
     public function index(): void
     {
         $userId = current_user_id();
-        $page   = max(1, input_int($_GET, 'p', 1));
+        $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
-            'q'              => input_string($_GET, 'q', ''),
-            'payment_status' => input_string($_GET, 'payment_status', ''),
+            'q'              => input_string($_GET, 'q', 100) ?? '',
+            'payment_status' => input_string($_GET, 'payment_status', 20) ?? '',
         ];
 
         $result     = Purchase::paginate($userId, $filters, $page, 20);
@@ -88,16 +88,16 @@ class PurchaseController
                 exit;
             }
 
-            $formAction = input_string($_POST, 'form_action', 'add_item');
+            $formAction = input_string($_POST, 'form_action', 40) ?? 'add_item';
 
             if ($formAction === 'add_item') {
-                $prodId     = input_int($_POST, 'prod_id', 0);
-                $inputQty   = input_decimal($_POST, 'input_qty', 0.0) ?? 0.0;
-                $inputUnit  = input_string($_POST, 'input_unit', 'piece');
-                $convFactor = input_decimal($_POST, 'conversion_factor', 1.0) ?? 1.0;
+                $prodId     = input_int($_POST, 'prod_id', 1) ?? 0;
+                $inputQty   = input_decimal($_POST, 'input_qty', 0.01) ?? 0.0;
+                $inputUnit  = input_string($_POST, 'input_unit', 30) ?? 'piece';
+                $convFactor = input_decimal($_POST, 'conversion_factor', 0.0001) ?? 1.0;
                 $unitCost   = input_decimal($_POST, 'unit_cost', 0.0) ?? 0.0;
-                $batchNo    = input_string($_POST, 'batch_no', '');
-                $expiryDate = input_string($_POST, 'expiry_date', '');
+                $batchNo    = input_string($_POST, 'batch_no', 60) ?? '';
+                $expiryDate = input_string($_POST, 'expiry_date', 20) ?? '';
 
                 $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
                 if (!$prod) {
@@ -126,7 +126,7 @@ class PurchaseController
             }
 
             if ($formAction === 'remove_item') {
-                $idx = input_int($_POST, 'item_index', -1);
+                $idx = input_int($_POST, 'item_index', 0) ?? -1;
                 if (isset($draft['items'][$idx])) {
                     array_splice($draft['items'], $idx, 1);
                 }
@@ -141,12 +141,12 @@ class PurchaseController
             }
 
             if ($formAction === 'save_purchase') {
-                $supplierId    = input_int($_POST, 'supplier_id', 0);
-                $invoiceNo     = input_string($_POST, 'invoice_no', '');
-                $purchaseDate  = input_string($_POST, 'purchase_date', date('Y-m-d'));
+                $supplierId    = input_int($_POST, 'supplier_id', 1) ?? 0;
+                $invoiceNo     = input_string($_POST, 'invoice_no', 50) ?? '';
+                $purchaseDate  = input_string($_POST, 'purchase_date', 20) ?? date('Y-m-d');
                 $paidAmount    = input_decimal($_POST, 'paid_amount', 0.0) ?? 0.0;
-                $paymentMethod = input_string($_POST, 'payment_method', 'cash');
-                $note          = input_string($_POST, 'note', '');
+                $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
+                $note          = input_string($_POST, 'note', 255) ?? '';
 
                 try {
                     $created = Purchase::create($userId, $supplierId, $draft['items'], [
@@ -183,7 +183,7 @@ class PurchaseController
     public function view(): void
     {
         $userId     = current_user_id();
-        $purchaseId = input_int($_GET, 'id', 0);
+        $purchaseId = input_int($_GET, 'id', 1) ?? 0;
         $purchase   = $purchaseId > 0 ? Purchase::findById($purchaseId, $userId) : null;
         if (!$purchase) {
             $this->render404();

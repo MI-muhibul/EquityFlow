@@ -54,13 +54,13 @@ declare(strict_types=1);
 
 <!-- ===== Daily Business Management Summary Cards (Asia/Dhaka) ===== -->
 <section class="grid-stats" aria-label="<?= e(t('nav_dashboard')) ?> Summary" style="margin-bottom: 1.75rem;">
-    <a href="index.php?page=quick-sale&amp;action=history" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=quick-sale&amp;action=history" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_today_sales')) ?></span>
         <span class="stat-value total"><?= e(format_money((float)$stats['today_total_sales'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('pos_history_btn')) ?> &rarr;</span>
     </a>
 
-    <a href="index.php?page=cash-book" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=cash-book" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_cash_received')) ?></span>
         <span class="stat-value paid"><?= e(format_money((float)$stats['cash_received'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('nav_cash_book')) ?> (<?= e(format_money((float)$stats['closing_cash'])) ?>) &rarr;</span>
@@ -78,37 +78,37 @@ declare(strict_types=1);
         <span class="text-muted text-sm"><?= e(t('pos_pm_nagad')) ?></span>
     </div>
 
-    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_credit_sales')) ?></span>
         <span class="stat-value due"><?= e(format_money((float)$stats['credit_sales_baki'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('txn_type_credit')) ?> &rarr;</span>
     </a>
 
-    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_customer_joma')) ?></span>
         <span class="stat-value paid"><?= e(format_money((float)$stats['customer_joma'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('txn_type_payment')) ?> &rarr;</span>
     </a>
 
-    <a href="index.php?page=expenses" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=expenses" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_today_expenses')) ?></span>
         <span class="stat-value due"><?= e(format_money((float)$stats['today_expenses'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('nav_expenses')) ?> &rarr;</span>
     </a>
 
-    <a href="index.php?page=reports" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=reports" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_gross_profit')) ?></span>
         <span class="stat-value total"><?= e(format_money((float)$stats['gross_profit'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('nav_reports')) ?> &rarr;</span>
     </a>
 
-    <a href="index.php?page=reports" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=reports" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_net_profit')) ?></span>
         <span class="stat-value <?= $stats['net_profit'] >= 0 ? 'paid' : 'due' ?>"><?= e(format_money((float)$stats['net_profit'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('dash_after_expenses')) ?> &rarr;</span>
     </a>
 
-    <a href="index.php?page=customers" class="stat-card" style="text-decoration: none; display: block;">
+    <a href="index.php?page=customers" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_total_outstanding')) ?></span>
         <span class="stat-value due"><?= e(format_money((float)$stats['total_outstanding'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('card_low_stock')) ?>: <?= (int)$stats['low_stock'] ?> &rarr;</span>
@@ -235,7 +235,15 @@ declare(strict_types=1);
                                     <?= e($rt['type'] === 'payment' ? t('txn_type_payment') : t('txn_type_credit')) ?>
                                 </span>
                             </td>
-                            <td><?= e((string)$rt['payment_method']) ?></td>
+                            <td><?= e(match ((string)$rt['payment_method']) {
+                                'cash'   => t('pos_pm_cash'),
+                                'bkash'  => t('pos_pm_bkash'),
+                                'nagad'  => t('pos_pm_nagad'),
+                                'bank'   => t('pm_bank'),
+                                'other'  => t('pos_pm_other'),
+                                'credit' => t('txn_type_credit'),
+                                default  => (string)$rt['payment_method'],
+                            }) ?></td>
                             <td class="text-right"><strong><?= e(format_money((float)$rt['amount'])) ?></strong></td>
                         </tr>
                     <?php endforeach; ?>

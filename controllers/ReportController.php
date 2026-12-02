@@ -55,8 +55,8 @@ class ReportController
     public function exportCsv(): void
     {
         $userId     = current_user_id() ?? (int)$_SESSION['user_id'];
-        $periodType = input_string($_GET, 'period', 'daily');
-        $refDate    = input_string($_GET, 'date', Expense::todayDhaka());
+        $periodType = input_string($_GET, 'period', 20) ?? 'daily';
+        $refDate    = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
         $csv        = Report::exportFinancialCsv($userId, $periodType, $refDate);
 
         $filename = 'equityflow-report-' . preg_replace('/[^a-z0-9_-]/i', '', $periodType) . '-' . date('Ymd') . '.csv';
@@ -93,8 +93,8 @@ class ReportController
         $pastReports = Report::getPastReports($userId);
 
         // 6. Daily / Weekly / Monthly Financial Statement (Asia/Dhaka)
-        $periodType       = input_string($_GET, 'period', 'daily');
-        $refDate          = input_string($_GET, 'date', Expense::todayDhaka());
+        $periodType       = input_string($_GET, 'period', 20) ?? 'daily';
+        $refDate          = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
         $periodInfo       = Report::resolveDhakaPeriod($periodType, $refDate);
         $statement        = Report::getFinancialStatement($userId, $periodInfo['start_date'], $periodInfo['end_date']);
         $productPerf      = Report::getProductPerformance($userId, $periodInfo['start_date'], $periodInfo['end_date']);

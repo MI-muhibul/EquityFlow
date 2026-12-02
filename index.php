@@ -14,7 +14,7 @@ if (
 ) {
     header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 }
-header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:");
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:");
 
 /**
  * EquityFlow - Front Controller & Request Router
@@ -51,6 +51,12 @@ if (isset($_GET['lang'])) {
     set_lang((string)$_GET['lang']);
 }
 $currentLang = get_current_lang();
+
+// Handle explicit theme switch (?theme=light or ?theme=dark)
+if (isset($_GET['theme']) && in_array((string)$_GET['theme'], ['light', 'dark'], true)) {
+    $_SESSION['theme'] = (string)$_GET['theme'];
+}
+$currentTheme = $_SESSION['theme'] ?? 'dark';
 
 // -----------------------------------------------------------------------------
 // Route Whitelist (Mapping ?page=name to Controller Class)

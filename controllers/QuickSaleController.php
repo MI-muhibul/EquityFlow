@@ -25,7 +25,7 @@ class QuickSaleController
     {
         require_login();
 
-        $action = input_string($_GET, 'action', 'index');
+        $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
             case 'checkout':
@@ -88,7 +88,7 @@ class QuickSaleController
     public function index(): void
     {
         $userId      = current_user_id();
-        $searchQuery = input_string($_GET, 'q', '');
+        $searchQuery = input_string($_GET, 'q', 100) ?? '';
         $cart        = &$this->getCart($userId);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -97,13 +97,13 @@ class QuickSaleController
                 $this->redirectToCounter($searchQuery);
             }
 
-            $cartAction = input_string($_POST, 'cart_action', '');
-            $postQuery  = input_string($_POST, 'q', $searchQuery);
+            $cartAction = input_string($_POST, 'cart_action', 40) ?? '';
+            $postQuery  = input_string($_POST, 'q', 100) ?? $searchQuery;
 
             switch ($cartAction) {
                 case 'add_item':
-                    $prodId = input_int($_POST, 'prod_id', 0);
-                    $qty    = input_decimal($_POST, 'qty', 1.0);
+                    $prodId = input_int($_POST, 'prod_id', 1) ?? 0;
+                    $qty    = input_decimal($_POST, 'qty', 0.01) ?? 1.0;
                     $prod   = $prodId > 0 ? Product::findById($prodId, $userId) : null;
 
                     if (!$prod) {
@@ -125,8 +125,8 @@ class QuickSaleController
                     break;
 
                 case 'update_qty':
-                    $prodId = input_int($_POST, 'prod_id', 0);
-                    $qty    = input_decimal($_POST, 'qty', 0.0);
+                    $prodId = input_int($_POST, 'prod_id', 1) ?? 0;
+                    $qty    = input_decimal($_POST, 'qty', 0.0) ?? 0.0;
 
                     if ($qty === null || $qty <= 0) {
                         unset($cart['items'][$prodId]);
@@ -144,7 +144,7 @@ class QuickSaleController
                     break;
 
                 case 'remove_item':
-                    $prodId = input_int($_POST, 'prod_id', 0);
+                    $prodId = input_int($_POST, 'prod_id', 1) ?? 0;
                     unset($cart['items'][$prodId]);
                     $this->redirectToCounter($postQuery);
                     break;
@@ -160,16 +160,16 @@ class QuickSaleController
                 case 'apply_discount':
                     $disc = input_decimal($_POST, 'discount', 0.0);
                     $cart['discount']       = ($disc !== null && $disc >= 0) ? number_format($disc, 2, '.', '') : '0.00';
-                    $pm                     = input_string($_POST, 'payment_method', $cart['payment_method']);
+                    $pm                     = input_string($_POST, 'payment_method', 20) ?? $cart['payment_method'];
                     if (in_array($pm, QuickSale::PAYMENT_METHODS, true)) {
                         $cart['payment_method'] = $pm;
                     }
-                    $cart['cust_id'] = input_int($_POST, 'cust_id', 0);
+                    $cart['cust_id'] = input_int($_POST, 'cust_id', 0) ?? 0;
                     $this->redirectToCounter($postQuery);
                     break;
 
                 case 'toggle_favorite':
-                    $prodId = input_int($_POST, 'prod_id', 0);
+                    $prodId = input_int($_POST, 'prod_id', 1) ?? 0;
                     if ($prodId > 0) {
                         Product::toggleFavorite($prodId, $userId);
                     }
@@ -177,7 +177,7 @@ class QuickSaleController
                     break;
 
                 case 'repeat_sale':
-                    $repeatSaleId = input_int($_POST, 'sale_id', 0);
+                    $repeatSaleId = input_int($_POST, 'sale_id', 0) ?? 0;
                     $lastItems    = QuickSale::getLastSaleItems($userId, $repeatSaleId);
                     if (empty($lastItems)) {
                         flash_set('danger', t('pos_no_sales'));
@@ -259,7 +259,7 @@ class QuickSaleController
             $this->redirectToCounter();
         }
 
-        $idempotencyKey = input_string($_POST, 'form_id', '');
+        $idempotencyKey = input_string($_POST, 'form_id', 100) ?? '';
         $cart           = &$this->getCart($userId);
 
         // Handle double-click replay even if first click already cleared the cart
@@ -284,12 +284,12 @@ class QuickSaleController
             ];
         }
 
-        $paymentMethod = input_string($_POST, 'payment_method', 'cash');
-        $custId        = input_int($_POST, 'cust_id', 0);
+        $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
+        $custId        = input_int($_POST, 'cust_id', 0) ?? 0;
         $discount      = input_decimal($_POST, 'discount', 0.0) ?? 0.0;
-        $paidRaw       = input_string($_POST, 'paid_amount', '');
-        $paidAmount    = $paidRaw !== '' ? (input_decimal($_POST, 'paid_amount', null)) : null;
-        $note          = input_string($_POST, 'note', '');
+        $paidRaw       = input_string($_POST, 'paid_amount', 30) ?? '';
+        $paidAmount    = $paidRaw !== '' ? input_decimal($_POST, 'paid_amount', 0.0) : null;
+        $note          = input_string($_POST, 'note', 255) ?? '';
 
         // Consume form_id if present (still pass as idempotency_key to DB layer)
         if ($idempotencyKey !== '') {
@@ -327,7 +327,7 @@ class QuickSaleController
     public function receipt(): void
     {
         $userId = current_user_id();
-        $saleId = input_int($_GET, 'id', 0);
+        $saleId = input_int($_GET, 'id', 1) ?? 0;
         if ($saleId <= 0) {
             $this->render404();
         }
@@ -352,11 +352,11 @@ class QuickSaleController
     public function history(): void
     {
         $userId = current_user_id();
-        $page   = max(1, input_int($_GET, 'p', 1));
+        $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
-            'q'              => input_string($_GET, 'q', ''),
-            'payment_method' => input_string($_GET, 'payment_method', ''),
-            'status'         => input_string($_GET, 'status', ''),
+            'q'              => input_string($_GET, 'q', 100) ?? '',
+            'payment_method' => input_string($_GET, 'payment_method', 20) ?? '',
+            'status'         => input_string($_GET, 'status', 20) ?? '',
         ];
 
         $result = QuickSale::paginate($userId, $filters, $page, 20);
@@ -377,7 +377,7 @@ class QuickSaleController
         }
 
         $userId = current_user_id();
-        $saleId = input_int($_POST, 'sale_id', 0);
+        $saleId = input_int($_POST, 'sale_id', 1) ?? 0;
 
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
@@ -389,7 +389,7 @@ class QuickSaleController
             $this->render404();
         }
 
-        $reason = input_string($_POST, 'void_reason', '');
+        $reason = input_string($_POST, 'void_reason', 255) ?? '';
 
         try {
             $voided = QuickSale::voidSale($saleId, $userId, $reason);

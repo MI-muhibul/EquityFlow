@@ -258,6 +258,31 @@ Through rigorous QA testing, the following architectural and environment constra
 - [x] 18. Settings and pure PDO SQL database backup
 - [x] 19. Testing, bug fixes, and performance benchmarking
 - [x] 20. Final documentation and v1.0 release
+- [x] 21. Quick Sale (POS), Suppliers, Purchases, Multi-Batch Costing, Daily Cash Book, Expenses, UTF-8 CSV Reports, and Security/Backup Hardening
+
+## Retail Operations & Financial Reporting (v1.1+)
+
+- **Quick Sale (POS):** Walk-in & *baki* checkout, favorites, frequent/recent quick-picks, one-tap quantities, repeat last sale, idempotent checkout, printable receipts, and authorized voiding (`models/QuickSale.php`, `controllers/QuickSaleController.php`).
+- **Suppliers & Purchase Invoices:** Supplier ledger, partial/full payments (Cash, bKash, Nagad, Bank, Other), carton-to-piece conversion, and multi-batch cost/expiry tracking (`models/Supplier.php`, `models/Purchase.php`).
+- **Daily Cash Book & Expenses:** Physical cash drawer reconciliation (`Opening + Cash Sales + Cash Payments - Cash Expenses - Refunds - Withdrawals = Closing`) excluding mobile/credit sales, plus categorized operating expenses (`models/CashBook.php`, `models/Expense.php`).
+- **Financial Reports:** `Asia/Dhaka` Daily/Weekly/Monthly accounting profit (`Revenue - COGS - Discounts - Returns - Operating Expenses = Net Profit`), best-selling & slow-moving products, and Bangla-safe UTF-8 BOM CSV export (`models/Report.php`).
+- **Security & Backups:** Root `.htaccess` protection, security headers, strict `user_id` isolation, 18-table multi-tenant SQL backup, and documented restore procedure (`docs/BACKUP_AND_RESTORE.md`).
+
+## Deployment Instructions
+
+1. **Database Setup:** Import `database/schema.sql` (or run `database/migrations/002_*.sql` through `008_*.sql` sequentially on an existing database).
+2. **Environment Config:** Copy `.env.example` to `.env` and configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_ENV=production`, and Google OAuth credentials (optional).
+3. **Apache / XAMPP:** Ensure `mod_rewrite` is enabled so `.htaccess` blocks `.env`, `.git`, `backups/`, and internal PHP directories.
+4. **Vercel Serverless:** Deploy with `vercel.json` (`vercel-php@0.9.0`). Configure environment variables in Vercel Project Settings. Use **Settings -> Download (.sql)** for instant backup streaming (since `/tmp` is ephemeral on serverless hosts).
+5. **Run Regression Suite:**
+   ```bash
+   php tests/test_financial_correctness.php
+   php tests/test_inventory_movements.php
+   php tests/test_quick_sale.php
+   php tests/test_grocery_operations.php
+   php tests/test_financial_reporting.php
+   php tests/test_security_and_backup.php
+   ```
 
 ## Out of Scope and Future Plans
 

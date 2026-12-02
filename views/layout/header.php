@@ -56,9 +56,10 @@ if (!function_exists('navClass')) {
         return '';
     }
 }
+$currentTheme = $_SESSION['theme'] ?? 'dark';
 ?>
 <!DOCTYPE html>
-<html lang="<?= e($currentLang) ?>" dir="ltr">
+<html lang="<?= e($currentLang) ?>" dir="ltr" data-theme="<?= e($currentTheme) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -145,6 +146,21 @@ if (!function_exists('navClass')) {
                 </svg>
             </summary>
             <div class="hamburger-menu" role="menu">
+                <?php if ($isLoggedIn): ?>
+                    <div class="mobile-only-nav">
+                        <a href="index.php?page=dashboard" class="menu-item<?= navClass('dashboard', $activePage) ?>" role="menuitem"><span><?= e(t('nav_dashboard')) ?></span></a>
+                        <a href="index.php?page=quick-sale" class="menu-item<?= navClass('quick-sale', $activePage) ?>" role="menuitem"><span><?= e(t('nav_quick_sale')) ?></span></a>
+                        <a href="index.php?page=customers" class="menu-item<?= navClass('customers', $activePage) ?>" role="menuitem"><span><?= e(t('nav_customers')) ?></span></a>
+                        <a href="index.php?page=transactions" class="menu-item<?= navClass('transactions', $activePage) ?>" role="menuitem"><span><?= e(t('nav_transactions')) ?></span></a>
+                        <a href="index.php?page=inventory" class="menu-item<?= navClass('inventory', $activePage) ?>" role="menuitem"><span><?= e(t('nav_inventory')) ?></span></a>
+                        <a href="index.php?page=suppliers" class="menu-item<?= navClass('suppliers', $activePage) ?>" role="menuitem"><span><?= e(t('nav_suppliers')) ?></span></a>
+                        <a href="index.php?page=purchases" class="menu-item<?= navClass('purchases', $activePage) ?>" role="menuitem"><span><?= e(t('nav_purchases')) ?></span></a>
+                        <a href="index.php?page=expenses" class="menu-item<?= navClass('expenses', $activePage) ?>" role="menuitem"><span><?= e(t('nav_expenses')) ?></span></a>
+                        <a href="index.php?page=cash-book" class="menu-item<?= navClass('cash-book', $activePage) ?>" role="menuitem"><span><?= e(t('nav_cash_book')) ?></span></a>
+                        <a href="index.php?page=reports" class="menu-item<?= navClass('reports', $activePage) ?>" role="menuitem"><span><?= e(t('nav_reports')) ?></span></a>
+                        <div class="menu-divider" role="separator"></div>
+                    </div>
+                <?php endif; ?>
                 <div class="menu-section-label">
                     &#127760; <?= $currentLang === 'en' ? 'Language (English)' : 'ভাষা (বাংলা)' ?>
                 </div>
@@ -156,16 +172,15 @@ if (!function_exists('navClass')) {
                     <span>English</span>
                     <?php if ($currentLang === 'en'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
                 </a>
+                <div class="menu-divider" role="separator"></div>
+                <a href="index.php?theme=<?= $currentTheme === 'dark' ? 'light' : 'dark' ?>" class="menu-item" role="menuitem">
+                    <span><?= $currentTheme === 'dark' ? '☀️ ' . e(t('theme_light')) : '🌙 ' . e(t('theme_dark')) ?></span>
+                </a>
 
                 <?php if ($isLoggedIn): ?>
                     <a href="index.php?page=settings" class="menu-item<?= navClass('settings', $activePage) ?>" role="menuitem">
                         <span>&#9881;&#65039; <?= e(t('nav_settings')) ?></span>
                     </a>
-                    <div class="menu-divider" role="separator"></div>
-                <?php endif; ?>
-
-                
-                <?php if ($isLoggedIn): ?>
                     <div class="menu-divider" role="separator"></div>
                     <form method="POST" action="index.php?page=auth&amp;action=logout" style="margin:0;">
                         <?= csrf_field() ?>

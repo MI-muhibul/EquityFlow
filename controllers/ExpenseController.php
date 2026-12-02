@@ -13,7 +13,7 @@ class ExpenseController
     public function handleRequest(): void
     {
         require_login();
-        $action = input_string($_GET, 'action', 'index');
+        $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
             case 'create':
@@ -32,11 +32,11 @@ class ExpenseController
     public function index(): void
     {
         $userId = current_user_id();
-        $page   = max(1, input_int($_GET, 'p', 1));
+        $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
-            'category' => input_string($_GET, 'category', ''),
-            'from'     => input_string($_GET, 'from', ''),
-            'to'       => input_string($_GET, 'to', ''),
+            'category' => input_string($_GET, 'category', 40) ?? '',
+            'from'     => input_string($_GET, 'from', 20) ?? '',
+            'to'       => input_string($_GET, 'to', 20) ?? '',
         ];
 
         $result     = Expense::paginate($userId, $filters, $page, 20);
@@ -62,11 +62,11 @@ class ExpenseController
         }
 
         $userId        = current_user_id();
-        $category      = input_string($_POST, 'category', 'other');
-        $amount        = input_decimal($_POST, 'amount', 0.0) ?? 0.0;
-        $expenseDate   = input_string($_POST, 'expense_date', Expense::todayDhaka());
-        $paymentMethod = input_string($_POST, 'payment_method', 'cash');
-        $description   = input_string($_POST, 'description', '');
+        $category      = input_string($_POST, 'category', 40) ?? 'other';
+        $amount        = input_decimal($_POST, 'amount', 0.01) ?? 0.0;
+        $expenseDate   = input_string($_POST, 'expense_date', 20) ?? Expense::todayDhaka();
+        $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
+        $description   = input_string($_POST, 'description', 255) ?? '';
 
         try {
             Expense::create($userId, $category, $amount, $expenseDate, $description, $paymentMethod);
@@ -93,7 +93,7 @@ class ExpenseController
         }
 
         $userId    = current_user_id();
-        $expenseId = input_int($_POST, 'expense_id', 0);
+        $expenseId = input_int($_POST, 'expense_id', 1) ?? 0;
 
         if ($expenseId > 0 && Expense::delete($expenseId, $userId)) {
             flash_set('success', t('exp_deleted'));

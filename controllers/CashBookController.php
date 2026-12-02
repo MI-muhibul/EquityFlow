@@ -13,7 +13,7 @@ class CashBookController
     public function handleRequest(): void
     {
         require_login();
-        $action = input_string($_GET, 'action', 'index');
+        $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
             case 'set_opening':
@@ -32,7 +32,7 @@ class CashBookController
     public function index(): void
     {
         $userId = current_user_id();
-        $date   = input_string($_GET, 'date', CashBook::todayDhaka());
+        $date   = input_string($_GET, 'date', 20) ?? CashBook::todayDhaka();
         if ($date === '') {
             $date = CashBook::todayDhaka();
         }
@@ -50,7 +50,7 @@ class CashBookController
             exit;
         }
 
-        $date = input_string($_POST, 'business_date', CashBook::todayDhaka());
+        $date = input_string($_POST, 'business_date', 20) ?? CashBook::todayDhaka();
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
             header('Location: index.php?page=cash-book&date=' . urlencode($date));
@@ -59,7 +59,7 @@ class CashBookController
 
         $userId = current_user_id();
         $amount = input_decimal($_POST, 'opening_cash', 0.0) ?? 0.0;
-        $note   = input_string($_POST, 'note', '');
+        $note   = input_string($_POST, 'note', 255) ?? '';
 
         try {
             CashBook::setOpeningCash($userId, $date, $amount, $note);
@@ -79,7 +79,7 @@ class CashBookController
             exit;
         }
 
-        $date = input_string($_POST, 'business_date', CashBook::todayDhaka());
+        $date = input_string($_POST, 'business_date', 20) ?? CashBook::todayDhaka();
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
             header('Location: index.php?page=cash-book&date=' . urlencode($date));
@@ -87,9 +87,9 @@ class CashBookController
         }
 
         $userId    = current_user_id();
-        $entryType = input_string($_POST, 'entry_type', 'withdrawal');
-        $amount    = input_decimal($_POST, 'amount', 0.0) ?? 0.0;
-        $note      = input_string($_POST, 'note', '');
+        $entryType = input_string($_POST, 'entry_type', 20) ?? 'withdrawal';
+        $amount    = input_decimal($_POST, 'amount', 0.01) ?? 0.0;
+        $note      = input_string($_POST, 'note', 255) ?? '';
 
         try {
             CashBook::recordEntry($userId, $date, $entryType, $amount, $note);

@@ -1143,18 +1143,37 @@ textarea:focus {
 /* --------------------------------------------------------------------------
    15. Mobile Touch & Viewport Rules (WCAG 2.5.5)
    -------------------------------------------------------------------------- */
+.mobile-only-nav {
+    display: none;
+}
+
 @media (max-width: 768px) {
+    .mobile-only-nav {
+        display: block;
+    }
     .btn,
     .page-link,
     .lang-btn,
     .form-control,
+    .nav-link,
+    .brand,
+    .hamburger-btn,
+    .table td a,
     input,
     select {
         min-height: 44px; /* touch target standard */
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .form-control,
+    input,
+    select {
+        display: block;
     }
 
     .table td .btn {
-        min-height: 38px;
+        min-height: 44px;
     }
 
     .app-header .header-inner {
@@ -1172,9 +1191,15 @@ textarea:focus {
     }
 
     .app-nav {
-        order: 3;
-        width: 100%;
-        justify-content: flex-start;
+        display: none;
+    }
+
+    .mobile-only-nav {
+        display: block;
+    }
+
+    .menu-item {
+        min-height: 44px;
     }
 
     .filter-row {
@@ -1243,5 +1268,107 @@ input[type="number"].no-spin {
         border: 1px solid #cccccc !important;
         box-shadow: none !important;
     }
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* High-contrast links inside dark tables & cards */
+a {
+    color: #60a5fa;
+}
+
+/* Light Theme Override ([data-theme="light"]) */
+html[data-theme="light"] {
+    --bg-page: #f1f5f9;
+    --bg-surface: rgba(255, 255, 255, 0.92);
+    --bg-elevated: rgba(248, 250, 252, 0.95);
+    --bg-hover: rgba(226, 232, 240, 0.9);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --border-dim: rgba(15, 23, 42, 0.14);
+    --border-mid: rgba(15, 23, 42, 0.25);
+}
+
+html[data-theme="light"] body {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+html[data-theme="light"] a {
+    color: #1d4ed8;
+}
+
+html[data-theme="light"] a.btn-primary,
+a.btn-primary {
+    color: #ffffff;
+}
+
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] .brand,
+html[data-theme="light"] .brand *,
+html[data-theme="light"] .brand-name,
+html[data-theme="light"] .hamburger-btn,
+html[data-theme="light"] .nav-link,
+html[data-theme="light"] .form-label,
+html[data-theme="light"] label {
+    color: #0f172a;
+    -webkit-text-fill-color: #0f172a;
+}
+
+html[data-theme="light"] .btn-secondary {
+    background-color: #e2e8f0;
+    color: #0f172a;
+    border-color: #cbd5e1;
+}
+
+html[data-theme="light"] .btn-ghost {
+    color: #0f172a;
+}
+
+.hamburger-btn {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.hamburger-menu {
+    background: #0f172a;
+    background-color: #0f172a;
+    backdrop-filter: none;
+    max-height: 82vh;
+    overflow-y: auto;
+}
+
+html[data-theme="light"] .hamburger-menu {
+    background: #ffffff;
+    color: #0f172a;
+}
+
+html[data-theme="light"] .menu-item {
+    color: #0f172a;
+}
+
+html[data-theme="light"] .form-control,
+html[data-theme="light"] input,
+html[data-theme="light"] select {
+    background-color: #ffffff;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.25);
+}
+
+html[data-theme="light"] .app-header {
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+html[data-theme="light"] .card,
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .hamburger-menu {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.14);
 }
 
