@@ -25,8 +25,24 @@ CREATE TABLE `users` (
     `shop_name` VARCHAR(150) NOT NULL,
     `failed_attempts` INT UNSIGNED NOT NULL DEFAULT 0,
     `locked` TINYINT(1) NOT NULL DEFAULT 0,
+    `locked_until` DATETIME NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `last_login` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 1b. Table: login_attempts
+-- Tracks failed login attempts by normalized (email, ip) so unknown emails
+-- share the same rate-limit / lockout behavior as registered accounts.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `login_attempts`;
+CREATE TABLE `login_attempts` (
+    `email` VARCHAR(191) NOT NULL,
+    `ip` VARCHAR(45) NOT NULL,
+    `failed_attempts` INT UNSIGNED NOT NULL DEFAULT 0,
+    `locked_until` DATETIME NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`email`, `ip`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------

@@ -22,6 +22,20 @@ require_once __DIR__ . '/../config/constants.php';
 class User {
 
     /**
+     * Fixed dummy bcrypt hash used when verifying unknown emails or Google-only
+     * accounts so password_verify() timing does not leak account existence.
+     */
+    private const DUMMY_BCRYPT_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+
+    /**
+     * Resolve normalized client IP address for login attempt rate limiting.
+     */
+    private static function clientIp(): string {
+        $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+        return $ip !== '' ? substr($ip, 0, 45) : '0.0.0.0';
+    }
+
+    /**
      * Find a user account by email address (case-insensitive, trimmed).
      *
      * @param string $email
@@ -72,16 +86,28 @@ class User {
      * @param string|null $avatarUrl
      * @return bool
      */
-    public static function linkGoogleAccount(int $userId, string $googleId, ?string $avatarUrl = null): bool {
+    public static function linkGoogleAccount(int $userId, string $googleId, ?string $avatarUrl = null, bool $clearPassword = false): bool {
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('
-            UPDATE users
-            SET google_id = :google_id,
-                auth_provider = CASE WHEN auth_provider = "local" THEN "both" ELSE auth_provider END,
-                avatar_url = COALESCE(avatar_url, :avatar_url),
-                last_login = NOW()
-            WHERE user_id = :id
-        ');
+        if ($clearPassword) {
+            $stmt = $pdo->prepare('
+                UPDATE users
+                SET google_id = :google_id,
+                    password_hash = NULL,
+                    auth_provider = "google",
+                    avatar_url = COALESCE(avatar_url, :avatar_url),
+                    last_login = NOW()
+                WHERE user_id = :id
+            ');
+        } else {
+            $stmt = $pdo->prepare('
+                UPDATE users
+                SET google_id = :google_id,
+                    auth_provider = CASE WHEN auth_provider = "local" THEN "both" ELSE auth_provider END,
+                    avatar_url = COALESCE(avatar_url, :avatar_url),
+                    last_login = NOW()
+                WHERE user_id = :id
+            ');
+        }
         return $stmt->execute([
             'google_id'  => trim($googleId),
             'avatar_url' => $avatarUrl,
@@ -210,33 +236,35 @@ class User {
      * @param string $password
      * @return array<string, mixed>|null Authenticated user array or null
      */
-    public static function verifyLogin(string $email, string $password): ?array {
-        $user = self::findByEmail($email);
+    public static function verifyLogin(string $email, string $password, ?string $ip = null): ?array {
+        $normEmail = strtolower(trim($email));
+        $clientIp  = $ip ?? self::clientIp();
 
-        // 1. Account must exist
-        if (!$user) {
+        // 1. Reject if currently within temporary lockout window (resets expired locks)
+        if (self::isLocked($normEmail, $clientIp)) {
             return null;
         }
 
-        // 2. Reject if password_hash is NULL (Google-only account)
-        if (empty($user['password_hash'])) {
+        $user = self::findByEmail($normEmail);
+
+        // 2. Run dummy password_verify() for unknown or passwordless accounts to equalize timing
+        if (!$user || empty($user['password_hash'])) {
+            password_verify($password, self::DUMMY_BCRYPT_HASH);
             return null;
         }
 
-        // 3. Reject if account is locked
-        if (!empty($user['locked'])) {
-            return null;
-        }
-
-        // 4. Verify password against stored hash
+        // 3. Verify password against stored hash
         if (!password_verify($password, (string)$user['password_hash'])) {
             return null;
         }
 
-        // 5. Success: update last_login and reset failed_attempts
+        // 4. Success: update last_login and reset failed_attempts / lockout state
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('UPDATE users SET last_login = NOW(), failed_attempts = 0 WHERE user_id = :id');
+        $stmt = $pdo->prepare('UPDATE users SET last_login = NOW(), failed_attempts = 0, locked = 0, locked_until = NULL WHERE user_id = :id');
         $stmt->execute(['id' => (int)$user['user_id']]);
+
+        $clearAttempts = $pdo->prepare('DELETE FROM login_attempts WHERE email = :email AND ip = :ip');
+        $clearAttempts->execute(['email' => $normEmail, 'ip' => $clientIp]);
 
         return $user;
     }
@@ -281,51 +309,133 @@ class User {
     }
 
     /**
-     * Check if an account is locked by email.
+     * Check if an email+IP or user account is currently in a temporary lockout window.
+     * Automatically resets expired lockouts (when locked_until <= NOW()).
      *
      * @param string $email
+     * @param string|null $ip
      * @return bool
      */
-    public static function isLocked(string $email): bool {
-        $user = self::findByEmail($email);
-        return $user !== null && !empty($user['locked']);
+    public static function isLocked(string $email, ?string $ip = null): bool {
+        $pdo       = Database::getConnection();
+        $normEmail = strtolower(trim($email));
+        $clientIp  = $ip ?? self::clientIp();
+
+        // 1. Check (lower(email), ip) lockout in login_attempts
+        $stmtAtt = $pdo->prepare('
+            SELECT locked_until, (locked_until IS NOT NULL AND locked_until > NOW()) AS is_active
+            FROM login_attempts
+            WHERE email = :email AND ip = :ip
+            LIMIT 1
+        ');
+        $stmtAtt->execute(['email' => $normEmail, 'ip' => $clientIp]);
+        $att = $stmtAtt->fetch();
+
+        if ($att) {
+            if (!empty($att['is_active'])) {
+                return true;
+            }
+            if ($att['locked_until'] !== null) {
+                $resetAtt = $pdo->prepare('UPDATE login_attempts SET failed_attempts = 0, locked_until = NULL WHERE email = :email AND ip = :ip');
+                $resetAtt->execute(['email' => $normEmail, 'ip' => $clientIp]);
+            }
+        }
+
+        // 2. Check user-level locked_until (never permanent locked flag)
+        $stmtUser = $pdo->prepare('
+            SELECT user_id, locked_until, (locked_until IS NOT NULL AND locked_until > NOW()) AS is_active
+            FROM users
+            WHERE LOWER(email) = :email
+            LIMIT 1
+        ');
+        $stmtUser->execute(['email' => $normEmail]);
+        $user = $stmtUser->fetch();
+
+        if ($user) {
+            if (!empty($user['is_active'])) {
+                return true;
+            }
+            if ($user['locked_until'] !== null) {
+                $resetUser = $pdo->prepare('UPDATE users SET failed_attempts = 0, locked = 0, locked_until = NULL WHERE user_id = :id');
+                $resetUser->execute(['id' => (int)$user['user_id']]);
+            }
+        }
+
+        return false;
     }
 
     /**
-     * Record a failed login attempt for an email address.
-     * If user exists, increments failed_attempts.
-     * If threshold (MAX_FAILED_ATTEMPTS = 5) reached, sets locked = 1.
+     * Record a failed login attempt keyed by (lower(email), ip) so both known
+     * and unknown emails share identical attempt counters and lockout timing.
      *
      * @param string $email
+     * @param string|null $ip
      * @return array{exists: bool, locked: bool, failed_attempts: int, remaining: int}
      */
-    public static function recordFailedAttempt(string $email): array {
-        $user = self::findByEmail($email);
+    public static function recordFailedAttempt(string $email, ?string $ip = null): array {
+        $pdo            = Database::getConnection();
+        $normEmail      = strtolower(trim($email));
+        $clientIp       = $ip ?? self::clientIp();
+        $maxAttempts    = defined('MAX_FAILED_ATTEMPTS') ? (int)MAX_FAILED_ATTEMPTS : 5;
+        $lockoutSeconds = defined('LOCKOUT_TIME') ? (int)LOCKOUT_TIME : 900;
 
-        if (!$user) {
-            return [
-                'exists'          => false,
-                'locked'          => false,
-                'failed_attempts' => 0,
-                'remaining'       => 0,
-            ];
-        }
+        // 1. Read current attempt row for (lower(email), ip)
+        $stmtAtt = $pdo->prepare('
+            SELECT failed_attempts, locked_until, (locked_until IS NOT NULL AND locked_until <= NOW()) AS expired
+            FROM login_attempts
+            WHERE email = :email AND ip = :ip
+            LIMIT 1
+        ');
+        $stmtAtt->execute(['email' => $normEmail, 'ip' => $clientIp]);
+        $att = $stmtAtt->fetch();
 
-        $maxAttempts = defined('MAX_FAILED_ATTEMPTS') ? MAX_FAILED_ATTEMPTS : 5;
-        $newAttempts = (int)$user['failed_attempts'] + 1;
-        $locked      = $newAttempts >= $maxAttempts ? 1 : (int)$user['locked'];
+        $prevAttempts = ($att && empty($att['expired'])) ? (int)$att['failed_attempts'] : 0;
+        $newAttempts  = $prevAttempts + 1;
+        $isNowLocked  = $newAttempts >= $maxAttempts;
 
-        $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('UPDATE users SET failed_attempts = :attempts, locked = :locked WHERE user_id = :id');
-        $stmt->execute([
+        $upsert = $pdo->prepare("
+            INSERT INTO login_attempts (email, ip, failed_attempts, locked_until, updated_at)
+            VALUES (:email, :ip, :attempts, " . ($isNowLocked ? "DATE_ADD(NOW(), INTERVAL {$lockoutSeconds} SECOND)" : "NULL") . ", NOW())
+            ON DUPLICATE KEY UPDATE
+                failed_attempts = VALUES(failed_attempts),
+                locked_until    = VALUES(locked_until),
+                updated_at      = NOW()
+        ");
+        $upsert->execute([
+            'email'    => $normEmail,
+            'ip'       => $clientIp,
             'attempts' => $newAttempts,
-            'locked'   => $locked,
-            'id'       => (int)$user['user_id'],
         ]);
+
+        // 2. Mirror temporary lockout on users row if account exists
+        $user = self::findByEmail($normEmail);
+        if ($user) {
+            $userPrev = (int)$user['failed_attempts'];
+            if (!empty($user['locked_until']) && strtotime((string)$user['locked_until']) <= time()) {
+                $userPrev = 0;
+            }
+            $userAttempts = $userPrev + 1;
+            $userLocked   = $userAttempts >= $maxAttempts;
+
+            $stmtUpd = $pdo->prepare("
+                UPDATE users
+                SET failed_attempts = :attempts,
+                    locked = 0,
+                    locked_until = " . ($userLocked ? "DATE_ADD(NOW(), INTERVAL {$lockoutSeconds} SECOND)" : "NULL") . "
+                WHERE user_id = :id
+            ");
+            $stmtUpd->execute([
+                'attempts' => $userAttempts,
+                'id'       => (int)$user['user_id'],
+            ]);
+            if ($userLocked) {
+                $isNowLocked = true;
+            }
+        }
 
         return [
             'exists'          => true,
-            'locked'          => (bool)$locked,
+            'locked'          => $isNowLocked,
             'failed_attempts' => $newAttempts,
             'remaining'       => max(0, $maxAttempts - $newAttempts),
         ];

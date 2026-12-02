@@ -331,4 +331,6 @@ return [
     'security_password_desc_none'=> 'Your account was created with Google Sign-In. You can set a password to also sign in with email.',
     'label_time'                 => 'Time',
     'dashboard_low_stock_desc'   => 'Items that have reached or fallen below minimum threshold.',
+    'too_many_attempts'          => 'Too many login attempts. Please try again later.',
+    'google_linked_set_password' => 'Your Google account has been linked and your previous password was cleared for security. Please set a new password.',
 ];

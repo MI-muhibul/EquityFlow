@@ -19,6 +19,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../../config/constants.php';
+require_once __DIR__ . '/../../config/csrf.php';
 require_once __DIR__ . '/../../config/lang.php';
 require_once __DIR__ . '/../../helpers/format.php';
 
@@ -122,9 +123,12 @@ if (!function_exists('navClass')) {
                 <a href="index.php?page=auth&amp;action=profile" class="nav-link<?= navClass('profile', $activePage) ?>">
                     <?= e(t('profile')) ?>
                 </a>
-                <a href="index.php?page=auth&amp;action=logout" class="nav-link nav-link-logout">
-                    <?= e(t('sign_out')) ?>
-                </a>
+                <form method="POST" action="index.php?page=auth&amp;action=logout" style="display:inline;margin:0;">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="nav-link nav-link-logout" style="background:transparent;cursor:pointer;font-family:inherit;">
+                        <?= e(t('sign_out')) ?>
+                    </button>
+                </form>
             <?php endif; ?>
 
             <!-- Language Switcher Pill -->

@@ -148,9 +148,9 @@ class AuthController {
             return;
         }
 
-        // 4. Check if account is locked
+        // 4. Check if email+IP or account is in temporary lockout
         if (User::isLocked($email)) {
-            $this->showLoginForm(t('account_locked'), $email);
+            $this->showLoginForm(t('too_many_attempts'), $email);
             return;
         }
 
@@ -158,11 +158,11 @@ class AuthController {
         $user = User::verifyLogin($email, $password);
 
         if ($user === null) {
-            // Record failed attempt
+            // Record failed attempt (identical counter for known and unknown emails)
             $failedInfo = User::recordFailedAttempt($email);
 
             if ($failedInfo['locked']) {
-                $this->showLoginForm(t('account_locked'), $email);
+                $this->showLoginForm(t('too_many_attempts'), $email);
             } else {
                 // Generic error: never reveal whether email or password was incorrect
                 $this->showLoginForm(t('wrong_credentials'), $email);
@@ -294,9 +294,15 @@ class AuthController {
     }
 
     /**
-     * Terminate active session and log out user.
+     * Terminate active session and log out user (POST + CSRF required).
      */
     public function logout(): void {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? null)) {
+            flash_set('error', t('error_csrf_invalid'));
+            header('Location: index.php?page=' . (!empty($_SESSION['user_id']) ? 'dashboard' : 'login'));
+            exit;
+        }
+
         secure_logout();
 
         // Start clean empty session for displaying flash notice
@@ -573,11 +579,15 @@ class AuthController {
         //    a) Match by google_id
         $user = User::findByGoogleId($googleId);
 
-        //    b) Else match by email and link google_id (set auth_provider = 'both')
+        //    b) Else match by email: clear any pre-existing password_hash so a
+        //       pre-registered attacker password stops working, then prompt to set a new one
+        $passwordClearedOnLink = false;
         if (!$user) {
             $userByEmail = User::findByEmail($email);
             if ($userByEmail) {
-                User::linkGoogleAccount((int)$userByEmail['user_id'], $googleId, $avatarUrl);
+                $hadPassword = !empty($userByEmail['password_hash']);
+                User::linkGoogleAccount((int)$userByEmail['user_id'], $googleId, $avatarUrl, $hadPassword);
+                $passwordClearedOnLink = $hadPassword;
                 $user = User::findById((int)$userByEmail['user_id']);
             }
         }
@@ -617,6 +627,9 @@ class AuthController {
         $_SESSION['last_activity'] = time();
 
         flash_set('success', t('msg_login_success'));
+        if ($passwordClearedOnLink) {
+            flash_set('warning', t('google_linked_set_password'));
+        }
         header('Location: index.php?page=dashboard');
         exit;
     }
