@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+header('X-Frame-Options: DENY');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:");
+
 /**
  * EquityFlow - Front Controller & Request Router
  * Tagline: Where Financial Records Flow with Accuracy
@@ -49,7 +54,6 @@ $routeWhitelist = [
     'home'            => 'HomeController',
     'google-login'    => 'AuthController',
     'google-callback' => 'AuthController',
-    'db-check'        => 'DbCheckController',
 ];
 
 // Determine the requested page from GET parameter (default: 'dashboard')

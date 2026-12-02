@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 /**
  * Quick integration test: paginate() methods on all three models.
  * Run: php database/test_paginate.php

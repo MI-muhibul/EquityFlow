@@ -4,6 +4,7 @@
  * Run from project root: php database/test_rollback.php
  */
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
 define('PROJECT_ROOT', __DIR__ . '/..');
 require_once PROJECT_ROOT . '/config/Database.php';

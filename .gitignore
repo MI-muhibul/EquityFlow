@@ -21,3 +21,7 @@ backups/*.sql
 .DS_Store
 Thumbbs.db
 desktop.ini
+
+# AI logs and scratch directories
+ai_md.log
+.gemini/
