@@ -132,12 +132,12 @@ declare(strict_types=1);
                                 <span class="badge badge-neutral"><?= e($p['category']) ?></span>
                             </td>
                             <td style="text-align: center;" class="font-mono">
-                                <strong style="color: <?= (int)$p['stock'] === 0 ? '#ef4444' : '#fbbf24' ?>;">
-                                    <?= (int)$p['stock'] ?>
+                                <strong style="color: <?= (float)$p['stock'] <= 0.0 ? '#ef4444' : '#fbbf24' ?>;">
+                                    <?= e(format_qty((float)$p['stock'])) ?>
                                 </strong>
                             </td>
                             <td style="text-align: center;" class="font-mono text-muted">
-                                <?= (int)$p['min_stock'] ?>
+                                <?= e(format_qty((float)$p['min_stock'])) ?>
                             </td>
                             <td style="text-align: center;">
                                 <span class="badge <?= $badgeClass ?>">

@@ -115,13 +115,13 @@ $isLoss      = (bool)$metrics['is_loss'];
                 <tr>
                     <th><?= e(t('label_stock')) ?></th>
                     <td class="font-mono">
-                        <strong><?= (int)$product['stock'] ?></strong>
+                        <strong><?= e(format_qty((float)$product['stock'])) ?></strong>
                     </td>
                 </tr>
                 <tr>
                     <th><?= e(t('label_min_stock')) ?></th>
                     <td class="font-mono text-muted">
-                        <?= (int)$product['min_stock'] ?>
+                        <?= e(format_qty((float)$product['min_stock'])) ?>
                     </td>
                 </tr>
                 <tr>

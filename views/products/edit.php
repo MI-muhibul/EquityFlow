@@ -133,10 +133,10 @@ declare(strict_types=1);
                 <input type="number"
                        name="stock"
                        id="stock"
-                       step="1"
+                       step="0.01"
                        min="0"
                        required
-                       value="<?= (int)$product['stock'] ?>"
+                       value="<?= e(format_qty((float)$product['stock'])) ?>"
                        class="form-control"
                        style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
             </div>
@@ -147,10 +147,10 @@ declare(strict_types=1);
                 <input type="number"
                        name="min_stock"
                        id="min_stock"
-                       step="1"
+                       step="0.01"
                        min="0"
                        required
-                       value="<?= (int)$product['min_stock'] ?>"
+                       value="<?= e(format_qty((float)$product['min_stock'])) ?>"
                        class="form-control"
                        style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
             </div>

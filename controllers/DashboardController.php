@@ -88,7 +88,7 @@ class DashboardController {
         $lowStockProducts = $stmtLowStockItems->fetchAll();
 
         foreach ($lowStockProducts as &$item) {
-            $item['status_info'] = Product::computeStatus((int)$item['stock'], (int)$item['min_stock']);
+            $item['status_info'] = Product::computeStatus((float)$item['stock'], (float)$item['min_stock']);
         }
         unset($item);
 

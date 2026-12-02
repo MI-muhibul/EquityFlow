@@ -120,7 +120,7 @@ declare(strict_types=1);
                 <input type="number"
                        name="stock"
                        id="stock"
-                       step="1"
+                       step="0.01"
                        min="0"
                        required
                        value="0"
@@ -134,7 +134,7 @@ declare(strict_types=1);
                 <input type="number"
                        name="min_stock"
                        id="min_stock"
-                       step="1"
+                       step="0.01"
                        min="0"
                        required
                        value="5"

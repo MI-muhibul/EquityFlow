@@ -44,8 +44,8 @@ class Customer
         $page   = max(1, $page);
         $offset = ($page - 1) * $perPage;
 
-        // Always start with the ownership scope
-        $where  = ['user_id = :uid'];
+        // Always start with the ownership scope and exclude soft-deleted rows
+        $where  = ['user_id = :uid', 'deleted_at IS NULL'];
         $params = [':uid' => $userId];
 
         $name  = trim($filters['name']  ?? '');
@@ -94,7 +94,7 @@ class Customer
     public static function all(int $userId): array
     {
         $pdo  = Database::getConnection();
-        $stmt = $pdo->prepare('SELECT * FROM customers WHERE user_id = :uid ORDER BY name ASC');
+        $stmt = $pdo->prepare('SELECT * FROM customers WHERE user_id = :uid AND deleted_at IS NULL ORDER BY name ASC');
         $stmt->execute([':uid' => $userId]);
         return $stmt->fetchAll();
     }
@@ -114,7 +114,7 @@ class Customer
     {
         $pdo  = Database::getConnection();
         $stmt = $pdo->prepare(
-            'SELECT * FROM customers WHERE cust_id = :id AND user_id = :uid LIMIT 1'
+            'SELECT * FROM customers WHERE cust_id = :id AND user_id = :uid AND deleted_at IS NULL LIMIT 1'
         );
         $stmt->execute([':id' => $id, ':uid' => $userId]);
         $row = $stmt->fetch();
@@ -134,7 +134,7 @@ class Customer
         $pdo  = Database::getConnection();
         $stmt = $pdo->prepare(
             'SELECT COUNT(*) FROM customers
-             WHERE phone = :phone AND user_id = :uid AND cust_id != :excl'
+             WHERE phone = :phone AND user_id = :uid AND cust_id != :excl AND deleted_at IS NULL'
         );
         $stmt->execute([
             ':phone' => $phone,
@@ -211,16 +211,17 @@ class Customer
     // delete() — balance guard + user scope (controller checks balance first)
     // =========================================================================
     /**
-     * Remove the customer row only if balance = 0 and user_id matches.
+     * Soft-delete the customer row only if balance = 0, user_id matches, and not already deleted.
      *
-     * @return bool True on success, false if no row was deleted (wrong owner / balance != 0)
+     * @return bool True on success, false if no row was updated (wrong owner / balance != 0)
      */
     public static function delete(int $id, int $userId): bool
     {
         $pdo  = Database::getConnection();
         $stmt = $pdo->prepare(
-            'DELETE FROM customers
-             WHERE cust_id = :id AND user_id = :uid AND balance = 0'
+            'UPDATE customers
+             SET deleted_at = NOW()
+             WHERE cust_id = :id AND user_id = :uid AND balance = 0 AND deleted_at IS NULL'
         );
         $stmt->execute([':id' => $id, ':uid' => $userId]);
         return $stmt->rowCount() > 0;

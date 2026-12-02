@@ -167,8 +167,8 @@ class ProductController
 
             $retailPrice = isset($_POST['retail_price']) ? (float)$_POST['retail_price'] : -1.0;
             $costPrice   = isset($_POST['cost_price']) ? (float)$_POST['cost_price'] : -1.0;
-            $stock       = isset($_POST['stock']) ? (int)$_POST['stock'] : -1;
-            $minStock    = isset($_POST['min_stock']) ? (int)$_POST['min_stock'] : -1;
+            $stock       = isset($_POST['stock']) ? (float)$_POST['stock'] : -1.0;
+            $minStock    = isset($_POST['min_stock']) ? (float)$_POST['min_stock'] : -1.0;
 
             $errors = [];
             if ($name === '') {
@@ -177,7 +177,7 @@ class ProductController
             if ($category === '') {
                 $errors[] = t('error_required_field');
             }
-            if ($retailPrice < 0.0 || $costPrice < 0.0 || $stock < 0 || $minStock < 0) {
+            if ($retailPrice < 0.0 || $costPrice < 0.0 || $stock < 0.0 || $minStock < 0.0) {
                 $errors[] = t('error_invalid_number');
             }
             if ($name !== '' && Product::nameExists($name, $userId)) {
@@ -241,8 +241,8 @@ class ProductController
 
             $retailPrice = isset($_POST['retail_price']) ? (float)$_POST['retail_price'] : -1.0;
             $costPrice   = isset($_POST['cost_price']) ? (float)$_POST['cost_price'] : -1.0;
-            $stock       = isset($_POST['stock']) ? (int)$_POST['stock'] : -1;
-            $minStock    = isset($_POST['min_stock']) ? (int)$_POST['min_stock'] : -1;
+            $stock       = isset($_POST['stock']) ? (float)$_POST['stock'] : -1.0;
+            $minStock    = isset($_POST['min_stock']) ? (float)$_POST['min_stock'] : -1.0;
 
             $errors = [];
             if ($name === '') {
@@ -251,7 +251,7 @@ class ProductController
             if ($category === '') {
                 $errors[] = t('error_required_field');
             }
-            if ($retailPrice < 0.0 || $costPrice < 0.0 || $stock < 0 || $minStock < 0) {
+            if ($retailPrice < 0.0 || $costPrice < 0.0 || $stock < 0.0 || $minStock < 0.0) {
                 $errors[] = t('error_invalid_number');
             }
             if ($name !== '' && Product::nameExists($name, $userId, $id)) {
@@ -302,19 +302,19 @@ class ProductController
             }
 
             $action   = trim($_POST['stock_action'] ?? 'set');
-            $quantity = isset($_POST['quantity']) ? (int)$_POST['quantity'] : -1;
+            $quantity = isset($_POST['quantity']) ? (float)$_POST['quantity'] : -1.0;
 
-            if ($quantity < 0) {
+            if ($quantity < 0.0) {
                 flash_set('error', t('error_invalid_number'));
                 header("Location: index.php?page=inventory&action=stock&id={$id}");
                 exit;
             }
 
-            $currentStock = (int)$product['stock'];
+            $currentStock = (float)$product['stock'];
             if ($action === 'add') {
                 $newStock = $currentStock + $quantity;
             } elseif ($action === 'subtract') {
-                $newStock = max(0, $currentStock - $quantity);
+                $newStock = max(0.0, $currentStock - $quantity);
             } else { // 'set'
                 $newStock = $quantity;
             }

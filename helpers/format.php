@@ -47,6 +47,18 @@ function format_money(mixed $amount, ?string $symbol = null): string
 }
 
 /**
+ * Format a decimal quantity/stock value with 2 decimals, dropping trailing .00 for whole numbers.
+ *
+ * @param mixed $qty
+ * @return string
+ */
+function format_qty(mixed $qty): string
+{
+    $formatted = number_format((float)($qty ?? 0.0), 2, '.', '');
+    return str_ends_with($formatted, '.00') ? substr($formatted, 0, -3) : $formatted;
+}
+
+/**
  * Queue a one-time flash notification message in session.
  *
  * @param string $type 'success' | 'error' | 'warning' | 'info'

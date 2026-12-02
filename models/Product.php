@@ -43,13 +43,13 @@ class Product
     /**
      * Compute stock status for a product row in PHP.
      *
-     * @param float|int $stock
-     * @param float|int $minStock
+     * @param float $stock
+     * @param float $minStock
      * @return array{key: string, badge_class: string}
      */
-    public static function computeStatus(float|int $stock, float|int $minStock): array
+    public static function computeStatus(float $stock, float $minStock): array
     {
-        if ($stock <= 0) {
+        if ($stock <= 0.0) {
             return [
                 'key'         => 'status_out_of_stock',
                 'badge_class' => 'badge-red',
@@ -164,7 +164,7 @@ class Product
 
         // Attach computed metrics
         foreach ($rows as &$row) {
-            $row['status_info']    = self::computeStatus((int)$row['stock'], (int)$row['min_stock']);
+            $row['status_info']    = self::computeStatus((float)$row['stock'], (float)$row['min_stock']);
             $row['profit_metrics'] = self::computeProfitMetrics((float)$row['retail_price'], (float)$row['cost_price']);
         }
         unset($row);
@@ -206,7 +206,7 @@ class Product
         $rows = $stmt->fetchAll();
 
         foreach ($rows as &$row) {
-            $row['status_info']    = self::computeStatus((int)$row['stock'], (int)$row['min_stock']);
+            $row['status_info']    = self::computeStatus((float)$row['stock'], (float)$row['min_stock']);
             $row['profit_metrics'] = self::computeProfitMetrics((float)$row['retail_price'], (float)$row['cost_price']);
         }
         unset($row);
@@ -230,7 +230,7 @@ class Product
         $row = $stmt->fetch();
 
         if ($row) {
-            $row['status_info']    = self::computeStatus((int)$row['stock'], (int)$row['min_stock']);
+            $row['status_info']    = self::computeStatus((float)$row['stock'], (float)$row['min_stock']);
             $row['profit_metrics'] = self::computeProfitMetrics((float)$row['retail_price'], (float)$row['cost_price']);
         }
 

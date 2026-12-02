@@ -346,8 +346,14 @@ class CustomerController
             exit;
         }
 
-        // 3. Delete — model also enforces user_id + balance = 0 in SQL
-        $deleted = Customer::delete($id, $this->userId);
+        // 3. Soft-delete — model also enforces user_id + balance = 0 in SQL
+        try {
+            $deleted = Customer::delete($id, $this->userId);
+        } catch (PDOException $e) {
+            flash_set('error', t('error_db_error'));
+            header("Location: index.php?page=customers&action=profile&id={$id}");
+            exit;
+        }
 
         if ($deleted) {
             flash_set('success', t('msg_deleted_success'));

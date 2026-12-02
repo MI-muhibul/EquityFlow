@@ -185,9 +185,9 @@ declare(strict_types=1);
                             </td>
 
                             <td style="text-align:center;" class="font-mono">
-                                <strong><?= (int)$p['stock'] ?></strong>
+                                <strong><?= e(format_qty((float)$p['stock'])) ?></strong>
                                 <span class="text-muted text-sm" title="<?= e(t('label_min_stock')) ?>">
-                                    (min: <?= (int)$p['min_stock'] ?>)
+                                    (min: <?= e(format_qty((float)$p['min_stock'])) ?>)
                                 </span>
                             </td>
 

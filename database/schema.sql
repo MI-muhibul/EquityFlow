@@ -62,10 +62,12 @@ CREATE TABLE `customers` (
     `credit_limit` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     `join_date` DATE NOT NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `deleted_at` DATETIME NULL,
     UNIQUE KEY `uq_user_phone` (`user_id`, `phone`),
     INDEX `idx_customers_user_id` (`user_id`),
     INDEX `idx_customers_name` (`name`),
     INDEX `idx_customers_phone` (`phone`),
+    INDEX `idx_customers_deleted_at` (`deleted_at`),
     CONSTRAINT `fk_customers_user`
         FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
         ON UPDATE CASCADE ON DELETE CASCADE

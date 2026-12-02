@@ -46,13 +46,13 @@ $badgeClass  = $statusInfo['badge_class'];
     <div class="stat-card">
         <span class="stat-label"><?= e(t('label_stock')) ?></span>
         <span class="stat-value total">
-            <?= (int)$product['stock'] ?>
+            <?= e(format_qty((float)$product['stock'])) ?>
         </span>
     </div>
     <div class="stat-card">
         <span class="stat-label"><?= e(t('label_min_stock')) ?></span>
         <span class="stat-value due">
-            <?= (int)$product['min_stock'] ?>
+            <?= e(format_qty((float)$product['min_stock'])) ?>
         </span>
     </div>
     <div class="stat-card">
@@ -108,10 +108,10 @@ $badgeClass  = $statusInfo['badge_class'];
             <input type="number"
                    name="quantity"
                    id="quantity"
-                   step="1"
+                   step="0.01"
                    min="0"
                    required
-                   value="<?= (int)$product['stock'] ?>"
+                   value="<?= e(format_qty((float)$product['stock'])) ?>"
                    class="form-control"
                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 1.15rem; font-weight: 700;">
         </div>
