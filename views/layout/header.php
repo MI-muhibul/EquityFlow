@@ -117,25 +117,50 @@ if (!function_exists('navClass')) {
                 <a href="index.php?page=reports" class="nav-link<?= navClass('reports', $activePage) ?>">
                     <?= e(t('nav_reports')) ?>
                 </a>
-                <a href="index.php?page=settings" class="nav-link<?= navClass('settings', $activePage) ?>">
-                    <?= e(t('nav_settings')) ?>
-                </a>
-                <a href="index.php?page=auth&amp;action=profile" class="nav-link<?= navClass('profile', $activePage) ?>">
-                    <?= e(t('profile')) ?>
-                </a>
-                <form method="POST" action="index.php?page=auth&amp;action=logout" style="display:inline;margin:0;">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="nav-link nav-link-logout" style="background:transparent;cursor:pointer;font-family:inherit;">
-                        <?= e(t('sign_out')) ?>
-                    </button>
-                </form>
             <?php endif; ?>
-
-            <!-- Language Switcher Pill -->
-            <a href="index.php?lang=<?= e($toggleLang) ?>" class="nav-link lang-btn" aria-label="Switch Language">
-                &#127760; <?= e(t('toggle_language')) ?>
-            </a>
         </nav>
+
+        <!-- Top-Right Hamburger Menu (Settings, Language, Sign Out) -->
+        <details class="hamburger-dropdown">
+            <summary class="hamburger-btn" aria-label="Menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </summary>
+            <div class="hamburger-menu" role="menu">
+                <div class="menu-section-label">
+                    &#127760; <?= $currentLang === 'en' ? 'Language (English)' : 'ভাষা (বাংলা)' ?>
+                </div>
+                <a href="index.php?lang=bn" class="menu-item<?= $currentLang === 'bn' ? ' active' : '' ?>" role="menuitem">
+                    <span>বাংলা</span>
+                    <?php if ($currentLang === 'bn'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
+                </a>
+                <a href="index.php?lang=en" class="menu-item<?= $currentLang === 'en' ? ' active' : '' ?>" role="menuitem">
+                    <span>English</span>
+                    <?php if ($currentLang === 'en'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
+                </a>
+
+                <?php if ($isLoggedIn): ?>
+                    <a href="index.php?page=settings" class="menu-item<?= navClass('settings', $activePage) ?>" role="menuitem">
+                        <span>&#9881;&#65039; <?= e(t('nav_settings')) ?></span>
+                    </a>
+                    <div class="menu-divider" role="separator"></div>
+                <?php endif; ?>
+
+                
+                <?php if ($isLoggedIn): ?>
+                    <div class="menu-divider" role="separator"></div>
+                    <form method="POST" action="index.php?page=auth&amp;action=logout" style="margin:0;">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="menu-item menu-item-logout" role="menuitem">
+                            <span>&#x21AA; <?= e(t('sign_out')) ?></span>
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        </details>
 
     </div>
 </header>

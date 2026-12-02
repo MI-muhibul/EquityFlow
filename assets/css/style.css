@@ -300,16 +300,198 @@ img {
     color: var(--clr-red);
 }
 
-.lang-btn {
-    border: 1px solid var(--border-mid);
-    font-size: 0.82rem;
-    padding: 0.35rem 0.65rem;
-    color: var(--clr-blue);
+/* Top-Right Hamburger Menu (Zero-JS Glass Dropdown) */
+.hamburger-dropdown {
+    position: relative;
+    margin-left: auto;
 }
 
-.lang-btn:hover {
-    border-color: var(--clr-blue);
-    background: var(--clr-blue-bg);
+.hamburger-btn {
+    list-style: none;
+    cursor: pointer;
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--r-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--glass-border);
+    color: var(--text-high);
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s var(--ease-spring);
+}
+
+.hamburger-btn::-webkit-details-marker {
+    display: none;
+}
+
+.hamburger-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-mid);
+    transform: translateY(-1px);
+}
+
+.hamburger-dropdown[open] .hamburger-btn {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: var(--brand);
+}
+
+.hamburger-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.5rem);
+    min-width: 210px;
+    background: rgba(13, 19, 34, 0.94);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-md);
+    padding: 0.45rem;
+    box-shadow: var(--shadow-pop), var(--glass-highlight);
+    z-index: 250;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    animation: fadeSlideUp 0.18s var(--ease-spring) both;
+}
+
+.menu-section-label {
+    padding: 0.35rem 0.65rem 0.2rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-low);
+}
+
+.menu-divider {
+    height: 1px;
+    background: var(--glass-border);
+    margin: 0.3rem 0.25rem;
+}
+
+.menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.75rem;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-mid);
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-high);
+}
+
+.menu-item.active {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--brand);
+    font-weight: 700;
+}
+
+.menu-item-logout {
+    color: var(--clr-red);
+}
+
+.menu-item-logout:hover {
+    background: var(--clr-red-bg);
+    color: var(--clr-red);
+}
+
+/* Top-Right Hamburger Menu (Settings & Sign Out) */
+.menu-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+.menu-btn {
+    border: 1px solid var(--border-mid);
+    padding: 0.4rem 0.55rem;
+    color: var(--text-high);
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-btn::-webkit-details-marker {
+    display: none;
+}
+
+.menu-btn:hover {
+    border-color: var(--brand);
+    background: var(--bg-hover);
+}
+
+.menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.45rem);
+    min-width: 170px;
+    background: rgba(13, 19, 34, 0.94);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-sm);
+    padding: 0.4rem;
+    box-shadow: var(--shadow-pop), var(--glass-highlight);
+    z-index: 210;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    animation: fadeSlideUp 0.18s var(--ease-spring) both;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-mid);
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu-item:hover {
+    background: var(--bg-hover);
+    color: var(--text-high);
+}
+
+.menu-item.active {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--brand);
+    font-weight: 700;
+}
+
+.menu-item-logout {
+    color: var(--clr-red);
+}
+
+.menu-item-logout:hover {
+    background: var(--clr-red-bg);
+    color: var(--clr-red);
 }
 
 
@@ -976,11 +1158,21 @@ textarea:focus {
     }
 
     .app-header .header-inner {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .app-header .brand {
+        order: 1;
+    }
+
+    .app-header .hamburger-dropdown {
+        order: 2;
+        margin-left: auto;
     }
 
     .app-nav {
+        order: 3;
         width: 100%;
         justify-content: flex-start;
     }
