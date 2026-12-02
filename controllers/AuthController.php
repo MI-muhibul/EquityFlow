@@ -23,6 +23,7 @@ require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../config/lang.php';
 require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/User.php';
 
 class AuthController {
@@ -139,8 +140,8 @@ class AuthController {
         }
 
         // 2. Retrieve submitted credentials
-        $email    = trim((string)($_POST['email'] ?? ''));
-        $password = (string)($_POST['password'] ?? '');
+        $email    = input_string($_POST, 'email', 191, true) ?? '';
+        $password = is_string($_POST['password'] ?? null) ? (string)$_POST['password'] : '';
 
         // 3. Validation: fields cannot be empty
         if ($email === '' || $password === '') {
@@ -227,17 +228,16 @@ class AuthController {
             return;
         }
 
-        // 2. Retrieve submitted fields
-        $name            = trim((string)($_POST['name'] ?? ''));
-        $email           = trim((string)($_POST['email'] ?? ''));
-        $shopName        = trim((string)($_POST['shop_name'] ?? ''));
-        $password        = (string)($_POST['password'] ?? '');
-        $confirmPassword = (string)($_POST['confirm_password'] ?? '');
-        $pin             = trim((string)($_POST['pin'] ?? ''));
+        // 2. Retrieve submitted fields with schema limits
+        $name            = input_string($_POST, 'name', 100, true);
+        $email           = input_string($_POST, 'email', 191, true);
+        $shopName        = input_string($_POST, 'shop_name', 150, true);
+        $password        = is_string($_POST['password'] ?? null) ? (string)$_POST['password'] : '';
+        $confirmPassword = is_string($_POST['confirm_password'] ?? null) ? (string)$_POST['confirm_password'] : '';
 
         // 3. Required fields validation
-        if ($name === '' || $email === '' || $shopName === '' || $password === '' || $confirmPassword === '') {
-            $this->showSignupForm(t('error_required_field'), $_POST);
+        if ($name === null || $email === null || $shopName === null || $password === '' || $confirmPassword === '') {
+            $this->showSignupForm(t('error_invalid_input'), $_POST);
             return;
         }
 
@@ -259,13 +259,7 @@ class AuthController {
             return;
         }
 
-        // 7. Optional PIN validation (4 to 6 digits if provided)
-        if ($pin !== '' && !preg_match('/^\d{4,6}$/', $pin)) {
-            $this->showSignupForm(t('pin_invalid') ?? 'Security PIN must be 4 to 6 digits.', $_POST);
-            return;
-        }
-
-        // 8. Check if email already exists
+        // 7. Check if email already exists
         $existing = User::findByEmail($email);
         if ($existing !== null) {
             // If that account is Google-only (no password_hash or auth_provider=google), prompt to use Google
@@ -277,15 +271,20 @@ class AuthController {
             return;
         }
 
-        // 9. Create user account
-        User::create([
-            'name'          => $name,
-            'email'         => $email,
-            'password'      => $password,
-            'shop_name'     => $shopName,
-            'pin'           => $pin !== '' ? $pin : null,
-            'auth_provider' => 'local',
-        ]);
+        // 8. Create user account
+        try {
+            User::create([
+                'name'          => $name,
+                'email'         => $email,
+                'password'      => $password,
+                'shop_name'     => $shopName,
+                'auth_provider' => 'local',
+            ]);
+        } catch (PDOException $e) {
+            error_log('EquityFlow Signup Error: ' . $e->getMessage());
+            $this->showSignupForm(t('error_db_error'), $_POST);
+            return;
+        }
 
         // 10. Redirect to login with translated flash success message
         flash_set('success', t('signup_success'));
@@ -380,7 +379,13 @@ class AuthController {
         }
 
         // 3. Rehash and save password (elevates auth_provider to 'both' if was 'google')
-        User::updatePassword($userId, $newPassword);
+        try {
+            User::updatePassword($userId, $newPassword);
+        } catch (PDOException $e) {
+            error_log('EquityFlow ChangePassword Error: ' . $e->getMessage());
+            $this->showChangePasswordForm(t('error_db_error'));
+            return;
+        }
 
         $successMsg = $hasPassword ? t('msg_password_changed') : t('msg_password_set');
         flash_set('success', $successMsg);

@@ -25,6 +25,7 @@ require_once __DIR__ . '/../config/constants.php';
 require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/Customer.php';
 require_once __DIR__ . '/../models/Product.php';
 require_once __DIR__ . '/../models/Transaction.php';
@@ -71,7 +72,7 @@ class TransactionController
         $userId = current_user_id() ?? (int)$_SESSION['user_id'];
 
         // --- Collect filter values -------------------------------------------
-        $custIdFilter = (int) ($_GET['cust_id'] ?? 0);
+        $custIdFilter = input_int($_GET, 'cust_id', 0) ?? 0;
 
         // If filtering by specific customer, verify customer belongs to this user
         if ($custIdFilter > 0) {
@@ -82,13 +83,13 @@ class TransactionController
         }
 
         $filters = [
-            'start_date' => trim(strip_tags($_GET['start_date'] ?? '')),
-            'end_date'   => trim(strip_tags($_GET['end_date']   ?? '')),
+            'start_date' => input_string($_GET, 'start_date', 20) ?? '',
+            'end_date'   => input_string($_GET, 'end_date', 20) ?? '',
             'cust_id'    => $custIdFilter,
-            'type'       => trim(strip_tags($_GET['type'] ?? '')),
+            'type'       => input_string($_GET, 'type', 20) ?? '',
         ];
 
-        $page = max(1, (int) ($_GET['p'] ?? 1));
+        $page = input_int($_GET, 'p', 1) ?? 1;
 
         $result = Transaction::paginate($userId, $filters, $page, 20);
 
@@ -115,18 +116,24 @@ class TransactionController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // CSRF Verification
-            $token = $_POST['csrf_token'] ?? '';
-            if (!csrf_verify(is_string($token) ? $token : null)) {
+            if (!csrf_verify($_POST['csrf_token'] ?? null)) {
                 flash_set('error', t('error_csrf_invalid'));
                 header('Location: index.php?page=transactions&action=create');
                 exit;
             }
 
+            // Double-submit protection via one-time form_id
+            if (isset($_POST['form_id']) && !form_id_consume($_POST['form_id'], 'txn_create')) {
+                flash_set('error', t('error_duplicate_submit'));
+                header('Location: index.php?page=transactions&action=create');
+                exit;
+            }
+
             // Extract and clean input parameters
-            $custId = isset($_POST['cust_id']) ? (int)$_POST['cust_id'] : 0;
-            $type   = isset($_POST['type']) && is_string($_POST['type']) ? trim($_POST['type']) : '';
-            $directAmount = isset($_POST['amount']) ? (float)$_POST['amount'] : 0.0;
-            $note   = isset($_POST['note']) && is_string($_POST['note']) ? trim($_POST['note']) : null;
+            $custId       = input_int($_POST, 'cust_id', 1) ?? 0;
+            $type         = input_string($_POST, 'type', 20, true) ?? '';
+            $directAmount = input_decimal($_POST, 'amount', 0.0, 9999999999.99) ?? 0.0;
+            $note         = input_string($_POST, 'note', 255);
 
             // Verify customer belongs to the logged-in user; return 404 if not
             $customer = Customer::findById($custId, $userId);
@@ -138,8 +145,11 @@ class TransactionController
             $items = [];
             if ($type === 'credit' && isset($_POST['items']) && is_array($_POST['items'])) {
                 foreach ($_POST['items'] as $row) {
-                    $prodId = isset($row['prod_id']) ? (int)$row['prod_id'] : 0;
-                    $qty    = isset($row['qty']) ? (float)$row['qty'] : 0.0;
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $prodId = input_int($row, 'prod_id', 1) ?? 0;
+                    $qty    = input_decimal($row, 'qty', 0.01, 9999999999.99) ?? 0.0;
                     if ($prodId > 0 && $qty > 0.0) {
                         // Verify product belongs to this user; return 404 if from another user
                         $product = Product::findById($prodId, $userId);
@@ -155,7 +165,14 @@ class TransactionController
             }
 
             // Execute transactional recording in model scoped to userId
-            $result = Transaction::record($custId, $userId, $directAmount, $type, $note, $items);
+            try {
+                $result = Transaction::record($custId, $userId, $directAmount, $type, $note, $items);
+            } catch (PDOException $e) {
+                error_log('EquityFlow Transaction Error: ' . $e->getMessage());
+                flash_set('error', t('error_db_error'));
+                header('Location: index.php?page=transactions&action=create' . ($custId > 0 ? '&cust_id=' . $custId : ''));
+                exit;
+            }
 
             if (!$result['success']) {
                 if ($result['error_key'] === 'error_customer_not_found' || $result['error_key'] === 'error_product_not_found') {
@@ -182,7 +199,7 @@ class TransactionController
         }
 
         // GET request: show form with customer and product lists scoped to this user
-        $preselectCustId = isset($_GET['cust_id']) ? (int)$_GET['cust_id'] : 0;
+        $preselectCustId = input_int($_GET, 'cust_id', 0) ?? 0;
         if ($preselectCustId > 0) {
             $customer = Customer::findById($preselectCustId, $userId);
             if (!$customer) {
@@ -190,6 +207,7 @@ class TransactionController
             }
         }
 
+        $formId     = form_id_create('txn_create');
         $customers  = Customer::all($userId);
         $products   = Product::all($userId);
         $pageTitle  = t('txn_new_title');

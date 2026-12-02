@@ -100,6 +100,7 @@ $existing = (int) $pdo->query('SELECT COUNT(*) FROM customers WHERE cust_id > 6'
 echo "Existing bulk customers: {$existing}\n";
 echo "Target to insert: " . TARGET_TOTAL . "\n";
 
+$seedUserId = (int)$pdo->query('SELECT user_id FROM users ORDER BY user_id ASC LIMIT 1')->fetchColumn() ?: 1;
 $pdo->exec('SET autocommit = 0');
 
 $inserted    = 0;
@@ -127,7 +128,8 @@ for ($i = 0; $i < TARGET_TOTAL; $i++) {
     // We use PDO::quote() here because we're building multi-row INSERT strings.
     // Safe: every field is tightly controlled (no user input, all locally generated).
     $batchValues[] = sprintf(
-        "(%s, %s, %s, %.2f, %s)",
+        "(%d, %s, %s, %s, %.2f, %s)",
+        $seedUserId,
         $pdo->quote($fullName),
         $pdo->quote($phone),
         $pdo->quote($address),
@@ -137,7 +139,7 @@ for ($i = 0; $i < TARGET_TOTAL; $i++) {
 
     // When we have a full batch, flush it to the database
     if (count($batchValues) >= BATCH_SIZE) {
-        $sql = 'INSERT IGNORE INTO customers (name, phone, address, credit_limit, join_date)
+        $sql = 'INSERT IGNORE INTO customers (user_id, name, phone, address, credit_limit, join_date)
                 VALUES ' . implode(',', $batchValues);
         $stmt = $pdo->query($sql);
         $rowsAffected = $stmt->rowCount();
@@ -151,7 +153,7 @@ for ($i = 0; $i < TARGET_TOTAL; $i++) {
 
 // Final partial batch
 if (!empty($batchValues)) {
-    $sql = 'INSERT IGNORE INTO customers (name, phone, address, credit_limit, join_date)
+    $sql = 'INSERT IGNORE INTO customers (user_id, name, phone, address, credit_limit, join_date)
             VALUES ' . implode(',', $batchValues);
     $stmt = $pdo->query($sql);
     $rowsAffected = $stmt->rowCount();

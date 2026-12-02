@@ -20,6 +20,14 @@ require_once __DIR__ . '/config/env.php';
 
 // 2. Load all PHP constants from .env values (DB, Google OAuth, session config)
 require_once __DIR__ . '/config/constants.php';
+date_default_timezone_set('Asia/Dhaka');
+
+if (APP_ENV !== 'local') {
+    ini_set('display_errors', '0');
+}
+
+// 2b. Load strict input validation helpers
+require_once __DIR__ . '/helpers/input.php';
 
 // 3. Initialize secure session with hardened cookie parameters and timeout check
 require_once __DIR__ . '/config/session.php';

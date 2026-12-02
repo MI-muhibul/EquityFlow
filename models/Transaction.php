@@ -236,6 +236,27 @@ class Transaction
 
             // 5. Insert sale_items if items were processed
             if (!empty($processedItems)) {
+                // Scale unit_price proportionally if billed directAmount differs from computedAmount
+                if ($directAmount > 0.0 && abs($finalAmount - $computedAmount) > 0.001 && $computedAmount > 0.0) {
+                    $ratio    = $finalAmount / $computedAmount;
+                    $count    = count($processedItems);
+                    $sumSoFar = 0.0;
+
+                    for ($idx = 0; $idx < $count; $idx++) {
+                        $qty = (float)$processedItems[$idx]['qty'];
+                        if ($idx < $count - 1) {
+                            $scaledUnit = round($processedItems[$idx]['unit_price'] * $ratio, 2);
+                            $processedItems[$idx]['unit_price'] = $scaledUnit;
+                            $sumSoFar += round($scaledUnit * $qty, 2);
+                        } else {
+                            $remaining = round($finalAmount - $sumSoFar, 2);
+                            $processedItems[$idx]['unit_price'] = $qty > 0.0
+                                ? round(max(0.0, $remaining) / $qty, 2)
+                                : 0.0;
+                        }
+                    }
+                }
+
                 $sqlSaleItem = 'INSERT INTO sale_items (txn_id, prod_id, qty, unit_price, unit_cost)
                                 VALUES (:txn_id, :prod_id, :qty, :unit_price, :unit_cost)';
                 $stmtSaleItem = $pdo->prepare($sqlSaleItem);

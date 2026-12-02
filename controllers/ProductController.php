@@ -29,6 +29,7 @@ require_once __DIR__ . '/../config/constants.php';
 require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/Product.php';
 
 class ProductController
@@ -84,12 +85,12 @@ class ProductController
 
         // --- Collect filter values -------------------------------------------
         $filters = [
-            'name'     => trim(strip_tags($_GET['name']     ?? '')),
-            'category' => trim(strip_tags($_GET['category'] ?? '')),
-            'status'   => trim(strip_tags($_GET['status']   ?? '')),
+            'name'     => input_string($_GET, 'name', 150) ?? '',
+            'category' => input_string($_GET, 'category', 100) ?? '',
+            'status'   => input_string($_GET, 'status', 30) ?? '',
         ];
 
-        $page = max(1, (int) ($_GET['p'] ?? 1));
+        $page = input_int($_GET, 'p', 1) ?? 1;
 
         $result = Product::paginate($userId, $filters, $page, 20);
 
@@ -154,9 +155,9 @@ class ProductController
                 exit;
             }
 
-            $name            = trim($_POST['name'] ?? '');
-            $categorySelect  = trim($_POST['category'] ?? '');
-            $otherCategory   = trim($_POST['other_category'] ?? '');
+            $name            = input_string($_POST, 'name', 150, true);
+            $categorySelect  = input_string($_POST, 'category', 100) ?? '';
+            $otherCategory   = input_string($_POST, 'other_category', 100) ?? '';
 
             // If "others" is chosen, use the written category
             if ($categorySelect === 'others' || $categorySelect === 'Other') {
@@ -165,22 +166,22 @@ class ProductController
                 $category = $categorySelect;
             }
 
-            $retailPrice = isset($_POST['retail_price']) ? (float)$_POST['retail_price'] : -1.0;
-            $costPrice   = isset($_POST['cost_price']) ? (float)$_POST['cost_price'] : -1.0;
-            $stock       = isset($_POST['stock']) ? (float)$_POST['stock'] : -1.0;
-            $minStock    = isset($_POST['min_stock']) ? (float)$_POST['min_stock'] : -1.0;
+            $retailPrice = input_decimal($_POST, 'retail_price', 0.0, 9999999999.99);
+            $costPrice   = input_decimal($_POST, 'cost_price', 0.0, 9999999999.99);
+            $stock       = input_decimal($_POST, 'stock', 0.0, 9999999999.99);
+            $minStock    = input_decimal($_POST, 'min_stock', 0.0, 9999999999.99);
 
             $errors = [];
-            if ($name === '') {
+            if ($name === null) {
                 $errors[] = t('error_required_field');
             }
             if ($category === '') {
                 $errors[] = t('error_required_field');
             }
-            if ($retailPrice < 0.0 || $costPrice < 0.0 || $stock < 0.0 || $minStock < 0.0) {
+            if ($retailPrice === null || $costPrice === null || $stock === null || $minStock === null) {
                 $errors[] = t('error_invalid_number');
             }
-            if ($name !== '' && Product::nameExists($name, $userId)) {
+            if ($name !== null && Product::nameExists($name, $userId)) {
                 $errors[] = t('error_product_exists');
             }
 
@@ -192,9 +193,15 @@ class ProductController
                 exit;
             }
 
-            Product::create($userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock);
-            flash_set('success', t('msg_product_added'));
-            header('Location: index.php?page=inventory');
+            try {
+                Product::create($userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock);
+                flash_set('success', t('msg_product_added'));
+                header('Location: index.php?page=inventory');
+            } catch (PDOException $e) {
+                error_log('EquityFlow Product Create Error: ' . $e->getMessage());
+                flash_set('error', t('error_db_error'));
+                header('Location: index.php?page=inventory&action=create');
+            }
             exit;
         }
 
@@ -228,9 +235,9 @@ class ProductController
                 exit;
             }
 
-            $name            = trim($_POST['name'] ?? '');
-            $categorySelect  = trim($_POST['category'] ?? '');
-            $otherCategory   = trim($_POST['other_category'] ?? '');
+            $name            = input_string($_POST, 'name', 150, true);
+            $categorySelect  = input_string($_POST, 'category', 100) ?? '';
+            $otherCategory   = input_string($_POST, 'other_category', 100) ?? '';
 
             // If "others" is chosen, use the written category
             if ($categorySelect === 'others' || $categorySelect === 'Other') {
@@ -239,22 +246,22 @@ class ProductController
                 $category = $categorySelect;
             }
 
-            $retailPrice = isset($_POST['retail_price']) ? (float)$_POST['retail_price'] : -1.0;
-            $costPrice   = isset($_POST['cost_price']) ? (float)$_POST['cost_price'] : -1.0;
-            $stock       = isset($_POST['stock']) ? (float)$_POST['stock'] : -1.0;
-            $minStock    = isset($_POST['min_stock']) ? (float)$_POST['min_stock'] : -1.0;
+            $retailPrice = input_decimal($_POST, 'retail_price', 0.0, 9999999999.99);
+            $costPrice   = input_decimal($_POST, 'cost_price', 0.0, 9999999999.99);
+            $stock       = input_decimal($_POST, 'stock', 0.0, 9999999999.99);
+            $minStock    = input_decimal($_POST, 'min_stock', 0.0, 9999999999.99);
 
             $errors = [];
-            if ($name === '') {
+            if ($name === null) {
                 $errors[] = t('error_required_field');
             }
             if ($category === '') {
                 $errors[] = t('error_required_field');
             }
-            if ($retailPrice < 0.0 || $costPrice < 0.0 || $stock < 0.0 || $minStock < 0.0) {
+            if ($retailPrice === null || $costPrice === null || $stock === null || $minStock === null) {
                 $errors[] = t('error_invalid_number');
             }
-            if ($name !== '' && Product::nameExists($name, $userId, $id)) {
+            if ($name !== null && Product::nameExists($name, $userId, $id)) {
                 $errors[] = t('error_product_exists');
             }
 
@@ -266,9 +273,15 @@ class ProductController
                 exit;
             }
 
-            Product::update($id, $userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock);
-            flash_set('success', t('msg_product_updated'));
-            header('Location: index.php?page=inventory');
+            try {
+                Product::update($id, $userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock);
+                flash_set('success', t('msg_product_updated'));
+                header('Location: index.php?page=inventory');
+            } catch (PDOException $e) {
+                error_log('EquityFlow Product Update Error: ' . $e->getMessage());
+                flash_set('error', t('error_db_error'));
+                header("Location: index.php?page=inventory&action=edit&id={$id}");
+            }
             exit;
         }
 
@@ -301,10 +314,10 @@ class ProductController
                 exit;
             }
 
-            $action   = trim($_POST['stock_action'] ?? 'set');
-            $quantity = isset($_POST['quantity']) ? (float)$_POST['quantity'] : -1.0;
+            $action   = input_string($_POST, 'stock_action', 20) ?? 'set';
+            $quantity = input_decimal($_POST, 'quantity', 0.0, 9999999999.99);
 
-            if ($quantity < 0.0) {
+            if ($quantity === null) {
                 flash_set('error', t('error_invalid_number'));
                 header("Location: index.php?page=inventory&action=stock&id={$id}");
                 exit;
@@ -319,9 +332,15 @@ class ProductController
                 $newStock = $quantity;
             }
 
-            Product::updateStock($id, $userId, $newStock);
-            flash_set('success', t('msg_stock_updated'));
-            header('Location: index.php?page=inventory');
+            try {
+                Product::updateStock($id, $userId, $newStock);
+                flash_set('success', t('msg_stock_updated'));
+                header('Location: index.php?page=inventory');
+            } catch (PDOException $e) {
+                error_log('EquityFlow Product Stock Error: ' . $e->getMessage());
+                flash_set('error', t('error_db_error'));
+                header("Location: index.php?page=inventory&action=stock&id={$id}");
+            }
             exit;
         }
 

@@ -56,6 +56,7 @@ class Database {
 
             // Establish connection
             self::$instance = new PDO($dsn, $user, $pass, $options);
+            self::$instance->exec("SET time_zone = '+06:00'");
         }
 
         return self::$instance;

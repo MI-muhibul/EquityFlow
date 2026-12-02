@@ -34,6 +34,7 @@ require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../config/lang.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/Customer.php';
 require_once __DIR__ . '/../config/Database.php';
 
@@ -72,13 +73,13 @@ class CustomerController
     // =========================================================================
     public function index(): void
     {
-        // Read GET filter values (strip tags, never trust raw input)
+        // Read GET filter values using strict input helpers
         $filters = [
-            'name'  => trim(strip_tags($_GET['name']  ?? '')),
-            'phone' => trim(strip_tags($_GET['phone'] ?? '')),
+            'name'  => input_string($_GET, 'name', 100) ?? '',
+            'phone' => input_string($_GET, 'phone', 20) ?? '',
         ];
 
-        $page = max(1, (int)($_GET['p'] ?? 1));
+        $page = input_int($_GET, 'p', 1) ?? 1;
 
         // All queries inside paginate() are scoped to $this->userId
         $result = Customer::paginate($this->userId, $filters, $page, 20);
@@ -109,16 +110,16 @@ class CustomerController
                 exit;
             }
 
-            // 2. Gather & sanitise inputs
+            // 2. Gather & sanitise inputs with DB column limits
             $old         = $_POST;
-            $name        = trim($_POST['name']         ?? '');
-            $phone       = trim($_POST['phone']        ?? '');
-            $address     = trim($_POST['address']      ?? '');
-            $creditLimit = (float)($_POST['credit_limit'] ?? 0);
+            $name        = input_string($_POST, 'name', 100, true);
+            $phone       = input_string($_POST, 'phone', 20, true) ?? '';
+            $address     = input_string($_POST, 'address', 500) ?? '';
+            $creditLimit = input_decimal($_POST, 'credit_limit', 0.0, 9999999999.99);
             $joinDate    = date('Y-m-d');
 
             // 3. Server-side validation
-            if ($name === '') {
+            if ($name === null) {
                 $errors['name'] = t('error_required_field');
             }
             // Phone: must be 11 digits starting 013-019
@@ -128,7 +129,7 @@ class CustomerController
                 // unique per this user
                 $errors['phone'] = t('error_phone_exists');
             }
-            if ($creditLimit < 0) {
+            if ($creditLimit === null) {
                 $errors['credit_limit'] = t('error_credit_limit_invalid');
             }
 
@@ -140,7 +141,8 @@ class CustomerController
                     flash_set('success', t('msg_saved_success'));
                     header("Location: index.php?page=customers&action=profile&id={$custId}");
                     exit;
-                } catch (PDOException) {
+                } catch (PDOException $e) {
+                    error_log('EquityFlow Customer Create Error: ' . $e->getMessage());
                     flash_set('error', t('error_db_error'));
                 }
             }
@@ -181,13 +183,13 @@ class CustomerController
 
             // 2. Gather & sanitise
             $old         = $_POST;
-            $name        = trim($_POST['name']         ?? '');
-            $phone       = trim($_POST['phone']        ?? '');
-            $address     = trim($_POST['address']      ?? '');
-            $creditLimit = (float)($_POST['credit_limit'] ?? 0);
+            $name        = input_string($_POST, 'name', 100, true);
+            $phone       = input_string($_POST, 'phone', 20, true) ?? '';
+            $address     = input_string($_POST, 'address', 500) ?? '';
+            $creditLimit = input_decimal($_POST, 'credit_limit', 0.0, 9999999999.99);
 
             // 3. Validation
-            if ($name === '') {
+            if ($name === null) {
                 $errors['name'] = t('error_required_field');
             }
             if (!preg_match('/^01[3-9]\d{8}$/', $phone)) {
@@ -196,15 +198,20 @@ class CustomerController
                 // excludeId = $id so the existing record is not flagged
                 $errors['phone'] = t('error_phone_exists');
             }
-            if ($creditLimit < 0) {
+            if ($creditLimit === null) {
                 $errors['credit_limit'] = t('error_credit_limit_invalid');
             }
 
             if (empty($errors)) {
-                Customer::update($id, $this->userId, $name, $phone, $address, $creditLimit);
-                flash_set('success', t('msg_updated_success'));
-                header("Location: index.php?page=customers&action=profile&id={$id}");
-                exit;
+                try {
+                    Customer::update($id, $this->userId, $name, $phone, $address, $creditLimit);
+                    flash_set('success', t('msg_updated_success'));
+                    header("Location: index.php?page=customers&action=profile&id={$id}");
+                    exit;
+                } catch (PDOException $e) {
+                    error_log('EquityFlow Customer Update Error: ' . $e->getMessage());
+                    flash_set('error', t('error_db_error'));
+                }
             }
         }
 
@@ -276,7 +283,10 @@ class CustomerController
             return;
         }
 
-        $shopName    = Setting::get($this->userId, 'shop_name', 'EquityFlow Digital Khata');
+        $defaultShopName = !empty($_SESSION['shop_name'])
+            ? (string)$_SESSION['shop_name']
+            : 'EquityFlow Digital Khata';
+        $shopName    = Setting::get($this->userId, 'shop_name', $defaultShopName);
         $shopPhone   = Setting::get($this->userId, 'shop_phone', '');
         $shopAddress = Setting::get($this->userId, 'shop_address', '');
         $footerNote  = Setting::get($this->userId, 'invoice_footer', '');

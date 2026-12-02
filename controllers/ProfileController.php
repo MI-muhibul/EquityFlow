@@ -18,6 +18,7 @@ require_once __DIR__ . '/../config/lang.php';
 require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/User.php';
 
 class ProfileController {
@@ -72,28 +73,32 @@ class ProfileController {
         }
 
         $userId   = (int)$_SESSION['user_id'];
-        $name     = trim((string)($_POST['name'] ?? ''));
-        $shopName = trim((string)($_POST['shop_name'] ?? ''));
+        $name     = input_string($_POST, 'name', 100, true);
+        $shopName = input_string($_POST, 'shop_name', 150, true);
 
-        if ($name === '' || $shopName === '') {
-            flash_set('error', t('error_required_field'));
+        if ($name === null || $shopName === null) {
+            flash_set('error', t('error_invalid_input'));
             header('Location: index.php?page=profile');
             exit;
         }
 
-        $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('UPDATE users SET name = :name, shop_name = :shop_name WHERE user_id = :id');
-        $stmt->execute([
-            'name'      => $name,
-            'shop_name' => $shopName,
-            'id'        => $userId,
-        ]);
+        try {
+            $pdo = Database::getConnection();
+            $stmt = $pdo->prepare('UPDATE users SET name = :name, shop_name = :shop_name WHERE user_id = :id');
+            $stmt->execute([
+                'name'      => $name,
+                'shop_name' => $shopName,
+                'id'        => $userId,
+            ]);
+            // Refresh active session variables
+            $_SESSION['user_name'] = $name;
+            $_SESSION['shop_name'] = $shopName;
 
-        // Refresh active session variables
-        $_SESSION['user_name'] = $name;
-        $_SESSION['shop_name'] = $shopName;
-
-        flash_set('success', t('profile_updated'));
+            flash_set('success', t('profile_updated'));
+        } catch (PDOException $e) {
+            error_log('EquityFlow Profile Update Error: ' . $e->getMessage());
+            flash_set('error', t('error_db_error'));
+        }
         header('Location: index.php?page=profile');
         exit;
     }

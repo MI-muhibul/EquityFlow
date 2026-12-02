@@ -195,16 +195,13 @@ class User {
             ? $data['auth_provider']
             : 'local';
 
-        $pin = isset($data['pin']) && trim((string)$data['pin']) !== '' ? trim((string)$data['pin']) : null;
-        $pinHash = $pin !== null ? password_hash($pin, PASSWORD_DEFAULT) : null;
-
         $stmt = $pdo->prepare('
             INSERT INTO users (
                 name, email, password_hash, google_id, avatar_url,
                 auth_provider, pin_hash, shop_name, failed_attempts, locked, created_at
             ) VALUES (
                 :name, :email, :password_hash, NULL, NULL,
-                :auth_provider, :pin_hash, :shop_name, 0, 0, NOW()
+                :auth_provider, NULL, :shop_name, 0, 0, NOW()
             )
         ');
 
@@ -213,7 +210,6 @@ class User {
             'email'         => $email,
             'password_hash' => $passwordHash,
             'auth_provider' => $authProvider,
-            'pin_hash'      => $pinHash,
             'shop_name'     => $shopName,
         ]);
 

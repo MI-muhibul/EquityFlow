@@ -29,6 +29,7 @@ require_once __DIR__ . '/../config/constants.php';
 require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/Setting.php';
 require_once __DIR__ . '/../models/Backup.php';
 
@@ -107,21 +108,21 @@ class SettingController
             exit;
         }
 
-        $shopName        = trim($_POST['shop_name'] ?? '');
-        $defaultCredit   = (float)($_POST['default_credit_limit'] ?? 0.0);
-        $defaultMinStock = (int)($_POST['default_min_stock'] ?? 5);
-        $defaultLang     = trim($_POST['default_language'] ?? 'bn');
-        $shopPhone       = trim($_POST['shop_phone'] ?? '');
-        $shopAddress     = trim($_POST['shop_address'] ?? '');
+        $shopName        = input_string($_POST, 'shop_name', 150, true);
+        $defaultCredit   = input_decimal($_POST, 'default_credit_limit', 0.0, 9999999999.99);
+        $defaultMinStock = input_decimal($_POST, 'default_min_stock', 0.0, 9999999999.99);
+        $defaultLang     = input_string($_POST, 'default_language', 10) ?? 'bn';
+        $shopPhone       = input_string($_POST, 'shop_phone', 20) ?? '';
+        $shopAddress     = input_string($_POST, 'shop_address', 255) ?? '';
 
         // Validation
-        if ($shopName === '') {
+        if ($shopName === null) {
             flash_set('error', t('error_required_field'));
             header('Location: index.php?page=settings');
             exit;
         }
 
-        if ($defaultCredit < 0.0 || $defaultMinStock < 0) {
+        if ($defaultCredit === null || $defaultMinStock === null) {
             flash_set('error', t('error_invalid_number'));
             header('Location: index.php?page=settings');
             exit;
@@ -140,13 +141,23 @@ class SettingController
             'shop_address'         => $shopAddress,
         ];
 
-        if (Setting::setMultiple($userId, $toSave)) {
-            // Also switch language session if owner changed default language
-            if (isset($_SESSION) && empty($_GET['lang'])) {
-                $_SESSION['lang'] = $defaultLang;
+        try {
+            $saved = Setting::setMultiple($userId, $toSave);
+            if ($saved) {
+                $pdo = Database::getConnection();
+                $stmtShop = $pdo->prepare('UPDATE users SET shop_name = :shop_name WHERE user_id = :id');
+                $stmtShop->execute(['shop_name' => $shopName, 'id' => $userId]);
+                $_SESSION['shop_name'] = $shopName;
+
+                if (isset($_SESSION) && empty($_GET['lang'])) {
+                    $_SESSION['lang'] = $defaultLang;
+                }
+                flash_set('success', t('msg_updated_success'));
+            } else {
+                flash_set('error', t('error_db_error'));
             }
-            flash_set('success', t('msg_updated_success'));
-        } else {
+        } catch (PDOException $e) {
+            error_log('EquityFlow Settings Update Error: ' . $e->getMessage());
             flash_set('error', t('error_db_error'));
         }
 

@@ -48,12 +48,49 @@ function csrf_field(): string {
 /**
  * Verify a submitted CSRF token using timing-attack safe comparison.
  *
- * @param string|null $token Submitted token from POST body
+ * @param mixed $token Submitted token from POST body
  * @return bool True if token matches current session token, false otherwise
  */
-function csrf_verify(?string $token): bool {
-    if (empty($_SESSION['csrf_token']) || empty($token) || !is_string($token)) {
+function csrf_verify(mixed $token): bool {
+    if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token']) || !is_string($token) || $token === '') {
         return false;
     }
-    return hash_equals((string)$_SESSION['csrf_token'], (string)$token);
+    return hash_equals($_SESSION['csrf_token'], $token);
+}
+
+/**
+ * Generate and store a one-time form_id token for double-submit protection.
+ *
+ * @param string $scope Form identifier scope (e.g. 'txn_create')
+ * @return string
+ */
+function form_id_create(string $scope = 'default'): string {
+    $id = bin2hex(random_bytes(16));
+    if (!isset($_SESSION['one_time_forms']) || !is_array($_SESSION['one_time_forms'])) {
+        $_SESSION['one_time_forms'] = [];
+    }
+    $_SESSION['one_time_forms'][$scope][$id] = time();
+    // Keep at most 20 pending tokens per scope
+    if (count($_SESSION['one_time_forms'][$scope]) > 20) {
+        $_SESSION['one_time_forms'][$scope] = array_slice($_SESSION['one_time_forms'][$scope], -20, 20, true);
+    }
+    return $id;
+}
+
+/**
+ * Consume a one-time form_id token. Returns true only on first valid submission.
+ *
+ * @param mixed $submittedId
+ * @param string $scope
+ * @return bool
+ */
+function form_id_consume(mixed $submittedId, string $scope = 'default'): bool {
+    if (!is_string($submittedId) || $submittedId === '') {
+        return false;
+    }
+    if (empty($_SESSION['one_time_forms'][$scope][$submittedId])) {
+        return false;
+    }
+    unset($_SESSION['one_time_forms'][$scope][$submittedId]);
+    return true;
 }

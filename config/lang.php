@@ -147,19 +147,25 @@ function set_lang(?string $lang = null): void
         $referer = (string)$_SERVER['HTTP_REFERER'];
         $parts   = parse_url($referer);
 
-        $currentHost = $_SERVER['HTTP_HOST'] ?? '';
-        $refererHost = $parts['host'] ?? '';
+        $stripPort = static function (string $h): string {
+            $h = strtolower(trim($h));
+            if (str_contains($h, ':')) {
+                $h = explode(':', $h, 2)[0];
+            }
+            return $h;
+        };
 
-        if ($refererHost === '' || $refererHost === $currentHost) {
-            $path = $parts['path'] ?? 'index.php';
+        $currentHost = $stripPort((string)($_SERVER['HTTP_HOST'] ?? ''));
+        $refererHost = $stripPort((string)($parts['host'] ?? ''));
+
+        if ($refererHost !== '' && $refererHost === $currentHost) {
+            $queryParams = [];
             if (!empty($parts['query'])) {
                 parse_str($parts['query'], $queryParams);
                 unset($queryParams['lang']); // Strip lang switch parameter
-                $newQuery = http_build_query($queryParams);
-                $redirectUrl = $path . ($newQuery !== '' ? '?' . $newQuery : '');
-            } else {
-                $redirectUrl = $path;
             }
+            $newQuery = http_build_query($queryParams);
+            $redirectUrl = 'index.php' . ($newQuery !== '' ? '?' . $newQuery : '');
         }
     }
 

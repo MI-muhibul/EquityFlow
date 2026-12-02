@@ -132,23 +132,34 @@ class Report
         ];
         $periodLabel = $monthNames[$month] . ' ' . $year;
 
-        // 6. Save snapshot into reports table, strictly filtered and inserted with user_id
-        $records = [
-            ['credit',  $totalCredit],
-            ['payment', $totalPayments],
-            ['profit',  $estimatedProfit],
-            ['net',     $netChange],
-        ];
+        // 6. Save snapshot into reports table (skip future months; wrap in single transaction)
+        $currentYear  = (int) date('Y');
+        $currentMonth = (int) date('n');
+        $isFutureMonth = ($year > $currentYear) || ($year === $currentYear && $month > $currentMonth);
 
-        $stmtDel = $pdo->prepare("DELETE FROM reports WHERE user_id = :uid AND period = :period AND type = :type");
-        $stmtIns = $pdo->prepare("INSERT INTO reports (user_id, period, type, total, generated_at) VALUES (:uid, :period, :type, :total, NOW())");
+        if (!$isFutureMonth) {
+            $records = [
+                ['credit',  $totalCredit],
+                ['payment', $totalPayments],
+                ['profit',  $estimatedProfit],
+                ['net',     $netChange],
+            ];
 
-        foreach ($records as [$rtype, $rtotal]) {
             try {
-                $stmtDel->execute([':uid' => $userId, ':period' => $periodKey, ':type' => $rtype]);
-                $stmtIns->execute([':uid' => $userId, ':period' => $periodKey, ':type' => $rtype, ':total' => $rtotal]);
+                $pdo->beginTransaction();
+                $stmtDel = $pdo->prepare("DELETE FROM reports WHERE user_id = :uid AND period = :period AND type = :type");
+                $stmtIns = $pdo->prepare("INSERT INTO reports (user_id, period, type, total, generated_at) VALUES (:uid, :period, :type, :total, NOW())");
+
+                foreach ($records as [$rtype, $rtotal]) {
+                    $stmtDel->execute([':uid' => $userId, ':period' => $periodKey, ':type' => $rtype]);
+                    $stmtIns->execute([':uid' => $userId, ':period' => $periodKey, ':type' => $rtype, ':total' => $rtotal]);
+                }
+                $pdo->commit();
             } catch (\Throwable $e) {
-                // Do not block page render on snapshot save failure
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                error_log('EquityFlow Report::getMonthlySummary snapshot error: ' . $e->getMessage());
             }
         }
 

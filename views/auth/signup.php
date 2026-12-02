@@ -132,23 +132,6 @@ require_once __DIR__ . '/../layout/header.php';
                        autocomplete="new-password">
             </div>
 
-            <!-- Optional PIN (4 to 6 digits) -->
-            <div class="form-group">
-                <label for="pin" class="form-label">
-                    <?= e(t('pin_optional')) ?>
-                </label>
-                <input type="password"
-                       id="pin"
-                       name="pin"
-                       class="form-control"
-                       pattern="\d{4,6}"
-                       maxlength="6"
-                       inputmode="numeric"
-                       placeholder="****"
-                       autocomplete="off"
-                       value="<?= e($old['pin'] ?? '') ?>">
-            </div>
-
             <!-- Submit Button -->
             <div style="margin-top: 1.5rem;">
                 <button type="submit" class="btn btn-primary btn-block btn-lg">

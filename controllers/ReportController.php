@@ -25,6 +25,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/constants.php';
 require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../helpers/format.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../helpers/chart.php';
 require_once __DIR__ . '/../models/Report.php';
 
@@ -58,16 +59,8 @@ class ReportController
         $currentYear  = (int) date('Y');
         $currentMonth = (int) date('n');
 
-        $selectedYear  = isset($_GET['year']) ? (int) $_GET['year'] : $currentYear;
-        $selectedMonth = isset($_GET['month']) ? (int) $_GET['month'] : $currentMonth;
-
-        // Validation bounds
-        if ($selectedYear < 2000 || $selectedYear > 2100) {
-            $selectedYear = $currentYear;
-        }
-        if ($selectedMonth < 1 || $selectedMonth > 12) {
-            $selectedMonth = $currentMonth;
-        }
+        $selectedYear  = input_int($_GET, 'year', 2000, 2100) ?? $currentYear;
+        $selectedMonth = input_int($_GET, 'month', 1, 12) ?? $currentMonth;
 
         // 2. Fetch monthly aggregated summary & save snapshot scoped to userId
         $summary = Report::getMonthlySummary($userId, $selectedYear, $selectedMonth);

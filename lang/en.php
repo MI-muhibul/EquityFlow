@@ -333,4 +333,6 @@ return [
     'dashboard_low_stock_desc'   => 'Items that have reached or fallen below minimum threshold.',
     'too_many_attempts'          => 'Too many login attempts. Please try again later.',
     'google_linked_set_password' => 'Your Google account has been linked and your previous password was cleared for security. Please set a new password.',
+    'error_duplicate_submit'     => 'This form has already been submitted. Please start a new entry if needed.',
+    'error_invalid_input'        => 'Invalid or overly long input provided. Please check your entries.',
 ];

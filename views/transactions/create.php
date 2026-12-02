@@ -33,9 +33,10 @@ declare(strict_types=1);
 
 <!-- ===== Transaction Form Card ===== -->
 <div class="card" style="max-width: 760px; margin: 0 auto; padding: 2rem;">
-    <form method="POST" action="index.php?page=transactions&amp;action=create" novalidate>
-        <!-- CSRF Token Hidden Input -->
+    <form method="POST" action="index.php?page=transactions&amp;action=create" onsubmit="var b=this.querySelector('button[type=submit]');if(b){b.disabled=true;}" novalidate>
+        <!-- CSRF Token & One-Time Form ID -->
         <?= csrf_field() ?>
+        <input type="hidden" name="form_id" value="<?= e($formId ?? form_id_create('txn_create')) ?>">
 
         <!-- Customer Selection -->
         <div class="form-group" style="margin-bottom: 1.25rem;">
