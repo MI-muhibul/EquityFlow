@@ -33,6 +33,9 @@ require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../helpers/format.php';
 require_once __DIR__ . '/../models/Product.php';
+require_once __DIR__ . '/../models/Report.php';
+require_once __DIR__ . '/../models/Expense.php';
+require_once __DIR__ . '/../models/CashBook.php';
 
 class DashboardController {
     /**
@@ -44,40 +47,30 @@ class DashboardController {
 
         $userId = (int)$_SESSION['user_id'];
         $pdo = Database::getConnection();
+        $todayDhaka = Expense::todayDhaka();
 
-        // 1. Total Customers Count (scoped to user_id)
-        $stmtCust = $pdo->prepare('SELECT COUNT(*) FROM customers WHERE user_id = :uid');
-        $stmtCust->execute(['uid' => $userId]);
-        $customerCount = (int)$stmtCust->fetchColumn();
+        // Today's full financial statement (Asia/Dhaka)
+        $todayStmt = Report::getFinancialStatement($userId, $todayDhaka, $todayDhaka);
+        $cashBook  = CashBook::getDailySummary($userId, $todayDhaka);
 
-        // 2. Total Outstanding Balance (sum of positive customer balances scoped to user_id)
-        $stmtDue = $pdo->prepare('SELECT COALESCE(SUM(balance), 0.00) FROM customers WHERE user_id = :uid AND balance > 0');
-        $stmtDue->execute(['uid' => $userId]);
-        $totalOutstanding = (float)$stmtDue->fetchColumn();
-
-        // 3. Low-Stock & Out-of-Stock Items Count (scoped to user_id)
+        // Low-Stock & Out-of-Stock Items Count (scoped to user_id)
         $stmtLowStockCount = $pdo->prepare('SELECT COUNT(*) FROM products WHERE user_id = :uid AND stock <= min_stock');
         $stmtLowStockCount->execute(['uid' => $userId]);
         $lowStockCount = (int)$stmtLowStockCount->fetchColumn();
 
-        // 4. This Month's Collections (Payments scoped to user_id)
-        $stmtMonthCollections = $pdo->prepare(
-            "SELECT COALESCE(SUM(t.amount), 0.00)
-             FROM transactions t
-             JOIN customers c ON t.cust_id = c.cust_id
-             WHERE c.user_id = :uid
-               AND t.type = 'payment'
-               AND YEAR(t.created_at) = YEAR(CURDATE())
-               AND MONTH(t.created_at) = MONTH(CURDATE())"
-        );
-        $stmtMonthCollections->execute(['uid' => $userId]);
-        $monthCollections = (float)$stmtMonthCollections->fetchColumn();
-
         $stats = [
-            'customers'         => $customerCount,
-            'total_outstanding' => $totalOutstanding,
+            'today_total_sales' => $todayStmt['net_sales'],
+            'cash_received'     => $todayStmt['cash_received'],
+            'bkash_received'    => $todayStmt['bkash_received'],
+            'nagad_received'    => $todayStmt['nagad_received'],
+            'credit_sales_baki' => $todayStmt['credit_sales_baki'],
+            'customer_joma'     => $todayStmt['customer_joma'],
+            'today_expenses'    => $todayStmt['operating_expenses'],
+            'gross_profit'      => $todayStmt['gross_profit'],
+            'net_profit'        => $todayStmt['net_profit'],
+            'total_outstanding' => $todayStmt['total_outstanding'],
+            'closing_cash'      => $cashBook['closing_cash'],
             'low_stock'         => $lowStockCount,
-            'month_collections' => $monthCollections,
         ];
 
         // Fetch low-stock and out-of-stock items for the dashboard panel
@@ -91,6 +84,19 @@ class DashboardController {
             $item['status_info'] = Product::computeStatus((float)$item['stock'], (float)$item['min_stock']);
         }
         unset($item);
+
+        // Fetch recent transactions (both customer ledger transactions & walk-in quick sales)
+        $stmtRecentTxns = $pdo->prepare(
+            "SELECT t.txn_id, t.type, t.payment_method, t.amount, t.note, t.created_at,
+                    c.cust_id, c.name AS customer_name
+             FROM transactions t
+             JOIN customers c ON t.cust_id = c.cust_id
+             WHERE c.user_id = :uid
+             ORDER BY t.created_at DESC, t.txn_id DESC
+             LIMIT 10"
+        );
+        $stmtRecentTxns->execute([':uid' => $userId]);
+        $recentTransactions = $stmtRecentTxns->fetchAll();
 
         // Page title and active navigation slug
         $pageTitle  = t('nav_dashboard');

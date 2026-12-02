@@ -286,4 +286,310 @@ class Report
 
         return $years;
     }
+
+    /**
+     * Resolve start & end dates (YYYY-MM-DD) in Asia/Dhaka for daily, weekly, or monthly period.
+     */
+    public static function resolveDhakaPeriod(string $periodType = 'daily', string $refDate = ''): array
+    {
+        $tz = new \DateTimeZone('Asia/Dhaka');
+        try {
+            $dt = trim($refDate) !== ''
+                ? new \DateTimeImmutable(trim($refDate), $tz)
+                : new \DateTimeImmutable('now', $tz);
+        } catch (\Throwable $e) {
+            $dt = new \DateTimeImmutable('now', $tz);
+        }
+
+        $p = strtolower(trim($periodType));
+        if ($p === 'weekly') {
+            $start = $dt->modify('monday this week');
+            $end   = $dt->modify('sunday this week');
+        } elseif ($p === 'monthly') {
+            $start = $dt->modify('first day of this month');
+            $end   = $dt->modify('last day of this month');
+        } else {
+            $p     = 'daily';
+            $start = $dt;
+            $end   = $dt;
+        }
+
+        return [
+            'period_type' => $p,
+            'ref_date'    => $dt->format('Y-m-d'),
+            'start_date'  => $start->format('Y-m-d'),
+            'end_date'    => $end->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * Full accounting profit & cash/collection statement for a date range (Asia/Dhaka).
+     * Never double-counts baki Quick Sales linked to transactions.
+     */
+    public static function getFinancialStatement(int $userId, string $startDate, string $endDate): array
+    {
+        $pdo     = Database::getConnection();
+        $startTs = $startDate . ' 00:00:00';
+        $endTs   = $endDate . ' 23:59:59';
+
+        // 1. Quick Sales breakdown (completed vs voided)
+        $stmtQs = $pdo->prepare(
+            "SELECT
+                COALESCE(SUM(subtotal_amount), 0.00) AS gross_revenue,
+                COALESCE(SUM(CASE WHEN status = 'completed' THEN discount_amount ELSE 0 END), 0.00) AS discounts,
+                COALESCE(SUM(CASE WHEN status = 'voided' THEN subtotal_amount ELSE 0 END), 0.00) AS void_returns,
+                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'cash' THEN total_amount ELSE 0 END), 0.00) AS cash_sales,
+                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'bkash' THEN total_amount ELSE 0 END), 0.00) AS bkash_sales,
+                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'nagad' THEN total_amount ELSE 0 END), 0.00) AS nagad_sales,
+                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'bank' THEN total_amount ELSE 0 END), 0.00) AS bank_sales,
+                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'other' THEN total_amount ELSE 0 END), 0.00) AS other_sales,
+                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'baki' THEN total_amount ELSE 0 END), 0.00) AS baki_sales
+             FROM quick_sales
+             WHERE user_id = :uid AND created_at BETWEEN :s AND :e"
+        );
+        $stmtQs->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
+        $qs = $stmtQs->fetch();
+
+        // 2. Direct credit transactions NOT linked to quick_sales (avoids double-counting baki POS sales)
+        $stmtDirectCredit = $pdo->prepare(
+            "SELECT
+                COALESCE(SUM(t.amount + t.discount_amount), 0.00) AS direct_gross,
+                COALESCE(SUM(t.discount_amount), 0.00) AS direct_discount,
+                COALESCE(SUM(t.amount), 0.00) AS direct_net
+             FROM transactions t
+             JOIN customers c ON t.cust_id = c.cust_id
+             LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+             WHERE c.user_id = :uid
+               AND t.type = 'credit'
+               AND qs.sale_id IS NULL
+               AND t.created_at BETWEEN :s AND :e"
+        );
+        $stmtDirectCredit->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
+        $dc = $stmtDirectCredit->fetch();
+
+        // 3. COGS from completed Quick Sales + direct sale_items
+        $stmtQsCogs = $pdo->prepare(
+            "SELECT COALESCE(SUM(qsi.unit_cost * qsi.qty), 0.00)
+             FROM quick_sale_items qsi
+             JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+             WHERE qs.user_id = :uid AND qs.status = 'completed'
+               AND qs.created_at BETWEEN :s AND :e"
+        );
+        $stmtQsCogs->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
+        $qsCogs = number_format((float)$stmtQsCogs->fetchColumn(), 2, '.', '');
+
+        $stmtDirectCogs = $pdo->prepare(
+            "SELECT COALESCE(SUM(si.unit_cost * si.qty), 0.00)
+             FROM sale_items si
+             JOIN transactions t ON si.txn_id = t.txn_id
+             JOIN customers c ON t.cust_id = c.cust_id
+             LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+             WHERE c.user_id = :uid AND t.type = 'credit' AND qs.sale_id IS NULL
+               AND t.created_at BETWEEN :s AND :e"
+        );
+        $stmtDirectCogs->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
+        $directCogs = number_format((float)$stmtDirectCogs->fetchColumn(), 2, '.', '');
+
+        // 4. Customer collections (joma) by payment method
+        $stmtPay = $pdo->prepare(
+            "SELECT
+                COALESCE(SUM(t.amount), 0.00) AS total_joma,
+                COALESCE(SUM(CASE WHEN t.payment_method = 'cash' THEN t.amount ELSE 0 END), 0.00) AS cash_joma,
+                COALESCE(SUM(CASE WHEN t.payment_method = 'bkash' THEN t.amount ELSE 0 END), 0.00) AS bkash_joma,
+                COALESCE(SUM(CASE WHEN t.payment_method = 'nagad' THEN t.amount ELSE 0 END), 0.00) AS nagad_joma,
+                COALESCE(SUM(CASE WHEN t.payment_method = 'bank' THEN t.amount ELSE 0 END), 0.00) AS bank_joma,
+                COALESCE(SUM(CASE WHEN t.payment_method = 'other' THEN t.amount ELSE 0 END), 0.00) AS other_joma
+             FROM transactions t
+             JOIN customers c ON t.cust_id = c.cust_id
+             WHERE c.user_id = :uid AND t.type = 'payment'
+               AND t.created_at BETWEEN :s AND :e"
+        );
+        $stmtPay->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
+        $pay = $stmtPay->fetch();
+
+        // 5. Operating expenses
+        $stmtExp = $pdo->prepare(
+            "SELECT COALESCE(SUM(amount), 0.00) FROM expenses
+             WHERE user_id = :uid AND expense_date BETWEEN :sd AND :ed"
+        );
+        $stmtExp->execute([':uid' => $userId, ':sd' => $startDate, ':ed' => $endDate]);
+        $operatingExpenses = number_format((float)$stmtExp->fetchColumn(), 2, '.', '');
+
+        // 6. Cash book refunds
+        $stmtRef = $pdo->prepare(
+            "SELECT COALESCE(SUM(amount), 0.00) FROM cash_book_entries
+             WHERE user_id = :uid AND entry_type = 'refund' AND business_date BETWEEN :sd AND :ed"
+        );
+        $stmtRef->execute([':uid' => $userId, ':sd' => $startDate, ':ed' => $endDate]);
+        $cbRefunds = number_format((float)$stmtRef->fetchColumn(), 2, '.', '');
+
+        // 7. Live customer outstanding
+        $stmtOut = $pdo->prepare(
+            "SELECT COALESCE(SUM(balance), 0.00) FROM customers
+             WHERE user_id = :uid AND deleted_at IS NULL AND balance > 0"
+        );
+        $stmtOut->execute([':uid' => $userId]);
+        $totalOutstanding = number_format((float)$stmtOut->fetchColumn(), 2, '.', '');
+
+        // Accounting Profit Formula: Revenue - COGS - Discounts - Returns - Operating Expenses = Net Profit
+        $revenue   = bcadd(number_format((float)$qs['gross_revenue'], 2, '.', ''), number_format((float)$dc['direct_gross'], 2, '.', ''), 2);
+        $cogs      = bcadd($qsCogs, $directCogs, 2);
+        $discounts = bcadd(number_format((float)$qs['discounts'], 2, '.', ''), number_format((float)$dc['direct_discount'], 2, '.', ''), 2);
+        $returns   = bcadd(number_format((float)$qs['void_returns'], 2, '.', ''), $cbRefunds, 2);
+
+        $netSales    = bcsub(bcsub($revenue, $discounts, 2), $returns, 2);
+        $grossProfit = bcsub($netSales, $cogs, 2);
+        $netProfit   = bcsub($grossProfit, $operatingExpenses, 2);
+
+        $cashReceived  = bcadd(number_format((float)$qs['cash_sales'], 2, '.', ''), number_format((float)$pay['cash_joma'], 2, '.', ''), 2);
+        $bkashReceived = bcadd(number_format((float)$qs['bkash_sales'], 2, '.', ''), number_format((float)$pay['bkash_joma'], 2, '.', ''), 2);
+        $nagadReceived = bcadd(number_format((float)$qs['nagad_sales'], 2, '.', ''), number_format((float)$pay['nagad_joma'], 2, '.', ''), 2);
+        $bankReceived  = bcadd(number_format((float)$qs['bank_sales'], 2, '.', ''), number_format((float)$pay['bank_joma'], 2, '.', ''), 2);
+        $bakiSales     = bcadd(number_format((float)$qs['baki_sales'], 2, '.', ''), number_format((float)$dc['direct_net'], 2, '.', ''), 2);
+
+        return [
+            'start_date'         => $startDate,
+            'end_date'           => $endDate,
+            'revenue'            => (float)$revenue,
+            'cogs'               => (float)$cogs,
+            'discounts'          => (float)$discounts,
+            'returns'            => (float)$returns,
+            'net_sales'          => (float)$netSales,
+            'gross_profit'       => (float)$grossProfit,
+            'operating_expenses' => (float)$operatingExpenses,
+            'net_profit'         => (float)$netProfit,
+            'cash_received'      => (float)$cashReceived,
+            'bkash_received'     => (float)$bkashReceived,
+            'nagad_received'     => (float)$nagadReceived,
+            'bank_received'      => (float)$bankReceived,
+            'credit_sales_baki'  => (float)$bakiSales,
+            'customer_joma'      => round((float)$pay['total_joma'], 2),
+            'total_outstanding'  => (float)$totalOutstanding,
+        ];
+    }
+
+    /**
+     * Best-selling and slow-moving products for a period.
+     */
+    public static function getProductPerformance(int $userId, string $startDate, string $endDate): array
+    {
+        $pdo     = Database::getConnection();
+        $startTs = $startDate . ' 00:00:00';
+        $endTs   = $endDate . ' 23:59:59';
+
+        $stmtBest = $pdo->prepare(
+            "SELECT p.prod_id, p.name, p.base_unit, p.stock,
+                    COALESCE(SUM(qsi.qty), 0.00) AS qty_sold,
+                    COALESCE(SUM(qsi.line_total), 0.00) AS sales_revenue
+             FROM products p
+             JOIN quick_sale_items qsi ON p.prod_id = qsi.prod_id
+             JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+             WHERE qs.user_id = :uid AND qs.status = 'completed'
+               AND qs.created_at BETWEEN :s AND :e
+             GROUP BY p.prod_id, p.name, p.base_unit, p.stock
+             ORDER BY qty_sold DESC, sales_revenue DESC
+             LIMIT 10"
+        );
+        $stmtBest->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
+
+        $stmtSlow = $pdo->prepare(
+            "SELECT p.prod_id, p.name, p.base_unit, p.stock,
+                    COALESCE((
+                        SELECT SUM(qsi.qty)
+                        FROM quick_sale_items qsi
+                        JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+                        WHERE qsi.prod_id = p.prod_id
+                          AND qs.user_id = :uid1
+                          AND qs.status = 'completed'
+                          AND qs.created_at BETWEEN :s AND :e
+                    ), 0.00) AS qty_sold
+             FROM products p
+             WHERE p.user_id = :uid2 AND p.stock > 0
+             ORDER BY qty_sold ASC, p.stock DESC, p.name ASC
+             LIMIT 10"
+        );
+        $stmtSlow->execute([':uid1' => $userId, ':uid2' => $userId, ':s' => $startTs, ':e' => $endTs]);
+
+        return [
+            'best_selling' => $stmtBest->fetchAll(),
+            'slow_moving'  => $stmtSlow->fetchAll(),
+        ];
+    }
+
+    /**
+     * Daily profit trend across a date range (Asia/Dhaka).
+     */
+    public static function getProfitTrends(int $userId, string $startDate, string $endDate): array
+    {
+        $tz    = new \DateTimeZone('Asia/Dhaka');
+        $cur   = new \DateTimeImmutable($startDate, $tz);
+        $endDt = new \DateTimeImmutable($endDate, $tz);
+
+        $trends = [];
+        while ($cur <= $endDt) {
+            $d = $cur->format('Y-m-d');
+            $stmt = self::getFinancialStatement($userId, $d, $d);
+            $trends[] = [
+                'date'         => $d,
+                'net_sales'    => $stmt['net_sales'],
+                'gross_profit' => $stmt['gross_profit'],
+                'expenses'     => $stmt['operating_expenses'],
+                'net_profit'   => $stmt['net_profit'],
+            ];
+            $cur = $cur->modify('+1 day');
+        }
+
+        return $trends;
+    }
+
+    /**
+     * Build Bangla-safe UTF-8 BOM CSV export for a period.
+     */
+    public static function exportFinancialCsv(int $userId, string $periodType = 'daily', string $refDate = ''): string
+    {
+        require_once __DIR__ . '/Expense.php';
+
+        $period = self::resolveDhakaPeriod($periodType, $refDate);
+        $stmt   = self::getFinancialStatement($userId, $period['start_date'], $period['end_date']);
+        $perf   = self::getProductPerformance($userId, $period['start_date'], $period['end_date']);
+        $expBrk = Expense::getBreakdown($userId, $period['start_date'], $period['end_date']);
+
+        $fh = fopen('php://temp', 'r+');
+        fwrite($fh, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel Bangla compatibility
+
+        fputcsv($fh, ['EquityFlow Financial Report', strtoupper($period['period_type']), $period['start_date'] . ' to ' . $period['end_date'], 'Asia/Dhaka']);
+        fputcsv($fh, []);
+        fputcsv($fh, ['Metric', 'Amount (BDT)']);
+        fputcsv($fh, ['Revenue (Gross Sales)', number_format($stmt['revenue'], 2, '.', '')]);
+        fputcsv($fh, ['Cost of Goods Sold (COGS)', number_format($stmt['cogs'], 2, '.', '')]);
+        fputcsv($fh, ['Discounts', number_format($stmt['discounts'], 2, '.', '')]);
+        fputcsv($fh, ['Returns / Voided', number_format($stmt['returns'], 2, '.', '')]);
+        fputcsv($fh, ['Estimated Gross Profit', number_format($stmt['gross_profit'], 2, '.', '')]);
+        fputcsv($fh, ['Operating Expenses', number_format($stmt['operating_expenses'], 2, '.', '')]);
+        fputcsv($fh, ['Net Profit', number_format($stmt['net_profit'], 2, '.', '')]);
+        fputcsv($fh, []);
+        fputcsv($fh, ['Collections & Balances (Separate from Profit)', 'Amount (BDT)']);
+        fputcsv($fh, ['Cash Received', number_format($stmt['cash_received'], 2, '.', '')]);
+        fputcsv($fh, ['bKash Received', number_format($stmt['bkash_received'], 2, '.', '')]);
+        fputcsv($fh, ['Nagad Received', number_format($stmt['nagad_received'], 2, '.', '')]);
+        fputcsv($fh, ['Bank Received', number_format($stmt['bank_received'], 2, '.', '')]);
+        fputcsv($fh, ['Credit Sales (Baki)', number_format($stmt['credit_sales_baki'], 2, '.', '')]);
+        fputcsv($fh, ['Customer Payments (Joma)', number_format($stmt['customer_joma'], 2, '.', '')]);
+        fputcsv($fh, ['Total Customer Outstanding', number_format($stmt['total_outstanding'], 2, '.', '')]);
+        fputcsv($fh, []);
+        fputcsv($fh, ['Expense Breakdown', 'Entries', 'Amount (BDT)']);
+        foreach ($expBrk as $eb) {
+            fputcsv($fh, [(string)$eb['category'], (int)$eb['entry_count'], number_format((float)$eb['total_amount'], 2, '.', '')]);
+        }
+        fputcsv($fh, []);
+        fputcsv($fh, ['Best-Selling Products', 'Qty Sold', 'Revenue (BDT)']);
+        foreach ($perf['best_selling'] as $bp) {
+            fputcsv($fh, [(string)$bp['name'], number_format((float)$bp['qty_sold'], 2, '.', ''), number_format((float)$bp['sales_revenue'], 2, '.', '')]);
+        }
+
+        rewind($fh);
+        $csv = stream_get_contents($fh);
+        fclose($fh);
+        return $csv !== false ? $csv : '';
+    }
 }

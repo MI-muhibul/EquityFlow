@@ -123,6 +123,12 @@ if (!function_exists('navClass')) {
                 <a href="index.php?page=purchases" class="nav-link<?= navClass('purchases', $activePage) ?>">
                     <?= e(t('nav_purchases')) ?>
                 </a>
+                <a href="index.php?page=expenses" class="nav-link<?= navClass('expenses', $activePage) ?>">
+                    <?= e(t('nav_expenses')) ?>
+                </a>
+                <a href="index.php?page=cash-book" class="nav-link<?= navClass('cash-book', $activePage) ?>">
+                    <?= e(t('nav_cash_book')) ?>
+                </a>
                 <a href="index.php?page=reports" class="nav-link<?= navClass('reports', $activePage) ?>">
                     <?= e(t('nav_reports')) ?>
                 </a>

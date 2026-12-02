@@ -52,36 +52,66 @@ declare(strict_types=1);
     </div>
 </div>
 
-<!-- ===== Four Live Summary Cards ===== -->
+<!-- ===== Daily Business Management Summary Cards (Asia/Dhaka) ===== -->
 <section class="grid-stats" aria-label="<?= e(t('nav_dashboard')) ?> Summary" style="margin-bottom: 1.75rem;">
-    <!-- Summary Card 1: Customers -->
-    <a href="index.php?page=customers" class="stat-card" style="text-decoration: none; display: block;">
-        <span class="stat-label"><?= e(t('card_customers')) ?></span>
-        <span class="stat-value total"><?= (int)($stats['customers'] ?? 0) ?></span>
-        <span class="text-muted text-sm"><?= e(t('nav_customers')) ?> &rarr;</span>
+    <a href="index.php?page=quick-sale&amp;action=history" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_today_sales')) ?></span>
+        <span class="stat-value total"><?= e(format_money((float)$stats['today_total_sales'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('pos_history_btn')) ?> &rarr;</span>
     </a>
 
-    <!-- Summary Card 2: Total Outstanding -->
-    <a href="index.php?page=customers" class="stat-card" style="text-decoration: none; display: block;">
-        <span class="stat-label"><?= e(t('card_total_outstanding')) ?></span>
-        <span class="stat-value due"><?= e(format_money((float)($stats['total_outstanding'] ?? 0.0))) ?></span>
+    <a href="index.php?page=cash-book" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_cash_received')) ?></span>
+        <span class="stat-value paid"><?= e(format_money((float)$stats['cash_received'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('nav_cash_book')) ?> (<?= e(format_money((float)$stats['closing_cash'])) ?>) &rarr;</span>
+    </a>
+
+    <div class="stat-card">
+        <span class="stat-label"><?= e(t('dash_bkash_received')) ?></span>
+        <span class="stat-value paid"><?= e(format_money((float)$stats['bkash_received'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('pos_pm_bkash')) ?></span>
+    </div>
+
+    <div class="stat-card">
+        <span class="stat-label"><?= e(t('dash_nagad_received')) ?></span>
+        <span class="stat-value paid"><?= e(format_money((float)$stats['nagad_received'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('pos_pm_nagad')) ?></span>
+    </div>
+
+    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_credit_sales')) ?></span>
+        <span class="stat-value due"><?= e(format_money((float)$stats['credit_sales_baki'])) ?></span>
         <span class="text-muted text-sm"><?= e(t('txn_type_credit')) ?> &rarr;</span>
     </a>
 
-    <!-- Summary Card 3: Low-Stock Items -->
-    <a href="index.php?page=inventory" class="stat-card" style="text-decoration: none; display: block;">
-        <span class="stat-label"><?= e(t('card_low_stock')) ?></span>
-        <span class="stat-value" style="color: var(--clr-amber, #fbbf24);">
-            <?= (int)($stats['low_stock'] ?? 0) ?>
-        </span>
-        <span class="text-muted text-sm"><?= e(t('nav_products')) ?> &rarr;</span>
+    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_customer_joma')) ?></span>
+        <span class="stat-value paid"><?= e(format_money((float)$stats['customer_joma'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('txn_type_payment')) ?> &rarr;</span>
     </a>
 
-    <!-- Summary Card 4: This Month's Collections -->
-    <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none; display: block;">
-        <span class="stat-label"><?= e(t('card_month_collections')) ?></span>
-        <span class="stat-value paid"><?= e(format_money((float)($stats['month_collections'] ?? 0.0))) ?></span>
-        <span class="text-muted text-sm"><?= e(t('txn_type_payment')) ?> &rarr;</span>
+    <a href="index.php?page=expenses" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_today_expenses')) ?></span>
+        <span class="stat-value due"><?= e(format_money((float)$stats['today_expenses'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('nav_expenses')) ?> &rarr;</span>
+    </a>
+
+    <a href="index.php?page=reports" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_gross_profit')) ?></span>
+        <span class="stat-value total"><?= e(format_money((float)$stats['gross_profit'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('nav_reports')) ?> &rarr;</span>
+    </a>
+
+    <a href="index.php?page=reports" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_net_profit')) ?></span>
+        <span class="stat-value <?= $stats['net_profit'] >= 0 ? 'paid' : 'due' ?>"><?= e(format_money((float)$stats['net_profit'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('dash_after_expenses')) ?> &rarr;</span>
+    </a>
+
+    <a href="index.php?page=customers" class="stat-card" style="text-decoration: none; display: block;">
+        <span class="stat-label"><?= e(t('dash_total_outstanding')) ?></span>
+        <span class="stat-value due"><?= e(format_money((float)$stats['total_outstanding'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('card_low_stock')) ?>: <?= (int)$stats['low_stock'] ?> &rarr;</span>
     </a>
 </section>
 
@@ -157,6 +187,56 @@ declare(strict_types=1);
                                     </a>
                                 </div>
                             </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<!-- ===== Recent Customer Transactions ===== -->
+<section class="card" style="padding: 0; overflow: hidden;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color, #2a3754);" class="d-flex justify-between align-center">
+        <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0;">
+            🕒 <?= e(t('dash_recent_transactions')) ?>
+        </h2>
+        <a href="index.php?page=transactions" class="btn btn-ghost btn-sm">
+            <?= e(t('nav_transactions')) ?> &rarr;
+        </a>
+    </div>
+    <?php if (empty($recentTransactions)): ?>
+        <div style="text-align: center; padding: 2rem 1.5rem;">
+            <p class="text-muted"><?= e(t('dash_no_recent_txns')) ?></p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap" style="margin-bottom: 0; border: none; border-radius: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><?= e(t('date')) ?></th>
+                        <th><?= e(t('customer')) ?></th>
+                        <th><?= e(t('type')) ?></th>
+                        <th><?= e(t('pos_payment_method')) ?></th>
+                        <th class="text-right"><?= e(t('amount')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($recentTransactions as $rt): ?>
+                        <tr>
+                            <td class="text-muted"><?= e(date('d M, h:i A', strtotime((string)$rt['created_at']))) ?></td>
+                            <td>
+                                <a href="index.php?page=customers&amp;action=profile&amp;id=<?= (int)$rt['cust_id'] ?>">
+                                    <strong><?= e((string)$rt['customer_name']) ?></strong>
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge <?= $rt['type'] === 'payment' ? 'badge-success' : 'badge-danger' ?>">
+                                    <?= e($rt['type'] === 'payment' ? t('txn_type_payment') : t('txn_type_credit')) ?>
+                                </span>
+                            </td>
+                            <td><?= e((string)$rt['payment_method']) ?></td>
+                            <td class="text-right"><strong><?= e(format_money((float)$rt['amount'])) ?></strong></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

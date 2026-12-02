@@ -28,6 +28,7 @@ require_once __DIR__ . '/../helpers/format.php';
 require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../helpers/chart.php';
 require_once __DIR__ . '/../models/Report.php';
+require_once __DIR__ . '/../models/Expense.php';
 
 class ReportController
 {
@@ -41,11 +42,28 @@ class ReportController
         $action = isset($_GET['action']) && is_string($_GET['action']) ? trim($_GET['action']) : 'index';
 
         switch ($action) {
+            case 'export_csv':
+                $this->exportCsv();
+                break;
             case 'index':
             default:
                 $this->index();
                 break;
         }
+    }
+
+    public function exportCsv(): void
+    {
+        $userId     = current_user_id() ?? (int)$_SESSION['user_id'];
+        $periodType = input_string($_GET, 'period', 'daily');
+        $refDate    = input_string($_GET, 'date', Expense::todayDhaka());
+        $csv        = Report::exportFinancialCsv($userId, $periodType, $refDate);
+
+        $filename = 'equityflow-report-' . preg_replace('/[^a-z0-9_-]/i', '', $periodType) . '-' . date('Ymd') . '.csv';
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        echo $csv;
+        exit;
     }
 
     /**
@@ -73,6 +91,22 @@ class ReportController
 
         // 5. Fetch past saved reports scoped to userId
         $pastReports = Report::getPastReports($userId);
+
+        // 6. Daily / Weekly / Monthly Financial Statement (Asia/Dhaka)
+        $periodType       = input_string($_GET, 'period', 'daily');
+        $refDate          = input_string($_GET, 'date', Expense::todayDhaka());
+        $periodInfo       = Report::resolveDhakaPeriod($periodType, $refDate);
+        $statement        = Report::getFinancialStatement($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        $productPerf      = Report::getProductPerformance($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        $expenseBreakdown = Expense::getBreakdown($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        $profitTrends     = ($periodInfo['period_type'] === 'monthly')
+            ? [] // Monthly has up to 31 days; keep weekly/daily trends crisp or cap to last 7 days
+            : Report::getProfitTrends($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        if ($periodInfo['period_type'] === 'monthly') {
+            $trendEnd   = $periodInfo['end_date'];
+            $trendStart = (new \DateTimeImmutable($trendEnd, new \DateTimeZone('Asia/Dhaka')))->modify('-6 days')->format('Y-m-d');
+            $profitTrends = Report::getProfitTrends($userId, $trendStart, $trendEnd);
+        }
 
         $pageTitle  = t('report_title');
         $activePage = 'reports';
