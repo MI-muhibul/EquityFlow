@@ -70,8 +70,8 @@ if (!defined('APP_URL')) {
 }
 
 // ─── Currency & Formatting ────────────────────────────────────────────────────
-if (!defined('CURRENCY_SYMBOL')) {
-    define('CURRENCY_SYMBOL', '৳');
+if (!defined('APP_CURRENCY')) {
+    define('APP_CURRENCY', '৳');
 }
 
 // ─── Database Credentials ─────────────────────────────────────────────────────

@@ -117,6 +117,21 @@ declare(strict_types=1);
             </div>
         </div>
 
+        <!-- Discount Field (For Itemized Credit Sales) -->
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label class="form-label" for="discount" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
+                <?= e(t('txn_discount')) ?>
+            </label>
+            <input type="number"
+                   name="discount"
+                   id="discount"
+                   step="0.01"
+                   min="0"
+                   placeholder="0.00"
+                   class="form-control no-spin"
+                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 1.05rem; font-weight: 600;">
+        </div>
+
         <!-- Credited Amount Box (Baki / Direct Amount) -->
         <div class="form-group" style="margin-bottom: 1.25rem;">
             <label class="form-label" for="amount" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">

@@ -14,7 +14,7 @@ declare(strict_types=1);
  */
 
 // Load constants if not already loaded
-if (!defined('CURRENCY_SYMBOL') && file_exists(__DIR__ . '/../config/constants.php')) {
+if (!defined('APP_CURRENCY') && file_exists(__DIR__ . '/../config/constants.php')) {
     require_once __DIR__ . '/../config/constants.php';
 }
 
@@ -41,7 +41,7 @@ function e(mixed $value): string
 function format_money(mixed $amount, ?string $symbol = null): string
 {
     $num  = (float)($amount ?? 0.0);
-    $sym  = $symbol ?? (defined('CURRENCY_SYMBOL') ? CURRENCY_SYMBOL : '৳');
+    $sym  = $symbol ?? (defined('APP_CURRENCY') ? APP_CURRENCY : '৳');
     $sign = $num < 0 ? '-' : '';
     return $sign . $sym . number_format(abs($num), 2, '.', ',');
 }

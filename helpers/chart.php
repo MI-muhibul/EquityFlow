@@ -37,7 +37,7 @@ require_once __DIR__ . '/format.php';
 function render_bar_breakdown(array $items, array $options = []): string
 {
     $width  = (int)($options['width'] ?? 600);
-    $unit   = (string)($options['unit'] ?? '৳');
+    $unit   = (string)($options['unit'] ?? (defined('APP_CURRENCY') ? APP_CURRENCY : '৳'));
     $title  = (string)($options['title'] ?? 'Financial Breakdown Chart');
 
     // Filter valid positive amounts for scaling

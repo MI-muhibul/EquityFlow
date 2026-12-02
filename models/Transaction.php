@@ -47,6 +47,30 @@ class Transaction
      * @param bool $simulateFailure If true, throws exception before commit to test rollback
      * @return array{success: bool, txn_id: ?int, new_balance: ?float, error_key: ?string, error_params?: array}
      */
+    /**
+     * Format a numeric value as a 2-decimal string using BCMath HALF_UP rounding.
+     */
+    private static function decRound2(string $val): string
+    {
+        if (bccomp($val, '0', 6) >= 0) {
+            return bcadd($val, '0.005', 2);
+        }
+        return bcsub($val, '0.005', 2);
+    }
+
+    /**
+     * Record a transaction (credit sale or payment) with full atomicity and BCMath precision.
+     *
+     * @param int $custId
+     * @param int $userId (user_id recording the transaction and owning the customer & products)
+     * @param float $directAmount Direct amount entered (for non-itemized sales/payments, or discounted total <= subtotal)
+     * @param string $type ('credit' or 'payment')
+     * @param string|null $note
+     * @param array<int, array{prod_id: int, qty: float}> $items Optional product lines for credit sales
+     * @param bool $simulateFailure If true, throws exception before commit to test rollback
+     * @param float $discount Explicit discount amount for itemized credit sales
+     * @return array{success: bool, txn_id: ?int, new_balance: ?float, error_key: ?string, error_params?: array}
+     */
     public static function record(
         int $custId,
         int $userId,
@@ -54,7 +78,8 @@ class Transaction
         string $type,
         ?string $note = null,
         array $items = [],
-        bool $simulateFailure = false
+        bool $simulateFailure = false,
+        float $discount = 0.0
     ): array {
         // Basic type validation
         if ($type !== 'credit' && $type !== 'payment') {
@@ -66,15 +91,42 @@ class Transaction
             ];
         }
 
+        if ($discount < 0.0) {
+            return [
+                'success'     => false,
+                'txn_id'      => null,
+                'new_balance' => null,
+                'error_key'   => 'error_discount_invalid',
+            ];
+        }
+
+        if ($type === 'payment' && !empty($items)) {
+            return [
+                'success'     => false,
+                'txn_id'      => null,
+                'new_balance' => null,
+                'error_key'   => 'error_payment_no_items',
+            ];
+        }
+
+        if ($type === 'payment' && $discount > 0.0) {
+            return [
+                'success'     => false,
+                'txn_id'      => null,
+                'new_balance' => null,
+                'error_key'   => 'error_discount_invalid',
+            ];
+        }
+
         $pdo = Database::getConnection();
 
         try {
             // Begin transactional boundary
             $pdo->beginTransaction();
 
-            // 1. Lock and validate customer record for atomic update, strictly scoped to user_id
+            // 1. Lock and validate active customer record for atomic update, strictly scoped to user_id
             $stmtCust = $pdo->prepare(
-                'SELECT cust_id, balance, credit_limit FROM customers WHERE cust_id = :id AND user_id = :uid FOR UPDATE'
+                'SELECT cust_id, balance, credit_limit FROM customers WHERE cust_id = :id AND user_id = :uid AND deleted_at IS NULL FOR UPDATE'
             );
             $stmtCust->execute([':id' => $custId, ':uid' => $userId]);
             $customer = $stmtCust->fetch();
@@ -89,12 +141,12 @@ class Transaction
                 ];
             }
 
-            $currentBalance = (float)$customer['balance'];
-            $creditLimit    = (float)$customer['credit_limit'];
+            $currentBalanceDec = number_format((float)$customer['balance'], 2, '.', '');
+            $creditLimitDec    = number_format((float)$customer['credit_limit'], 2, '.', '');
 
             // 2. Process itemized products if provided for credit sale
-            $processedItems = [];
-            $computedAmount = 0.0;
+            $processedItems    = [];
+            $computedAmountDec = '0.00';
 
             if ($type === 'credit' && !empty($items)) {
                 // Prepare product lock statement scoped to user_id
@@ -129,9 +181,11 @@ class Transaction
                     }
 
                     $availableStock = (float)$product['stock'];
+                    $qtyDec         = number_format($qty, 2, '.', '');
+                    $availDec       = number_format($availableStock, 2, '.', '');
 
                     // Rule: Reject quantities above available stock
-                    if ($qty > $availableStock) {
+                    if (bccomp($qtyDec, $availDec, 2) > 0) {
                         $pdo->rollBack();
                         return [
                             'success'      => false,
@@ -146,43 +200,75 @@ class Transaction
                         ];
                     }
 
-                    $unitPrice  = (float)$product['retail_price'];
-                    $unitCost   = (float)$product['cost_price'];
-                    $lineTotal  = round($unitPrice * $qty, 2);
-                    $computedAmount += $lineTotal;
+                    $unitPriceDec = number_format((float)$product['retail_price'], 2, '.', '');
+                    $unitCostDec  = number_format((float)$product['cost_price'], 2, '.', '');
+                    $lineTotalDec = self::decRound2(bcmul($unitPriceDec, $qtyDec, 6));
+                    $computedAmountDec = bcadd($computedAmountDec, $lineTotalDec, 2);
 
                     // Reduce stock in DB
                     $stmtStockReduce->execute([
-                        ':qty' => $qty,
+                        ':qty' => $qtyDec,
                         ':id'  => $prodId,
                         ':uid' => $userId,
                     ]);
 
                     $processedItems[] = [
                         'prod_id'    => $prodId,
-                        'qty'        => $qty,
-                        'unit_price' => $unitPrice,
-                        'unit_cost'  => $unitCost,
+                        'qty'        => $qtyDec,
+                        'unit_price' => $unitPriceDec,
+                        'unit_cost'  => $unitCostDec,
                     ];
                 }
             }
 
-            // Determine final transaction amount to add to customer balance (baki)
-            // If items are chosen and directAmount > 0 was also specified as the credited portion,
-            // use directAmount as the credit amount (capped at computed total).
-            // If directAmount is 0/empty, the full computed items amount is credited.
+            // Determine server-verified final amount & discount using BCMath
+            $discountDec = number_format($discount, 2, '.', '');
+            $directDec   = number_format($directAmount, 2, '.', '');
+
             if (!empty($processedItems)) {
-                if ($directAmount > 0.0) {
-                    $finalAmount = round($directAmount, 2);
-                } else {
-                    $finalAmount = round($computedAmount, 2);
+                // Reject any attempt to bill more than the server-calculated subtotal
+                if (bccomp($directDec, '0.00', 2) > 0 && bccomp($directDec, $computedAmountDec, 2) > 0) {
+                    $pdo->rollBack();
+                    return [
+                        'success'     => false,
+                        'txn_id'      => null,
+                        'new_balance' => null,
+                        'error_key'   => 'error_amount_exceeds_subtotal',
+                    ];
                 }
+
+                // Reject discount exceeding product subtotal
+                if (bccomp($discountDec, $computedAmountDec, 2) > 0) {
+                    $pdo->rollBack();
+                    return [
+                        'success'     => false,
+                        'txn_id'      => null,
+                        'new_balance' => null,
+                        'error_key'   => 'error_discount_exceeds_subtotal',
+                    ];
+                }
+
+                // If explicit discount is 0 and directAmount < subtotal, treat difference as discount
+                if (bccomp($discountDec, '0.00', 2) === 0 && bccomp($directDec, '0.00', 2) > 0 && bccomp($directDec, $computedAmountDec, 2) < 0) {
+                    $discountDec = bcsub($computedAmountDec, $directDec, 2);
+                }
+
+                $finalDec = bcsub($computedAmountDec, $discountDec, 2);
             } else {
-                $finalAmount = round($directAmount, 2);
+                if (bccomp($discountDec, '0.00', 2) > 0) {
+                    $pdo->rollBack();
+                    return [
+                        'success'     => false,
+                        'txn_id'      => null,
+                        'new_balance' => null,
+                        'error_key'   => 'error_discount_invalid',
+                    ];
+                }
+                $finalDec = $directDec;
             }
 
             // Rule: amount > 0
-            if ($finalAmount <= 0.0) {
+            if (bccomp($finalDec, '0.00', 2) <= 0) {
                 $pdo->rollBack();
                 return [
                     'success'     => false,
@@ -194,10 +280,10 @@ class Transaction
 
             // 3. Validate credit limits or payment limits
             if ($type === 'credit') {
-                $newBalance = round($currentBalance + $finalAmount, 2);
+                $newBalanceDec = bcadd($currentBalanceDec, $finalDec, 2);
 
                 // Rule: credit sale rejected if new balance would exceed credit_limit
-                if ($creditLimit > 0.0 && $newBalance > $creditLimit) {
+                if (bccomp($creditLimitDec, '0.00', 2) > 0 && bccomp($newBalanceDec, $creditLimitDec, 2) > 0) {
                     $pdo->rollBack();
                     return [
                         'success'     => false,
@@ -208,7 +294,7 @@ class Transaction
                 }
             } else { // payment
                 // Rule: payment cannot exceed current balance
-                if ($finalAmount > $currentBalance) {
+                if (bccomp($finalDec, $currentBalanceDec, 2) > 0) {
                     $pdo->rollBack();
                     return [
                         'success'     => false,
@@ -218,41 +304,45 @@ class Transaction
                     ];
                 }
 
-                $newBalance = round($currentBalance - $finalAmount, 2);
+                $newBalanceDec = bcsub($currentBalanceDec, $finalDec, 2);
             }
 
             // 4. Insert transaction row
-            $sqlTxn = 'INSERT INTO transactions (cust_id, amount, type, note, created_at)
-                       VALUES (:cust_id, :amount, :type, :note, NOW())';
+            $sqlTxn = 'INSERT INTO transactions (cust_id, amount, discount_amount, type, note, created_at)
+                       VALUES (:cust_id, :amount, :discount_amount, :type, :note, NOW())';
             $stmtTxn = $pdo->prepare($sqlTxn);
             $stmtTxn->execute([
-                ':cust_id' => $custId,
-                ':amount'  => $finalAmount,
-                ':type'    => $type,
-                ':note'    => $note !== null && trim($note) !== '' ? trim($note) : null,
+                ':cust_id'         => $custId,
+                ':amount'          => $finalDec,
+                ':discount_amount' => $discountDec,
+                ':type'            => $type,
+                ':note'            => $note !== null && trim($note) !== '' ? trim($note) : null,
             ]);
 
             $txnId = (int)$pdo->lastInsertId();
 
             // 5. Insert sale_items if items were processed
             if (!empty($processedItems)) {
-                // Scale unit_price proportionally if billed directAmount differs from computedAmount
-                if ($directAmount > 0.0 && abs($finalAmount - $computedAmount) > 0.001 && $computedAmount > 0.0) {
-                    $ratio    = $finalAmount / $computedAmount;
+                // Scale unit_price proportionally if discounted so SUM(unit_price * qty) === finalDec
+                if (bccomp($discountDec, '0.00', 2) > 0 && bccomp($computedAmountDec, '0.00', 2) > 0) {
+                    $ratio    = bcdiv($finalDec, $computedAmountDec, 8);
                     $count    = count($processedItems);
-                    $sumSoFar = 0.0;
+                    $sumSoFar = '0.00';
 
                     for ($idx = 0; $idx < $count; $idx++) {
-                        $qty = (float)$processedItems[$idx]['qty'];
+                        $qtyDec = $processedItems[$idx]['qty'];
                         if ($idx < $count - 1) {
-                            $scaledUnit = round($processedItems[$idx]['unit_price'] * $ratio, 2);
+                            $scaledUnit = self::decRound2(bcmul($processedItems[$idx]['unit_price'], $ratio, 6));
                             $processedItems[$idx]['unit_price'] = $scaledUnit;
-                            $sumSoFar += round($scaledUnit * $qty, 2);
+                            $sumSoFar = bcadd($sumSoFar, self::decRound2(bcmul($scaledUnit, $qtyDec, 6)), 2);
                         } else {
-                            $remaining = round($finalAmount - $sumSoFar, 2);
-                            $processedItems[$idx]['unit_price'] = $qty > 0.0
-                                ? round(max(0.0, $remaining) / $qty, 2)
-                                : 0.0;
+                            $remaining = bcsub($finalDec, $sumSoFar, 2);
+                            if (bccomp($remaining, '0.00', 2) < 0) {
+                                $remaining = '0.00';
+                            }
+                            $processedItems[$idx]['unit_price'] = bccomp($qtyDec, '0.00', 2) > 0
+                                ? self::decRound2(bcdiv($remaining, $qtyDec, 6))
+                                : '0.00';
                         }
                     }
                 }
@@ -276,7 +366,7 @@ class Transaction
             $sqlUpd = 'UPDATE customers SET balance = :new_balance WHERE cust_id = :id AND user_id = :uid';
             $stmtUpd = $pdo->prepare($sqlUpd);
             $stmtUpd->execute([
-                ':new_balance' => $newBalance,
+                ':new_balance' => $newBalanceDec,
                 ':id'          => $custId,
                 ':uid'         => $userId,
             ]);
@@ -301,7 +391,7 @@ class Transaction
             return [
                 'success'     => true,
                 'txn_id'      => $txnId,
-                'new_balance' => $newBalance,
+                'new_balance' => (float)$newBalanceDec,
                 'error_key'   => null,
             ];
 
@@ -318,6 +408,48 @@ class Transaction
                                     : 'error_db_error',
             ];
         }
+    }
+
+    /**
+     * Reconcile a customer's stored balance against their transaction ledger
+     * and verify 1-to-1 ledger_entries audit coverage.
+     *
+     * @param int $custId
+     * @param int $userId
+     * @return array{balanced: bool, stored_balance: string, ledger_balance: string, txn_count: int, ledger_count: int}
+     */
+    public static function reconcileCustomerBalance(int $custId, int $userId): array
+    {
+        $pdo = Database::getConnection();
+
+        $stmtCust = $pdo->prepare('SELECT balance FROM customers WHERE cust_id = :id AND user_id = :uid LIMIT 1');
+        $stmtCust->execute([':id' => $custId, ':uid' => $userId]);
+        $stored = number_format((float)($stmtCust->fetchColumn() ?: 0.0), 2, '.', '');
+
+        $stmtLedger = $pdo->prepare("
+            SELECT
+                COALESCE(SUM(CASE WHEN t.type = 'credit' THEN t.amount ELSE -t.amount END), 0.00) AS net_balance,
+                COUNT(t.txn_id) AS txn_count,
+                COUNT(le.ledger_id) AS ledger_count
+            FROM transactions t
+            JOIN customers c ON t.cust_id = c.cust_id
+            LEFT JOIN ledger_entries le ON le.txn_id = t.txn_id AND le.owner_id = c.user_id
+            WHERE t.cust_id = :id AND c.user_id = :uid
+        ");
+        $stmtLedger->execute([':id' => $custId, ':uid' => $userId]);
+        $row = $stmtLedger->fetch();
+
+        $ledgerBal   = number_format((float)($row['net_balance'] ?? 0.0), 2, '.', '');
+        $txnCount    = (int)($row['txn_count'] ?? 0);
+        $ledgerCount = (int)($row['ledger_count'] ?? 0);
+
+        return [
+            'balanced'       => bccomp($stored, $ledgerBal, 2) === 0 && $txnCount === $ledgerCount,
+            'stored_balance' => $stored,
+            'ledger_balance' => $ledgerBal,
+            'txn_count'      => $txnCount,
+            'ledger_count'   => $ledgerCount,
+        ];
     }
 
     // =========================================================================

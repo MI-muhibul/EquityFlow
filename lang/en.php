@@ -335,4 +335,9 @@ return [
     'google_linked_set_password' => 'Your Google account has been linked and your previous password was cleared for security. Please set a new password.',
     'error_duplicate_submit'     => 'This form has already been submitted. Please start a new entry if needed.',
     'error_invalid_input'        => 'Invalid or overly long input provided. Please check your entries.',
+    'txn_discount'               => 'Discount (৳)',
+    'error_amount_exceeds_subtotal'   => 'Billed amount cannot exceed the calculated product subtotal.',
+    'error_discount_exceeds_subtotal' => 'Discount cannot exceed the calculated product subtotal.',
+    'error_discount_invalid'          => 'Discount cannot be negative or used without items.',
+    'error_payment_no_items'          => 'Product items cannot be attached to a payment transaction.',
 ];

@@ -122,8 +122,8 @@ class TransactionController
                 exit;
             }
 
-            // Double-submit protection via one-time form_id
-            if (isset($_POST['form_id']) && !form_id_consume($_POST['form_id'], 'txn_create')) {
+            // Double-submit protection via one-time form_id (unconditional)
+            if (!form_id_consume($_POST['form_id'] ?? null, 'txn_create')) {
                 flash_set('error', t('error_duplicate_submit'));
                 header('Location: index.php?page=transactions&action=create');
                 exit;
@@ -133,7 +133,17 @@ class TransactionController
             $custId       = input_int($_POST, 'cust_id', 1) ?? 0;
             $type         = input_string($_POST, 'type', 20, true) ?? '';
             $directAmount = input_decimal($_POST, 'amount', 0.0, 9999999999.99) ?? 0.0;
+            $discountRaw  = $_POST['discount'] ?? '';
+            $discount     = ($discountRaw === '' || $discountRaw === null)
+                ? 0.0
+                : input_decimal($_POST, 'discount', 0.0, 9999999999.99);
             $note         = input_string($_POST, 'note', 255);
+
+            if ($discount === null) {
+                flash_set('error', t('error_discount_invalid'));
+                header('Location: index.php?page=transactions&action=create' . ($custId > 0 ? '&cust_id=' . $custId : ''));
+                exit;
+            }
 
             // Verify customer belongs to the logged-in user; return 404 if not
             $customer = Customer::findById($custId, $userId);
@@ -166,7 +176,7 @@ class TransactionController
 
             // Execute transactional recording in model scoped to userId
             try {
-                $result = Transaction::record($custId, $userId, $directAmount, $type, $note, $items);
+                $result = Transaction::record($custId, $userId, $directAmount, $type, $note, $items, false, $discount);
             } catch (PDOException $e) {
                 error_log('EquityFlow Transaction Error: ' . $e->getMessage());
                 flash_set('error', t('error_db_error'));

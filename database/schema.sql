@@ -83,6 +83,7 @@ CREATE TABLE `transactions` (
     `txn_id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `cust_id` INT UNSIGNED NOT NULL,
     `amount` DECIMAL(12,2) NOT NULL,
+    `discount_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     `type` ENUM('credit', 'payment') NOT NULL,
     `note` VARCHAR(255) NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
