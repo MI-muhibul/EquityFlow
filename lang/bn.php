@@ -341,4 +341,13 @@ return [
     'error_discount_exceeds_subtotal' => 'ছাড় পণ্যের মোট মূল্যের চেয়ে বেশি হতে পারবে না।',
     'error_discount_invalid'          => 'ছাড় ঋণাত্মক হতে পারবে না বা পণ্য ছাড়া প্রয়োগ করা যাবে না।',
     'error_payment_no_items'          => 'টাকা পরিশোধের লেনদেনে পণ্য যুক্ত করা যাবে না।',
+    'error_sku_exists'                => 'এই এসকেইউ (SKU) ইতিমধ্যে আপনার দোকানের অন্য পণ্যে ব্যবহৃত হয়েছে।',
+    'error_stock_negative_blocked'    => 'পর্যাপ্ত মজুদ নেই: ঋণাত্মক মজুদ অনুমোদিত নয়।',
+    'inv_sku'                         => 'এসকেইউ / SKU (ঐচ্ছিক)',
+    'inv_barcode'                     => 'বারকোড (ঐচ্ছিক)',
+    'inv_base_unit'                   => 'মূল একক (Unit)',
+    'inv_reorder_level'               => 'রিঅর্ডার সীমা',
+    'inv_movements_title'             => 'মজুদ চলাচলের খাতা',
+    'inv_expiry_alerts'               => 'মেয়াদোত্তীর্ণ সতর্কতা (৩০ দিন)',
+    'inv_valuation'                   => 'মজুদের মূল্যায়ন',
 ];

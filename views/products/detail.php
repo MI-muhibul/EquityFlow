@@ -241,3 +241,62 @@ $isLoss      = (bool)$metrics['is_loss'];
         </div>
     <?php endif; ?>
 </div>
+
+<!-- ===== Inventory Movement Ledger & Reconciliation ===== -->
+<div class="card" style="padding: 0; overflow: hidden; margin-top: 1.5rem;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color, #2a3754);" class="d-flex flex-wrap justify-between align-center gap-1">
+        <div>
+            <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0;">
+                📦 <?= e(t('inv_movements_title')) ?>
+            </h2>
+            <p class="text-muted text-sm" style="margin-top: 0.2rem;">
+                <?= !empty($product['sku']) ? 'SKU: ' . e($product['sku']) . ' &bull; ' : '' ?>
+                <?= !empty($product['barcode']) ? 'Barcode: ' . e($product['barcode']) . ' &bull; ' : '' ?>
+                Unit: <?= e(ucfirst((string)($product['base_unit'] ?? 'piece'))) ?>
+            </p>
+        </div>
+        <?php if (isset($reconcile)): ?>
+            <span class="badge <?= $reconcile['balanced'] ? 'badge-green' : 'badge-red' ?>">
+                <?= $reconcile['balanced'] ? '✓ Ledger Balanced' : '✕ Mismatch (' . e($reconcile['stored_stock']) . ' vs ' . e($reconcile['ledger_stock']) . ')' ?>
+            </span>
+        <?php endif; ?>
+    </div>
+
+    <?php if (empty($movements)): ?>
+        <div style="padding: 2rem; text-align: center;" class="text-muted text-sm">
+            No stock movements recorded yet.
+        </div>
+    <?php else: ?>
+        <div class="table-wrap" style="margin-bottom: 0; border: none; border-radius: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th style="text-align: right;">Change</th>
+                        <th style="text-align: right;">Balance</th>
+                        <th>Batch / Expiry</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($movements as $m): ?>
+                        <tr>
+                            <td class="text-muted text-sm"><?= e(date('d M Y, h:i A', strtotime((string)$m['created_at']))) ?></td>
+                            <td><span class="badge badge-neutral"><?= e(ucfirst((string)$m['movement_type'])) ?></span></td>
+                            <td style="text-align: right;" class="font-mono <?= (float)$m['qty_change'] >= 0 ? 'td-paid' : 'td-due' ?>">
+                                <?= (float)$m['qty_change'] >= 0 ? '+' : '' ?><?= e(format_qty((float)$m['qty_change'])) ?>
+                            </td>
+                            <td style="text-align: right;" class="font-mono"><?= e(format_qty((float)$m['balance_after'])) ?></td>
+                            <td class="text-muted text-sm">
+                                <?= !empty($m['batch_no']) ? e($m['batch_no']) : '—' ?>
+                                <?= !empty($m['expiry_date']) ? ' (' . e($m['expiry_date']) . ')' : '' ?>
+                            </td>
+                            <td class="text-muted text-sm"><?= e((string)($m['reason'] ?? '—')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>

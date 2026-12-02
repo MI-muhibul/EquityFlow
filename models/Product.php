@@ -22,6 +22,73 @@ require_once __DIR__ . '/../config/Database.php';
 
 class Product
 {
+    public const SUPPORTED_UNITS = [
+        'piece',
+        'packet',
+        'dozen',
+        'kg',
+        'g',
+        'litre',
+        'ml',
+        'carton',
+    ];
+
+    public const MOVEMENT_TYPES = [
+        'opening',
+        'received',
+        'sold',
+        'damaged',
+        'expired',
+        'adjustment',
+        'returned',
+    ];
+
+    /**
+     * Convert an input quantity from a purchase/entry unit into the product's base unit.
+     * Supports standard metric/count pairs (kg<->g, litre<->ml, dozen<->piece) and
+     * custom pack factors (e.g. 1 carton = 24 packets).
+     *
+     * @return array{qty: float, factor: float}|null
+     */
+    public static function convertToBaseUnit(
+        float $inputQty,
+        string $fromUnit,
+        string $baseUnit,
+        float $customFactor = 1.0
+    ): ?array {
+        if ($inputQty < 0.0 || !in_array($fromUnit, self::SUPPORTED_UNITS, true) || !in_array($baseUnit, self::SUPPORTED_UNITS, true)) {
+            return null;
+        }
+
+        if ($fromUnit === $baseUnit) {
+            return ['qty' => round($inputQty, 2), 'factor' => 1.0];
+        }
+
+        $standardFactors = [
+            'dozen->piece' => '12',
+            'piece->dozen' => '0.08333333',
+            'kg->g'        => '1000',
+            'g->kg'        => '0.001',
+            'litre->ml'    => '1000',
+            'ml->litre'    => '0.001',
+        ];
+
+        $pairKey = $fromUnit . '->' . $baseUnit;
+        if (isset($standardFactors[$pairKey])) {
+            $factorStr = $standardFactors[$pairKey];
+        } elseif ($customFactor > 0.0) {
+            $factorStr = number_format($customFactor, 4, '.', '');
+        } else {
+            return null;
+        }
+
+        $qtyStr  = number_format($inputQty, 4, '.', '');
+        $resStr  = bcmul($qtyStr, $factorStr, 4);
+        $rounded = (float)bcadd($resStr, '0.005', 2);
+
+        return ['qty' => $rounded, 'factor' => (float)$factorStr];
+    }
+
     /**
      * Standard pre-defined retail categories for grocery/retail shops in Bangladesh.
      */
@@ -306,104 +373,464 @@ class Product
     }
 
     /**
-     * Insert a new product into inventory with user_id.
-     *
-     * @param int $userId
-     * @param string $name
-     * @param string $category
-     * @param float $retailPrice
-     * @param float $costPrice
-     * @param int $stock
-     * @param int $minStock
-     * @return int Inserted prod_id
+     * Check whether a SKU is already taken for the given user (ignores empty SKU).
+     */
+    public static function skuExists(string $sku, int $userId, int $excludeId = 0): bool
+    {
+        $clean = trim($sku);
+        if ($clean === '') {
+            return false;
+        }
+
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM products
+             WHERE user_id = :uid AND LOWER(TRIM(sku)) = LOWER(:sku) AND prod_id != :exclude'
+        );
+        $stmt->execute([
+            ':uid'     => $userId,
+            ':sku'     => $clean,
+            ':exclude' => $excludeId,
+        ]);
+
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Insert a new product into inventory with user_id and record initial opening movement.
      */
     public static function create(
-        int    $userId,
-        string $name,
-        string $category,
-        float  $retailPrice,
-        float  $costPrice,
-        float  $stock,
-        float  $minStock
+        int     $userId,
+        string  $name,
+        string  $category,
+        float   $retailPrice,
+        float   $costPrice,
+        float   $stock,
+        float   $minStock,
+        ?string $sku = null,
+        ?string $barcode = null,
+        string  $baseUnit = 'piece',
+        float   $reorderLevel = 10.0
     ): int {
-        $pdo = Database::getConnection();
-        $sql = 'INSERT INTO products (user_id, name, category, retail_price, cost_price, stock, min_stock, created_at)
-                VALUES (:uid, :name, :category, :retail_price, :cost_price, :stock, :min_stock, NOW())';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ':uid'          => $userId,
-            ':name'         => trim($name),
-            ':category'     => trim($category),
-            ':retail_price' => $retailPrice,
-            ':cost_price'   => $costPrice,
-            ':stock'        => $stock,
-            ':min_stock'    => $minStock,
-        ]);
+        $pdo       = Database::getConnection();
+        $unit      = in_array($baseUnit, self::SUPPORTED_UNITS, true) ? $baseUnit : 'piece';
+        $skuClean  = ($sku !== null && trim($sku) !== '') ? trim($sku) : null;
+        $barClean  = ($barcode !== null && trim($barcode) !== '') ? trim($barcode) : null;
 
-        return (int)$pdo->lastInsertId();
+        $ownTx = !$pdo->inTransaction();
+        if ($ownTx) {
+            $pdo->beginTransaction();
+        }
+
+        try {
+            $sql = 'INSERT INTO products (
+                        user_id, name, sku, barcode, category, base_unit,
+                        retail_price, cost_price, stock, min_stock, reorder_level, created_at
+                    ) VALUES (
+                        :uid, :name, :sku, :barcode, :category, :base_unit,
+                        :retail_price, :cost_price, :stock, :min_stock, :reorder_level, NOW()
+                    )';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                ':uid'           => $userId,
+                ':name'          => trim($name),
+                ':sku'           => $skuClean,
+                ':barcode'       => $barClean,
+                ':category'      => trim($category),
+                ':base_unit'     => $unit,
+                ':retail_price'  => $retailPrice,
+                ':cost_price'    => $costPrice,
+                ':stock'         => $stock,
+                ':min_stock'     => $minStock,
+                ':reorder_level' => $reorderLevel,
+            ]);
+
+            $prodId = (int)$pdo->lastInsertId();
+
+            if ($stock > 0.0) {
+                $stmtMov = $pdo->prepare(
+                    'INSERT INTO inventory_movements (
+                        user_id, prod_id, movement_type, qty_change, balance_after,
+                        unit, input_qty, conversion_factor, unit_cost, reason, created_at
+                    ) VALUES (
+                        :uid, :pid, "opening", :qty, :bal,
+                        :unit, :in_qty, 1.0000, :cost, "Opening stock", NOW()
+                    )'
+                );
+                $stmtMov->execute([
+                    ':uid'    => $userId,
+                    ':pid'    => $prodId,
+                    ':qty'    => number_format($stock, 2, '.', ''),
+                    ':bal'    => number_format($stock, 2, '.', ''),
+                    ':unit'   => $unit,
+                    ':in_qty' => number_format($stock, 2, '.', ''),
+                    ':cost'   => number_format($costPrice, 2, '.', ''),
+                ]);
+            }
+
+            if ($ownTx) {
+                $pdo->commit();
+            }
+            return $prodId;
+        } catch (\Throwable $e) {
+            if ($ownTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
-     * Update an existing product's details, scoped to user_id.
-     *
-     * @param int $prodId
-     * @param int $userId
-     * @param string $name
-     * @param string $category
-     * @param float $retailPrice
-     * @param float $costPrice
-     * @param float $stock
-     * @param float $minStock
-     * @return void
+     * Update an existing product's catalog details (preserving stock unless explicitly adjusted via movements).
      */
     public static function update(
-        int    $prodId,
-        int    $userId,
-        string $name,
-        string $category,
-        float  $retailPrice,
-        float  $costPrice,
-        float  $stock,
-        float  $minStock
+        int     $prodId,
+        int     $userId,
+        string  $name,
+        string  $category,
+        float   $retailPrice,
+        float   $costPrice,
+        float   $stock,
+        float   $minStock,
+        ?string $sku = null,
+        ?string $barcode = null,
+        string  $baseUnit = 'piece',
+        float   $reorderLevel = 10.0
     ): void {
-        $pdo = Database::getConnection();
-        $sql = 'UPDATE products
-                SET name = :name,
-                    category = :category,
-                    retail_price = :retail_price,
-                    cost_price = :cost_price,
-                    stock = :stock,
-                    min_stock = :min_stock
-                WHERE prod_id = :id AND user_id = :uid';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ':name'         => trim($name),
-            ':category'     => trim($category),
-            ':retail_price' => $retailPrice,
-            ':cost_price'   => $costPrice,
-            ':stock'        => $stock,
-            ':min_stock'    => $minStock,
-            ':id'           => $prodId,
-            ':uid'          => $userId,
-        ]);
+        $pdo      = Database::getConnection();
+        $unit     = in_array($baseUnit, self::SUPPORTED_UNITS, true) ? $baseUnit : 'piece';
+        $skuClean = ($sku !== null && trim($sku) !== '') ? trim($sku) : null;
+        $barClean = ($barcode !== null && trim($barcode) !== '') ? trim($barcode) : null;
+
+        $ownTx = !$pdo->inTransaction();
+        if ($ownTx) {
+            $pdo->beginTransaction();
+        }
+
+        try {
+            $stmtCur = $pdo->prepare('SELECT stock FROM products WHERE prod_id = :id AND user_id = :uid FOR UPDATE');
+            $stmtCur->execute([':id' => $prodId, ':uid' => $userId]);
+            $prevStock = $stmtCur->fetchColumn();
+
+            $sql = 'UPDATE products
+                    SET name = :name,
+                        sku = :sku,
+                        barcode = :barcode,
+                        category = :category,
+                        base_unit = :base_unit,
+                        retail_price = :retail_price,
+                        cost_price = :cost_price,
+                        stock = :stock,
+                        min_stock = :min_stock,
+                        reorder_level = :reorder_level
+                    WHERE prod_id = :id AND user_id = :uid';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([
+                ':name'          => trim($name),
+                ':sku'           => $skuClean,
+                ':barcode'       => $barClean,
+                ':category'      => trim($category),
+                ':base_unit'     => $unit,
+                ':retail_price'  => $retailPrice,
+                ':cost_price'    => $costPrice,
+                ':stock'         => $stock,
+                ':min_stock'     => $minStock,
+                ':reorder_level' => $reorderLevel,
+                ':id'            => $prodId,
+                ':uid'           => $userId,
+            ]);
+
+            if ($prevStock !== false) {
+                $diff = bcsub(number_format($stock, 2, '.', ''), number_format((float)$prevStock, 2, '.', ''), 2);
+                if (bccomp($diff, '0.00', 2) !== 0) {
+                    $stmtMov = $pdo->prepare(
+                        'INSERT INTO inventory_movements (
+                            user_id, prod_id, movement_type, qty_change, balance_after,
+                            unit, input_qty, conversion_factor, unit_cost, reason, created_at
+                        ) VALUES (
+                            :uid, :pid, "adjustment", :qty, :bal,
+                            :unit, :in_qty, 1.0000, :cost, "Product edit stock adjustment", NOW()
+                        )'
+                    );
+                    $stmtMov->execute([
+                        ':uid'    => $userId,
+                        ':pid'    => $prodId,
+                        ':qty'    => $diff,
+                        ':bal'    => number_format($stock, 2, '.', ''),
+                        ':unit'   => $unit,
+                        ':in_qty' => number_format(abs((float)$diff), 2, '.', ''),
+                        ':cost'   => number_format($costPrice, 2, '.', ''),
+                    ]);
+                }
+            }
+
+            if ($ownTx) {
+                $pdo->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($ownTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     /**
-     * Update only the stock quantity for a product, scoped to user_id.
+     * Atomically record an inventory movement and update products.stock.
+     * Prevents negative stock unless $meta['allow_negative'] === true.
      *
-     * @param int $prodId
-     * @param int $userId
-     * @param float $newStock
-     * @return void
+     * @return array{success: bool, balance_after?: float, movement_id?: int, error_key?: string}
      */
-    public static function updateStock(int $prodId, int $userId, float $newStock): void
+    public static function recordMovement(
+        int    $prodId,
+        int    $userId,
+        string $movementType,
+        float  $qtyInBaseUnit,
+        array  $meta = []
+    ): array {
+        if (!in_array($movementType, self::MOVEMENT_TYPES, true)) {
+            return ['success' => false, 'error_key' => 'error_invalid_input'];
+        }
+
+        $pdo   = Database::getConnection();
+        $ownTx = !$pdo->inTransaction();
+        if ($ownTx) {
+            $pdo->beginTransaction();
+        }
+
+        try {
+            $stmtLock = $pdo->prepare(
+                'SELECT stock, base_unit, cost_price FROM products WHERE prod_id = :id AND user_id = :uid FOR UPDATE'
+            );
+            $stmtLock->execute([':id' => $prodId, ':uid' => $userId]);
+            $prod = $stmtLock->fetch();
+
+            if (!$prod) {
+                if ($ownTx) $pdo->rollBack();
+                return ['success' => false, 'error_key' => 'error_product_not_found'];
+            }
+
+            $currentDec = number_format((float)$prod['stock'], 2, '.', '');
+            $qtyDec     = number_format(abs($qtyInBaseUnit), 2, '.', '');
+
+            if (in_array($movementType, ['opening', 'received', 'returned'], true)) {
+                if (bccomp($qtyDec, '0.00', 2) <= 0) {
+                    if ($ownTx) $pdo->rollBack();
+                    return ['success' => false, 'error_key' => 'error_invalid_number'];
+                }
+                $deltaDec = $qtyDec;
+            } elseif (in_array($movementType, ['sold', 'damaged', 'expired'], true)) {
+                if (bccomp($qtyDec, '0.00', 2) <= 0) {
+                    if ($ownTx) $pdo->rollBack();
+                    return ['success' => false, 'error_key' => 'error_invalid_number'];
+                }
+                $deltaDec = '-' . $qtyDec;
+            } else {
+                // 'adjustment': supports signed delta or explicit mode='set'
+                if (($meta['mode'] ?? '') === 'set') {
+                    $targetDec = number_format($qtyInBaseUnit, 2, '.', '');
+                    $deltaDec  = bcsub($targetDec, $currentDec, 2);
+                } else {
+                    $deltaDec = number_format($qtyInBaseUnit, 2, '.', '');
+                }
+            }
+
+            $newBalanceDec = bcadd($currentDec, $deltaDec, 2);
+            $allowNegative = !empty($meta['allow_negative']);
+            if (!$allowNegative && bccomp($newBalanceDec, '0.00', 2) < 0) {
+                if ($ownTx) $pdo->rollBack();
+                return ['success' => false, 'error_key' => 'error_stock_negative_blocked'];
+            }
+
+            $stmtUpd = $pdo->prepare('UPDATE products SET stock = :stock WHERE prod_id = :id AND user_id = :uid');
+            $stmtUpd->execute([
+                ':stock' => $newBalanceDec,
+                ':id'    => $prodId,
+                ':uid'   => $userId,
+            ]);
+
+            $unit       = !empty($meta['unit']) ? (string)$meta['unit'] : (string)$prod['base_unit'];
+            $inputQty   = isset($meta['input_qty']) ? number_format((float)$meta['input_qty'], 2, '.', '') : number_format(abs((float)$deltaDec), 2, '.', '');
+            $convFactor = isset($meta['conversion_factor']) ? number_format((float)$meta['conversion_factor'], 4, '.', '') : '1.0000';
+            $unitCost   = isset($meta['unit_cost']) ? number_format((float)$meta['unit_cost'], 2, '.', '') : number_format((float)$prod['cost_price'], 2, '.', '');
+            $batchNo    = !empty($meta['batch_no']) ? trim((string)$meta['batch_no']) : null;
+            $expiryDate = !empty($meta['expiry_date']) ? trim((string)$meta['expiry_date']) : null;
+            $reason     = !empty($meta['reason']) ? trim((string)$meta['reason']) : null;
+            $refTxnId   = !empty($meta['reference_txn_id']) ? (int)$meta['reference_txn_id'] : null;
+
+            $stmtMov = $pdo->prepare(
+                'INSERT INTO inventory_movements (
+                    user_id, prod_id, movement_type, qty_change, balance_after,
+                    unit, input_qty, conversion_factor, unit_cost, batch_no,
+                    expiry_date, reason, reference_txn_id, created_at
+                ) VALUES (
+                    :uid, :pid, :mtype, :qty_change, :bal_after,
+                    :unit, :in_qty, :conv, :cost, :batch,
+                    :expiry, :reason, :ref_txn, NOW()
+                )'
+            );
+            $stmtMov->execute([
+                ':uid'        => $userId,
+                ':pid'        => $prodId,
+                ':mtype'      => $movementType,
+                ':qty_change' => $deltaDec,
+                ':bal_after'  => $newBalanceDec,
+                ':unit'       => $unit,
+                ':in_qty'     => $inputQty,
+                ':conv'       => $convFactor,
+                ':cost'       => $unitCost,
+                ':batch'      => $batchNo,
+                ':expiry'     => $expiryDate,
+                ':reason'     => $reason,
+                ':ref_txn'    => $refTxnId,
+            ]);
+
+            $movementId = (int)$pdo->lastInsertId();
+
+            if ($ownTx) {
+                $pdo->commit();
+            }
+
+            return [
+                'success'       => true,
+                'balance_after' => (float)$newBalanceDec,
+                'movement_id'   => $movementId,
+            ];
+        } catch (\Throwable $e) {
+            if ($ownTx && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Update stock to an exact non-negative value while logging an adjustment movement.
+     */
+    public static function updateStock(int $prodId, int $userId, float $newStock, bool $allowNegative = false): void
+    {
+        $res = self::recordMovement($prodId, $userId, 'adjustment', $newStock, [
+            'mode'           => 'set',
+            'allow_negative' => $allowNegative,
+            'reason'         => 'Manual stock set',
+        ]);
+        if (!$res['success']) {
+            throw new \RuntimeException($res['error_key'] ?? 'error_db_error');
+        }
+    }
+
+    /**
+     * Fetch movement history for a product scoped to user_id.
+     */
+    public static function getMovements(int $prodId, int $userId, int $limit = 50): array
+    {
+        $pdo  = Database::getConnection();
+        $stmt = $pdo->prepare(
+            'SELECT * FROM inventory_movements
+             WHERE prod_id = :pid AND user_id = :uid
+             ORDER BY movement_id DESC
+             LIMIT :lim'
+        );
+        $stmt->bindValue(':pid', $prodId, PDO::PARAM_INT);
+        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Reconcile products.stock against SUM(qty_change) in inventory_movements.
+     */
+    public static function reconcileStock(int $prodId, int $userId): array
     {
         $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('UPDATE products SET stock = :stock WHERE prod_id = :id AND user_id = :uid');
-        $stmt->execute([
-            ':stock' => max(0.0, $newStock),
-            ':id'    => $prodId,
-            ':uid'   => $userId,
-        ]);
+        $stmtP = $pdo->prepare('SELECT stock FROM products WHERE prod_id = :pid AND user_id = :uid LIMIT 1');
+        $stmtP->execute([':pid' => $prodId, ':uid' => $userId]);
+        $stored = number_format((float)($stmtP->fetchColumn() ?: 0.0), 2, '.', '');
+
+        $stmtM = $pdo->prepare('SELECT COALESCE(SUM(qty_change), 0.00) FROM inventory_movements WHERE prod_id = :pid AND user_id = :uid');
+        $stmtM->execute([':pid' => $prodId, ':uid' => $userId]);
+        $ledger = number_format((float)($stmtM->fetchColumn() ?: 0.0), 2, '.', '');
+
+        return [
+            'balanced'     => bccomp($stored, $ledger, 2) === 0,
+            'stored_stock' => $stored,
+            'ledger_stock' => $ledger,
+        ];
+    }
+
+    /**
+     * Fetch expired and near-expiry batches for products with remaining stock.
+     */
+    public static function getExpiryAlerts(int $userId, int $nearDays = 30): array
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare(
+            "SELECT im.movement_id, im.prod_id, p.name AS product_name, p.stock, p.base_unit,
+                    im.batch_no, im.expiry_date,
+                    DATEDIFF(im.expiry_date, CURDATE()) AS days_left
+             FROM inventory_movements im
+             JOIN products p ON im.prod_id = p.prod_id
+             WHERE im.user_id = :uid
+               AND p.stock > 0
+               AND im.expiry_date IS NOT NULL
+               AND im.expiry_date <= DATE_ADD(CURDATE(), INTERVAL :days DAY)
+             ORDER BY im.expiry_date ASC"
+        );
+        $stmt->bindValue(':uid', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':days', $nearDays, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Fetch low-stock & out-of-stock alerts with suggested reorder quantities.
+     */
+    public static function getStockAlerts(int $userId): array
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare(
+            'SELECT prod_id, name, sku, base_unit, stock, min_stock, reorder_level,
+                    GREATEST(0, reorder_level - stock) AS suggested_reorder
+             FROM products
+             WHERE user_id = :uid AND stock <= min_stock
+             ORDER BY stock ASC, name ASC'
+        );
+        $stmt->execute([':uid' => $userId]);
+        $rows = $stmt->fetchAll();
+
+        foreach ($rows as &$r) {
+            $r['status_info'] = self::computeStatus((float)$r['stock'], (float)$r['min_stock']);
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /**
+     * Calculate total inventory valuation at cost and retail for the shop.
+     */
+    public static function getInventoryValuation(int $userId): array
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare(
+            'SELECT
+                COUNT(*) AS total_skus,
+                COALESCE(SUM(stock * cost_price), 0.00) AS total_cost_value,
+                COALESCE(SUM(stock * retail_price), 0.00) AS total_retail_value
+             FROM products
+             WHERE user_id = :uid'
+        );
+        $stmt->execute([':uid' => $userId]);
+        $row = $stmt->fetch();
+
+        $costVal   = number_format((float)($row['total_cost_value'] ?? 0.0), 2, '.', '');
+        $retailVal = number_format((float)($row['total_retail_value'] ?? 0.0), 2, '.', '');
+
+        return [
+            'total_skus'         => (int)($row['total_skus'] ?? 0),
+            'total_cost_value'   => (float)$costVal,
+            'total_retail_value' => (float)$retailVal,
+            'potential_profit'   => (float)bcsub($retailVal, $costVal, 2),
+        ];
     }
 }

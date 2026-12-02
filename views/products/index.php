@@ -94,6 +94,43 @@ declare(strict_types=1);
 </div>
 
 <!-- ===== Product Table ===================================================== -->
+<?php if (!empty($valuation)): ?>
+<div class="grid-stats" style="margin-bottom: 1.5rem;">
+    <div class="stat-card">
+        <span class="stat-label"><?= e(t('inv_valuation')) ?> (Cost)</span>
+        <span class="stat-value total"><?= e(format_money((float)$valuation['total_cost_value'])) ?></span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label"><?= e(t('inv_valuation')) ?> (Retail)</span>
+        <span class="stat-value paid"><?= e(format_money((float)$valuation['total_retail_value'])) ?></span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label"><?= e(t('inv_expiry_alerts')) ?></span>
+        <span class="stat-value <?= !empty($expiryAlerts) ? 'due' : 'total' ?>"><?= count($expiryAlerts ?? []) ?></span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label"><?= e(t('card_low_stock')) ?></span>
+        <span class="stat-value <?= !empty($stockAlerts) ? 'due' : 'total' ?>"><?= count($stockAlerts ?? []) ?></span>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if (!empty($expiryAlerts)): ?>
+<div class="alert alert-warning" role="alert" style="margin-bottom: 1.5rem;">
+    <span class="alert-icon" aria-hidden="true">&#9888;</span>
+    <div class="alert-text">
+        <strong><?= e(t('inv_expiry_alerts')) ?>:</strong>
+        <?php foreach (array_slice($expiryAlerts, 0, 5) as $ea): ?>
+            <div class="text-sm">
+                <?= e($ea['product_name']) ?> (Batch: <?= e((string)($ea['batch_no'] ?? 'N/A')) ?>) &mdash;
+                <?= (int)$ea['days_left'] < 0 ? 'Expired ' . abs((int)$ea['days_left']) . 'd ago' : 'Expires in ' . (int)$ea['days_left'] . 'd' ?>
+                (<?= e($ea['expiry_date']) ?>)
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php if (empty($products) && $pagination['total'] === 0): ?>
     <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
         <div style="font-size: 3rem; margin-bottom: 1rem;">📦</div>

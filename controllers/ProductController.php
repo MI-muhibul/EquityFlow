@@ -99,6 +99,9 @@ class ProductController
 
         // Category list for the filter dropdown scoped to current user
         $allCategories = Product::allCategories($userId);
+        $valuation     = Product::getInventoryValuation($userId);
+        $expiryAlerts  = Product::getExpiryAlerts($userId, 30);
+        $stockAlerts   = Product::getStockAlerts($userId);
 
         $pageTitle  = t('product_title');
         $activePage = 'inventory';
@@ -125,6 +128,8 @@ class ProductController
         require_once __DIR__ . '/../helpers/sparkline.php';
 
         $saleHistory = Product::getSaleProfitHistory($id, $userId);
+        $movements   = Product::getMovements($id, $userId, 50);
+        $reconcile   = Product::reconcileStock($id, $userId);
 
         // Extract trend values: total profit per sale item
         $profitTrendPoints = [];
@@ -156,8 +161,11 @@ class ProductController
             }
 
             $name            = input_string($_POST, 'name', 150, true);
+            $sku             = input_string($_POST, 'sku', 64) ?? '';
+            $barcode         = input_string($_POST, 'barcode', 64) ?? '';
             $categorySelect  = input_string($_POST, 'category', 100) ?? '';
             $otherCategory   = input_string($_POST, 'other_category', 100) ?? '';
+            $baseUnit        = input_string($_POST, 'base_unit', 20) ?? 'piece';
 
             // If "others" is chosen, use the written category
             if ($categorySelect === 'others' || $categorySelect === 'Other') {
@@ -166,10 +174,11 @@ class ProductController
                 $category = $categorySelect;
             }
 
-            $retailPrice = input_decimal($_POST, 'retail_price', 0.0, 9999999999.99);
-            $costPrice   = input_decimal($_POST, 'cost_price', 0.0, 9999999999.99);
-            $stock       = input_decimal($_POST, 'stock', 0.0, 9999999999.99);
-            $minStock    = input_decimal($_POST, 'min_stock', 0.0, 9999999999.99);
+            $retailPrice  = input_decimal($_POST, 'retail_price', 0.0, 9999999999.99);
+            $costPrice    = input_decimal($_POST, 'cost_price', 0.0, 9999999999.99);
+            $stock        = input_decimal($_POST, 'stock', 0.0, 9999999999.99);
+            $minStock     = input_decimal($_POST, 'min_stock', 0.0, 9999999999.99);
+            $reorderLevel = input_decimal($_POST, 'reorder_level', 0.0, 9999999999.99) ?? 10.0;
 
             $errors = [];
             if ($name === null) {
@@ -184,6 +193,9 @@ class ProductController
             if ($name !== null && Product::nameExists($name, $userId)) {
                 $errors[] = t('error_product_exists');
             }
+            if ($sku !== '' && Product::skuExists($sku, $userId)) {
+                $errors[] = t('error_sku_exists');
+            }
 
             if (!empty($errors)) {
                 foreach ($errors as $e) {
@@ -194,7 +206,7 @@ class ProductController
             }
 
             try {
-                Product::create($userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock);
+                Product::create($userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock, $sku, $barcode, $baseUnit, $reorderLevel);
                 flash_set('success', t('msg_product_added'));
                 header('Location: index.php?page=inventory');
             } catch (PDOException $e) {
@@ -236,8 +248,11 @@ class ProductController
             }
 
             $name            = input_string($_POST, 'name', 150, true);
+            $sku             = input_string($_POST, 'sku', 64) ?? '';
+            $barcode         = input_string($_POST, 'barcode', 64) ?? '';
             $categorySelect  = input_string($_POST, 'category', 100) ?? '';
             $otherCategory   = input_string($_POST, 'other_category', 100) ?? '';
+            $baseUnit        = input_string($_POST, 'base_unit', 20) ?? ($product['base_unit'] ?? 'piece');
 
             // If "others" is chosen, use the written category
             if ($categorySelect === 'others' || $categorySelect === 'Other') {
@@ -246,10 +261,11 @@ class ProductController
                 $category = $categorySelect;
             }
 
-            $retailPrice = input_decimal($_POST, 'retail_price', 0.0, 9999999999.99);
-            $costPrice   = input_decimal($_POST, 'cost_price', 0.0, 9999999999.99);
-            $stock       = input_decimal($_POST, 'stock', 0.0, 9999999999.99);
-            $minStock    = input_decimal($_POST, 'min_stock', 0.0, 9999999999.99);
+            $retailPrice  = input_decimal($_POST, 'retail_price', 0.0, 9999999999.99);
+            $costPrice    = input_decimal($_POST, 'cost_price', 0.0, 9999999999.99);
+            $stock        = input_decimal($_POST, 'stock', 0.0, 9999999999.99);
+            $minStock     = input_decimal($_POST, 'min_stock', 0.0, 9999999999.99);
+            $reorderLevel = input_decimal($_POST, 'reorder_level', 0.0, 9999999999.99) ?? (float)($product['reorder_level'] ?? 10.0);
 
             $errors = [];
             if ($name === null) {
@@ -264,6 +280,9 @@ class ProductController
             if ($name !== null && Product::nameExists($name, $userId, $id)) {
                 $errors[] = t('error_product_exists');
             }
+            if ($sku !== '' && Product::skuExists($sku, $userId, $id)) {
+                $errors[] = t('error_sku_exists');
+            }
 
             if (!empty($errors)) {
                 foreach ($errors as $e) {
@@ -274,7 +293,7 @@ class ProductController
             }
 
             try {
-                Product::update($id, $userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock);
+                Product::update($id, $userId, $name, $category, $retailPrice, $costPrice, $stock, $minStock, $sku, $barcode, $baseUnit, $reorderLevel);
                 flash_set('success', t('msg_product_updated'));
                 header('Location: index.php?page=inventory');
             } catch (PDOException $e) {
@@ -314,8 +333,14 @@ class ProductController
                 exit;
             }
 
-            $action   = input_string($_POST, 'stock_action', 20) ?? 'set';
-            $quantity = input_decimal($_POST, 'quantity', 0.0, 9999999999.99);
+            $action        = input_string($_POST, 'stock_action', 20) ?? 'set';
+            $quantity      = input_decimal($_POST, 'quantity', 0.0, 9999999999.99);
+            $purchaseUnit  = input_string($_POST, 'purchase_unit', 20) ?? ($product['base_unit'] ?? 'piece');
+            $convFactor    = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
+            $batchNo       = input_string($_POST, 'batch_no', 64);
+            $expiryDate    = input_string($_POST, 'expiry_date', 20);
+            $reason        = input_string($_POST, 'reason', 255);
+            $allowNegative = !empty($_POST['allow_negative']);
 
             if ($quantity === null) {
                 flash_set('error', t('error_invalid_number'));
@@ -323,17 +348,47 @@ class ProductController
                 exit;
             }
 
-            $currentStock = (float)$product['stock'];
-            if ($action === 'add') {
-                $newStock = $currentStock + $quantity;
-            } elseif ($action === 'subtract') {
-                $newStock = max(0.0, $currentStock - $quantity);
-            } else { // 'set'
-                $newStock = $quantity;
+            $baseUnit = (string)($product['base_unit'] ?? 'piece');
+            $conv     = Product::convertToBaseUnit($quantity, $purchaseUnit, $baseUnit, $convFactor);
+            if ($conv === null) {
+                flash_set('error', t('error_invalid_number'));
+                header("Location: index.php?page=inventory&action=stock&id={$id}");
+                exit;
             }
 
+            $convertedQty = $conv['qty'];
+            $usedFactor   = $conv['factor'];
+
+            $movementMap = [
+                'add'      => 'received',
+                'received' => 'received',
+                'subtract' => 'adjustment',
+                'damaged'  => 'damaged',
+                'expired'  => 'expired',
+                'returned' => 'returned',
+                'set'      => 'adjustment',
+            ];
+            $movementType = $movementMap[$action] ?? 'adjustment';
+            $qtyForMove   = ($action === 'subtract') ? -$convertedQty : $convertedQty;
+
+            $meta = [
+                'mode'              => $action === 'set' ? 'set' : 'delta',
+                'allow_negative'    => $allowNegative,
+                'unit'              => $purchaseUnit,
+                'input_qty'         => $quantity,
+                'conversion_factor' => $usedFactor,
+                'batch_no'          => $batchNo,
+                'expiry_date'       => ($expiryDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $expiryDate)) ? $expiryDate : null,
+                'reason'            => $reason ?: ('Stock ' . $action),
+            ];
+
             try {
-                Product::updateStock($id, $userId, $newStock);
+                $res = Product::recordMovement($id, $userId, $movementType, $qtyForMove, $meta);
+                if (!$res['success']) {
+                    flash_set('error', t($res['error_key'] ?? 'error_db_error'));
+                    header("Location: index.php?page=inventory&action=stock&id={$id}");
+                    exit;
+                }
                 flash_set('success', t('msg_stock_updated'));
                 header('Location: index.php?page=inventory');
             } catch (PDOException $e) {

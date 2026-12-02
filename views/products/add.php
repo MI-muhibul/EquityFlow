@@ -48,6 +48,26 @@ declare(strict_types=1);
                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
         </div>
 
+        <!-- SKU, Barcode & Base Unit -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+            <div class="form-group">
+                <label class="form-label" for="sku"><?= e(t('inv_sku')) ?></label>
+                <input type="text" name="sku" id="sku" maxlength="64" placeholder="SKU-001" class="form-control font-mono">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="barcode"><?= e(t('inv_barcode')) ?></label>
+                <input type="text" name="barcode" id="barcode" maxlength="64" placeholder="8901234567890" class="form-control font-mono">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="base_unit"><?= e(t('inv_base_unit')) ?></label>
+                <select name="base_unit" id="base_unit" class="form-control">
+                    <?php foreach (Product::SUPPORTED_UNITS as $u): ?>
+                        <option value="<?= e($u) ?>"><?= e(ucfirst($u)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
         <!-- Category -->
         <div class="form-group" style="margin-bottom: 1.25rem;">
             <label class="form-label" for="category_select" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
@@ -141,6 +161,11 @@ declare(strict_types=1);
                        class="form-control"
                        style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
             </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label class="form-label" for="reorder_level"><?= e(t('inv_reorder_level')) ?></label>
+            <input type="number" name="reorder_level" id="reorder_level" step="0.01" min="0" value="10" class="form-control font-mono">
         </div>
 
         <!-- Actions -->

@@ -340,4 +340,13 @@ return [
     'error_discount_exceeds_subtotal' => 'Discount cannot exceed the calculated product subtotal.',
     'error_discount_invalid'          => 'Discount cannot be negative or used without items.',
     'error_payment_no_items'          => 'Product items cannot be attached to a payment transaction.',
+    'error_sku_exists'                => 'This SKU is already assigned to another product in your shop.',
+    'error_stock_negative_blocked'    => 'Insufficient stock: negative stock is not allowed.',
+    'inv_sku'                         => 'SKU (Optional)',
+    'inv_barcode'                     => 'Barcode (Optional)',
+    'inv_base_unit'                   => 'Base Unit',
+    'inv_reorder_level'               => 'Reorder Level',
+    'inv_movements_title'             => 'Stock Movement Ledger',
+    'inv_expiry_alerts'               => 'Expiry Alerts (30d)',
+    'inv_valuation'                   => 'Inventory Valuation',
 ];

@@ -94,10 +94,64 @@ $badgeClass  = $statusInfo['badge_class'];
                     <input type="radio" name="stock_action" value="subtract" required>
                     <div>
                         <strong style="color: #f87171;"><?= e(t('stock_action_subtract')) ?></strong>
-                        <div class="text-muted text-sm">Remove units due to damage or write-off</div>
+                        <div class="text-muted text-sm">Remove units due to manual deduction</div>
+                    </div>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                    <input type="radio" name="stock_action" value="damaged" required>
+                    <div>
+                        <strong style="color: #fbbf24;">Damaged Goods</strong>
+                        <div class="text-muted text-sm">Write off damaged inventory</div>
+                    </div>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                    <input type="radio" name="stock_action" value="expired" required>
+                    <div>
+                        <strong style="color: #fbbf24;">Expired Goods</strong>
+                        <div class="text-muted text-sm">Write off expired inventory</div>
+                    </div>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                    <input type="radio" name="stock_action" value="returned" required>
+                    <div>
+                        <strong style="color: #38bdf8;">Returned Goods</strong>
+                        <div class="text-muted text-sm">Customer return back into stock</div>
                     </div>
                 </label>
             </div>
+        </div>
+
+        <!-- Purchase Unit & Pack Conversion -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+            <div class="form-group">
+                <label class="form-label" for="purchase_unit">Unit (Base: <?= e(ucfirst((string)($product['base_unit'] ?? 'piece'))) ?>)</label>
+                <select name="purchase_unit" id="purchase_unit" class="form-control">
+                    <?php $baseU = (string)($product['base_unit'] ?? 'piece'); ?>
+                    <?php foreach (Product::SUPPORTED_UNITS as $u): ?>
+                        <option value="<?= e($u) ?>" <?= $baseU === $u ? 'selected' : '' ?>><?= e(ucfirst($u)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="conversion_factor">Pack Factor (e.g. 24 per carton)</label>
+                <input type="number" name="conversion_factor" id="conversion_factor" step="0.0001" min="0.0001" value="1" class="form-control font-mono">
+            </div>
+        </div>
+
+        <!-- Batch, Expiry & Reason -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+            <div class="form-group">
+                <label class="form-label" for="batch_no">Batch No (Optional)</label>
+                <input type="text" name="batch_no" id="batch_no" maxlength="64" placeholder="B-2026-01" class="form-control font-mono">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="expiry_date">Expiry Date (Optional)</label>
+                <input type="date" name="expiry_date" id="expiry_date" class="form-control">
+            </div>
+        </div>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label class="form-label" for="reason">Reason / Note (Optional)</label>
+            <input type="text" name="reason" id="reason" maxlength="255" placeholder="Supplier invoice / adjustment note" class="form-control">
         </div>
 
         <!-- Quantity Input -->

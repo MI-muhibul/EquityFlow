@@ -151,7 +151,7 @@ class Transaction
             if ($type === 'credit' && !empty($items)) {
                 // Prepare product lock statement scoped to user_id
                 $stmtProd = $pdo->prepare(
-                    'SELECT prod_id, name, retail_price, cost_price, stock FROM products WHERE prod_id = :id AND user_id = :uid FOR UPDATE'
+                    'SELECT prod_id, name, base_unit, retail_price, cost_price, stock FROM products WHERE prod_id = :id AND user_id = :uid FOR UPDATE'
                 );
                 $stmtStockReduce = $pdo->prepare(
                     'UPDATE products SET stock = stock - :qty WHERE prod_id = :id AND user_id = :uid'
@@ -205,6 +205,8 @@ class Transaction
                     $lineTotalDec = self::decRound2(bcmul($unitPriceDec, $qtyDec, 6));
                     $computedAmountDec = bcadd($computedAmountDec, $lineTotalDec, 2);
 
+                    $newStockDec = bcsub($availDec, $qtyDec, 2);
+
                     // Reduce stock in DB
                     $stmtStockReduce->execute([
                         ':qty' => $qtyDec,
@@ -213,10 +215,12 @@ class Transaction
                     ]);
 
                     $processedItems[] = [
-                        'prod_id'    => $prodId,
-                        'qty'        => $qtyDec,
-                        'unit_price' => $unitPriceDec,
-                        'unit_cost'  => $unitCostDec,
+                        'prod_id'       => $prodId,
+                        'qty'           => $qtyDec,
+                        'unit_price'    => $unitPriceDec,
+                        'unit_cost'     => $unitCostDec,
+                        'base_unit'     => (string)($product['base_unit'] ?? 'piece'),
+                        'balance_after' => $newStockDec,
                     ];
                 }
             }
@@ -351,6 +355,15 @@ class Transaction
                                 VALUES (:txn_id, :prod_id, :qty, :unit_price, :unit_cost)';
                 $stmtSaleItem = $pdo->prepare($sqlSaleItem);
 
+                $sqlInvMov = 'INSERT INTO inventory_movements (
+                                  user_id, prod_id, movement_type, qty_change, balance_after,
+                                  unit, input_qty, conversion_factor, unit_cost, reason, reference_txn_id, created_at
+                              ) VALUES (
+                                  :uid, :pid, "sold", :qty_change, :bal_after,
+                                  :unit, :in_qty, 1.0000, :cost, "Credit sale", :ref_txn, NOW()
+                              )';
+                $stmtInvMov = $pdo->prepare($sqlInvMov);
+
                 foreach ($processedItems as $pItem) {
                     $stmtSaleItem->execute([
                         ':txn_id'     => $txnId,
@@ -358,6 +371,17 @@ class Transaction
                         ':qty'        => $pItem['qty'],
                         ':unit_price' => $pItem['unit_price'],
                         ':unit_cost'  => $pItem['unit_cost'],
+                    ]);
+
+                    $stmtInvMov->execute([
+                        ':uid'        => $userId,
+                        ':pid'        => $pItem['prod_id'],
+                        ':qty_change' => '-' . $pItem['qty'],
+                        ':bal_after'  => $pItem['balance_after'],
+                        ':unit'       => $pItem['base_unit'],
+                        ':in_qty'     => $pItem['qty'],
+                        ':cost'       => $pItem['unit_cost'],
+                        ':ref_txn'    => $txnId,
                     ]);
                 }
             }

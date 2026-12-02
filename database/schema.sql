@@ -104,15 +104,21 @@ CREATE TABLE `products` (
     `prod_id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT UNSIGNED NOT NULL,
     `name` VARCHAR(150) NOT NULL,
+    `sku` VARCHAR(64) NULL,
+    `barcode` VARCHAR(64) NULL,
     `category` VARCHAR(100) NOT NULL,
+    `base_unit` ENUM('piece','packet','dozen','kg','g','litre','ml','carton') NOT NULL DEFAULT 'piece',
     `retail_price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     `cost_price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     `stock` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     `min_stock` DECIMAL(12,2) NOT NULL DEFAULT 5.00,
+    `reorder_level` DECIMAL(12,2) NOT NULL DEFAULT 10.00,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY `uq_user_product_name` (`user_id`, `name`),
+    UNIQUE KEY `uq_user_product_sku` (`user_id`, `sku`),
     INDEX `idx_products_user_id` (`user_id`),
     INDEX `idx_products_category` (`category`),
+    INDEX `idx_products_barcode` (`barcode`),
     CONSTRAINT `fk_products_user`
         FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
         ON UPDATE CASCADE ON DELETE CASCADE
@@ -194,6 +200,41 @@ CREATE TABLE `settings` (
     CONSTRAINT `fk_settings_user`
         FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
         ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 8. Table: inventory_movements
+-- Auditable stock movement ledger scoped to user_id & prod_id.
+-- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `inventory_movements`;
+CREATE TABLE `inventory_movements` (
+    `movement_id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    `user_id` INT UNSIGNED NOT NULL,
+    `prod_id` INT UNSIGNED NOT NULL,
+    `movement_type` ENUM('opening','received','sold','damaged','expired','adjustment','returned') NOT NULL,
+    `qty_change` DECIMAL(12,2) NOT NULL,
+    `balance_after` DECIMAL(12,2) NOT NULL,
+    `unit` VARCHAR(20) NOT NULL DEFAULT 'piece',
+    `input_qty` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    `conversion_factor` DECIMAL(12,4) NOT NULL DEFAULT 1.0000,
+    `unit_cost` DECIMAL(12,2) NULL,
+    `batch_no` VARCHAR(64) NULL,
+    `expiry_date` DATE NULL,
+    `reason` VARCHAR(255) NULL,
+    `reference_txn_id` INT UNSIGNED NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_inv_mov_user_prod_date` (`user_id`, `prod_id`, `created_at`),
+    INDEX `idx_inv_mov_type` (`movement_type`),
+    INDEX `idx_inv_mov_expiry` (`expiry_date`),
+    CONSTRAINT `fk_inv_mov_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT `fk_inv_mov_product`
+        FOREIGN KEY (`prod_id`) REFERENCES `products` (`prod_id`)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT `fk_inv_mov_txn`
+        FOREIGN KEY (`reference_txn_id`) REFERENCES `transactions` (`txn_id`)
+        ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
