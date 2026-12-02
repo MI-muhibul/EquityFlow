@@ -11,12 +11,44 @@ require __DIR__ . '/../layout/header.php';
         <h1 class="mb-0"><?= e(t('pos_title')) ?></h1>
         <p class="text-muted mb-0" style="font-size: 0.9rem;"><?= e(t('pos_subtitle')) ?></p>
     </div>
-    <div class="d-flex gap-1">
+    <div class="d-flex gap-1 flex-wrap">
+        <form method="post" action="index.php?page=quick-sale">
+            <?= csrf_field() ?>
+            <input type="hidden" name="cart_action" value="repeat_sale">
+            <button type="submit" class="btn btn-secondary btn-sm">
+                &#8635; <?= e(t('pos_repeat_last')) ?>
+            </button>
+        </form>
         <a href="index.php?page=quick-sale&amp;action=history" class="btn btn-secondary btn-sm">
             <?= e(t('pos_history_btn')) ?>
         </a>
     </div>
 </div>
+
+<?php if (!empty($convenience['favorites']) || !empty($convenience['frequent']) || !empty($convenience['recent'])): ?>
+<div class="card mb-2" style="padding: 0.85rem 1rem;">
+    <?php foreach (['favorites' => t('pos_favorites'), 'frequent' => t('pos_frequent'), 'recent' => t('pos_recent')] as $cKey => $cTitle): ?>
+        <?php if (!empty($convenience[$cKey])): ?>
+            <div class="mb-1">
+                <span class="text-muted" style="font-size: 0.78rem; font-weight: 600; margin-right: 0.4rem;"><?= e($cTitle) ?>:</span>
+                <div class="d-flex flex-wrap gap-1" style="margin-top: 0.3rem;">
+                    <?php foreach ($convenience[$cKey] as $cp): ?>
+                        <form method="post" action="index.php?page=quick-sale" style="display: inline;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="cart_action" value="add_item">
+                            <input type="hidden" name="prod_id" value="<?= (int)$cp['prod_id'] ?>">
+                            <input type="hidden" name="qty" value="1">
+                            <button type="submit" class="btn btn-ghost btn-sm" style="border: 1px solid rgba(255,255,255,0.16); font-size: 0.82rem;">
+                                + <?= e((string)$cp['name']) ?> (<?= e(format_money((float)$cp['retail_price'])) ?>)
+                            </button>
+                        </form>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 
 <div class="grid-2" style="align-items: start; gap: 1.25rem;">
     <!-- Left Column: Fast Product Search & Quick Add -->
@@ -72,26 +104,51 @@ require __DIR__ . '/../layout/header.php';
                             </div>
 
                             <?php if ($inStock): ?>
-                                <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>" class="d-flex align-center gap-1">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="cart_action" value="add_item">
-                                    <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
-                                    <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
-                                    <input
-                                        type="number"
-                                        name="qty"
-                                        value="1"
-                                        min="0.01"
-                                        max="<?= e(number_format($stockVal, 2, '.', '')) ?>"
-                                        step="any"
-                                        class="form-control"
-                                        style="width: 76px; min-height: 42px; text-align: center;"
-                                        aria-label="<?= e(t('pos_qty')) ?>"
-                                    >
-                                    <button type="submit" class="btn btn-primary" style="min-height: 42px; min-width: 78px;">
-                                        <?= e(t('pos_add_btn')) ?>
-                                    </button>
-                                </form>
+                                <div class="d-flex align-center gap-1 flex-wrap">
+                                    <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="cart_action" value="toggle_favorite">
+                                        <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
+                                        <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                        <button type="submit" class="btn btn-ghost btn-sm" title="<?= e(t('pos_favorites')) ?>" style="min-height: 42px;">
+                                            <?= !empty($prod['is_favorite']) ? '★' : '☆' ?>
+                                        </button>
+                                    </form>
+                                    <?php foreach ([0.5, 1, 2, 5] as $quickQty): ?>
+                                        <?php if ($stockVal >= $quickQty): ?>
+                                            <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="cart_action" value="add_item">
+                                                <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
+                                                <input type="hidden" name="qty" value="<?= $quickQty ?>">
+                                                <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                                <button type="submit" class="btn btn-secondary btn-sm" style="min-height: 42px;">
+                                                    +<?= $quickQty ?>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                    <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>" class="d-flex align-center gap-1">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="cart_action" value="add_item">
+                                        <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
+                                        <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                        <input
+                                            type="number"
+                                            name="qty"
+                                            value="1"
+                                            min="0.01"
+                                            max="<?= e(number_format($stockVal, 2, '.', '')) ?>"
+                                            step="any"
+                                            class="form-control"
+                                            style="width: 70px; min-height: 42px; text-align: center;"
+                                            aria-label="<?= e(t('pos_qty')) ?>"
+                                        >
+                                        <button type="submit" class="btn btn-primary" style="min-height: 42px; min-width: 70px;">
+                                            <?= e(t('pos_add_btn')) ?>
+                                        </button>
+                                    </form>
+                                </div>
                             <?php else: ?>
                                 <span class="badge badge-danger"><?= e(t('pos_out_of_stock')) ?></span>
                             <?php endif; ?>
@@ -218,6 +275,7 @@ require __DIR__ . '/../layout/header.php';
                             'cash'  => t('pos_pm_cash'),
                             'bkash' => t('pos_pm_bkash'),
                             'nagad' => t('pos_pm_nagad'),
+                            'bank'  => t('pm_bank'),
                             'other' => t('pos_pm_other'),
                             'baki'  => t('pos_pm_baki'),
                         ];

@@ -118,6 +118,21 @@ declare(strict_types=1);
         </div>
 
         <!-- Discount Field (For Itemized Credit Sales) -->
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+            <label for="payment_method" class="form-label" style="display: block; margin-bottom: 0.45rem; font-weight: 600;">
+                <?= e(t('pos_payment_method')) ?>
+            </label>
+            <select id="payment_method" name="payment_method" class="form-control" style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
+                <option value=""><?= e(t('pm_auto')) ?></option>
+                <option value="cash"><?= e(t('pos_pm_cash')) ?></option>
+                <option value="bkash"><?= e(t('pos_pm_bkash')) ?></option>
+                <option value="nagad"><?= e(t('pos_pm_nagad')) ?></option>
+                <option value="bank"><?= e(t('pm_bank')) ?></option>
+                <option value="other"><?= e(t('pos_pm_other')) ?></option>
+            </select>
+        </div>
+
+        <!-- Discount Field (For Itemized Credit Sales) -->
         <div class="form-group" style="margin-bottom: 1.25rem;">
             <label class="form-label" for="discount" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
                 <?= e(t('txn_discount')) ?>

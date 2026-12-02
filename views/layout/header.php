@@ -117,6 +117,12 @@ if (!function_exists('navClass')) {
                 <a href="index.php?page=inventory" class="nav-link<?= navClass('inventory', $activePage) ?>">
                     <?= e(t('nav_inventory')) ?>
                 </a>
+                <a href="index.php?page=suppliers" class="nav-link<?= navClass('suppliers', $activePage) ?>">
+                    <?= e(t('nav_suppliers')) ?>
+                </a>
+                <a href="index.php?page=purchases" class="nav-link<?= navClass('purchases', $activePage) ?>">
+                    <?= e(t('nav_purchases')) ?>
+                </a>
                 <a href="index.php?page=reports" class="nav-link<?= navClass('reports', $activePage) ?>">
                     <?= e(t('nav_reports')) ?>
                 </a>

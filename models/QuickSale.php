@@ -20,7 +20,7 @@ require_once __DIR__ . '/Transaction.php';
 
 class QuickSale
 {
-    public const PAYMENT_METHODS = ['cash', 'bkash', 'nagad', 'other', 'baki'];
+    public const PAYMENT_METHODS = ['cash', 'bkash', 'nagad', 'bank', 'other', 'baki'];
 
     private static function decRound2(string $val): string
     {
@@ -53,10 +53,10 @@ class QuickSale
 
         if ($clean === '') {
             $stmt = $pdo->prepare(
-                "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level
+                "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level, is_favorite
                  FROM products
                  WHERE user_id = :uid
-                 ORDER BY (stock > 0) DESC, name ASC
+                 ORDER BY is_favorite DESC, (stock > 0) DESC, name ASC
                  LIMIT {$limit}"
             );
             $stmt->execute([':uid' => $userId]);
@@ -65,12 +65,13 @@ class QuickSale
 
         $like = '%' . $clean . '%';
         $stmt = $pdo->prepare(
-            "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level
+            "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level, is_favorite
              FROM products
              WHERE user_id = :uid
                AND (name LIKE :q1 OR sku LIKE :q2 OR barcode LIKE :q3 OR category LIKE :q4)
              ORDER BY
                (LOWER(COALESCE(barcode, '')) = LOWER(:exact1) OR LOWER(COALESCE(sku, '')) = LOWER(:exact2)) DESC,
+               is_favorite DESC,
                (stock > 0) DESC,
                name ASC
              LIMIT {$limit}"
@@ -616,5 +617,77 @@ class QuickSale
             }
             throw $e;
         }
+    }
+
+    /**
+     * Fetch Favorite, Frequently Sold, and Recently Sold products for POS counter convenience.
+     */
+    public static function getConvenienceProducts(int $userId): array
+    {
+        $pdo = Database::getConnection();
+
+        $stmtFav = $pdo->prepare(
+            'SELECT prod_id, name, base_unit, retail_price, stock
+             FROM products
+             WHERE user_id = :uid AND is_favorite = 1 AND stock > 0
+             ORDER BY name ASC
+             LIMIT 12'
+        );
+        $stmtFav->execute([':uid' => $userId]);
+
+        $stmtFreq = $pdo->prepare(
+            'SELECT p.prod_id, p.name, p.base_unit, p.retail_price, p.stock, COUNT(*) AS sale_count
+             FROM quick_sale_items qsi
+             JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+             JOIN products p ON qsi.prod_id = p.prod_id AND p.user_id = qs.user_id
+             WHERE qs.user_id = :uid AND qs.status = "completed" AND p.stock > 0
+             GROUP BY p.prod_id, p.name, p.base_unit, p.retail_price, p.stock
+             ORDER BY sale_count DESC, p.name ASC
+             LIMIT 8'
+        );
+        $stmtFreq->execute([':uid' => $userId]);
+
+        $stmtRecent = $pdo->prepare(
+            'SELECT p.prod_id, p.name, p.base_unit, p.retail_price, p.stock, MAX(qs.created_at) AS last_sold_at
+             FROM quick_sale_items qsi
+             JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+             JOIN products p ON qsi.prod_id = p.prod_id AND p.user_id = qs.user_id
+             WHERE qs.user_id = :uid AND qs.status = "completed" AND p.stock > 0
+             GROUP BY p.prod_id, p.name, p.base_unit, p.retail_price, p.stock
+             ORDER BY last_sold_at DESC
+             LIMIT 8'
+        );
+        $stmtRecent->execute([':uid' => $userId]);
+
+        return [
+            'favorites' => $stmtFav->fetchAll(),
+            'frequent'  => $stmtFreq->fetchAll(),
+            'recent'    => $stmtRecent->fetchAll(),
+        ];
+    }
+
+    /**
+     * Fetch items from a previous completed sale (or the latest sale) for fast repeat sale.
+     */
+    public static function getLastSaleItems(int $userId, int $saleId = 0): array
+    {
+        $pdo = Database::getConnection();
+        if ($saleId <= 0) {
+            $stmtLast = $pdo->prepare(
+                'SELECT sale_id FROM quick_sales
+                 WHERE user_id = :uid AND status = "completed"
+                 ORDER BY created_at DESC, sale_id DESC
+                 LIMIT 1'
+            );
+            $stmtLast->execute([':uid' => $userId]);
+            $found = $stmtLast->fetchColumn();
+            if ($found === false) {
+                return [];
+            }
+            $saleId = (int)$found;
+        }
+
+        $sale = self::findById($saleId, $userId);
+        return $sale ? ($sale['items'] ?? []) : [];
     }
 }

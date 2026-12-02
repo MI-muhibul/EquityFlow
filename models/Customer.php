@@ -226,4 +226,61 @@ class Customer
         $stmt->execute([':id' => $id, ':uid' => $userId]);
         return $stmt->rowCount() > 0;
     }
+
+    /**
+     * Get the last payment date (YYYY-MM-DD HH:MM:SS) for a customer.
+     */
+    public static function getLastPaymentDate(int $custId, int $userId): ?string
+    {
+        $pdo = Database::getConnection();
+        $stmt = $pdo->prepare(
+            'SELECT MAX(t.created_at)
+             FROM transactions t
+             JOIN customers c ON t.cust_id = c.cust_id
+             WHERE t.cust_id = :cid AND c.user_id = :uid AND t.type = "payment"'
+        );
+        $stmt->execute([':cid' => $custId, ':uid' => $userId]);
+        $val = $stmt->fetchColumn();
+        return ($val !== false && $val !== null) ? (string)$val : null;
+    }
+
+    /**
+     * Fetch customers with outstanding dues for reminders, including last payment date.
+     */
+    public static function getDueReminders(int $userId, int $limit = 20): array
+    {
+        $pdo   = Database::getConnection();
+        $limit = max(1, min(100, $limit));
+        $stmt  = $pdo->prepare(
+            "SELECT c.*,
+                    (SELECT MAX(t.created_at)
+                     FROM transactions t
+                     WHERE t.cust_id = c.cust_id AND t.type = 'payment') AS last_payment_date
+             FROM customers c
+             WHERE c.user_id = :uid AND c.deleted_at IS NULL AND c.balance > 0
+             ORDER BY c.balance DESC, c.name ASC
+             LIMIT {$limit}"
+        );
+        $stmt->execute([':uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Build a wa.me WhatsApp reminder link for a Bangladeshi phone number.
+     */
+    public static function buildWhatsAppReminderUrl(array $customer, string $shopName = 'EquityFlow'): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string)($customer['phone'] ?? '')) ?? '';
+        if (str_starts_with($digits, '0')) {
+            $digits = '88' . $digits;
+        } elseif ($digits !== '' && !str_starts_with($digits, '880')) {
+            $digits = '880' . $digits;
+        }
+
+        $name    = (string)($customer['name'] ?? '');
+        $balance = number_format((float)($customer['balance'] ?? 0), 2, '.', ',');
+        $msg     = "Assalamu Alaikum {$name}, {$shopName}-e apnar baki {$balance} taka royeche. Subidhamoto porishodh korle upokrito hobo. Dhonnobad.";
+
+        return 'https://wa.me/' . $digits . '?text=' . rawurlencode($msg);
+    }
 }

@@ -83,6 +83,10 @@ class CustomerController
 
         // All queries inside paginate() are scoped to $this->userId
         $result = Customer::paginate($this->userId, $filters, $page, 20);
+        $dueReminders = Customer::getDueReminders($this->userId, 10);
+
+        require_once __DIR__ . '/../models/Setting.php';
+        $shopName = Setting::get($this->userId, 'shop_name', APP_NAME);
 
         $customers  = $result['items'];
         $pagination = $result;
@@ -235,6 +239,11 @@ class CustomerController
             $this->render404();
             return;
         }
+
+        require_once __DIR__ . '/../models/Setting.php';
+        $shopName        = Setting::get($this->userId, 'shop_name', APP_NAME);
+        $lastPaymentDate = Customer::getLastPaymentDate($id, $this->userId);
+        $whatsappUrl     = Customer::buildWhatsAppReminderUrl($customer, $shopName);
 
         $pageTitle  = e($customer['name']) . ' — ' . t('customer_profile_title');
         $activePage = 'customers';

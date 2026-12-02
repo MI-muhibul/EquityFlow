@@ -167,10 +167,41 @@ class QuickSaleController
                     $cart['cust_id'] = input_int($_POST, 'cust_id', 0);
                     $this->redirectToCounter($postQuery);
                     break;
+
+                case 'toggle_favorite':
+                    $prodId = input_int($_POST, 'prod_id', 0);
+                    if ($prodId > 0) {
+                        Product::toggleFavorite($prodId, $userId);
+                    }
+                    $this->redirectToCounter($postQuery);
+                    break;
+
+                case 'repeat_sale':
+                    $repeatSaleId = input_int($_POST, 'sale_id', 0);
+                    $lastItems    = QuickSale::getLastSaleItems($userId, $repeatSaleId);
+                    if (empty($lastItems)) {
+                        flash_set('danger', t('pos_no_sales'));
+                    } else {
+                        $cart['items'] = [];
+                        foreach ($lastItems as $li) {
+                            $pid  = (int)$li['prod_id'];
+                            $prod = Product::findById($pid, $userId);
+                            if ($prod && (float)$prod['stock'] > 0) {
+                                $qty = min((float)$li['qty'], (float)$prod['stock']);
+                                if ($qty > 0) {
+                                    $cart['items'][$pid] = round($qty, 2);
+                                }
+                            }
+                        }
+                        flash_set('success', t('pos_repeat_loaded'));
+                    }
+                    $this->redirectToCounter($postQuery);
+                    break;
             }
         }
 
-        $products = QuickSale::searchProducts($userId, $searchQuery, 30);
+        $products    = QuickSale::searchProducts($userId, $searchQuery, 30);
+        $convenience = QuickSale::getConvenienceProducts($userId);
 
         // Hydrate cart items with live DB prices & stock
         $cartLines = [];
@@ -204,7 +235,7 @@ class QuickSaleController
         }
         $payableTotal = bcsub($subtotal, $discountStr, 2);
 
-        $customers = Customer::getAll($userId);
+        $customers = Customer::all($userId);
         $checkoutFormId = form_id_create('quick_sale_checkout');
 
         $activePage = 'quick-sale';

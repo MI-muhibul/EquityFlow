@@ -31,6 +31,30 @@ declare(strict_types=1);
     </div>
 </div>
 
+<?php if (!empty($dueReminders)): ?>
+<div class="card mb-2" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+    <h3 style="font-size: 1rem; margin: 0 0 0.75rem 0;">🔔 <?= e(t('cust_due_reminders')) ?></h3>
+    <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+        <?php foreach ($dueReminders as $rem): ?>
+            <div style="border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; padding: 0.5rem 0.75rem; display: flex; align-items: center; gap: 0.6rem;">
+                <div>
+                    <a href="index.php?page=customers&amp;action=profile&amp;id=<?= (int)$rem['cust_id'] ?>" style="font-weight: 600;">
+                        <?= e((string)$rem['name']) ?>
+                    </a>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                        <?= e(format_money((float)$rem['balance'])) ?>
+                        &middot; <?= e(t('cust_last_payment_date')) ?>: <?= !empty($rem['last_payment_date']) ? e(date('d M', strtotime((string)$rem['last_payment_date']))) : '—' ?>
+                    </div>
+                </div>
+                <a href="<?= e(Customer::buildWhatsAppReminderUrl($rem, $shopName ?? APP_NAME)) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">
+                    💬 WhatsApp
+                </a>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- ===== Filter Form ========================================================= -->
 <div class="filter-card">
     <p class="filter-title">🔍 <?= e(t('filter_heading')) ?></p>

@@ -174,9 +174,11 @@ class TransactionController
                 }
             }
 
+            $paymentMethod = input_string($_POST, 'payment_method', '');
+
             // Execute transactional recording in model scoped to userId
             try {
-                $result = Transaction::record($custId, $userId, $directAmount, $type, $note, $items, false, $discount);
+                $result = Transaction::record($custId, $userId, $directAmount, $type, $note, $items, false, $discount, $paymentMethod);
             } catch (PDOException $e) {
                 error_log('EquityFlow Transaction Error: ' . $e->getMessage());
                 flash_set('error', t('error_db_error'));

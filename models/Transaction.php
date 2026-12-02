@@ -79,8 +79,17 @@ class Transaction
         ?string $note = null,
         array $items = [],
         bool $simulateFailure = false,
-        float $discount = 0.0
+        float $discount = 0.0,
+        string $paymentMethod = ''
     ): array {
+        $pmClean = strtolower(trim($paymentMethod));
+        if ($pmClean === '') {
+            $pmClean = ($type === 'payment') ? 'cash' : 'credit';
+        }
+        $allowedMethods = ['cash', 'bkash', 'nagad', 'bank', 'other', 'credit'];
+        if (!in_array($pmClean, $allowedMethods, true)) {
+            $pmClean = ($type === 'payment') ? 'cash' : 'credit';
+        }
         // Basic type validation
         if ($type !== 'credit' && $type !== 'payment') {
             return [
@@ -315,14 +324,15 @@ class Transaction
             }
 
             // 4. Insert transaction row
-            $sqlTxn = 'INSERT INTO transactions (cust_id, amount, discount_amount, type, note, created_at)
-                       VALUES (:cust_id, :amount, :discount_amount, :type, :note, NOW())';
+            $sqlTxn = 'INSERT INTO transactions (cust_id, amount, discount_amount, type, payment_method, note, created_at)
+                       VALUES (:cust_id, :amount, :discount_amount, :type, :pmethod, :note, NOW())';
             $stmtTxn = $pdo->prepare($sqlTxn);
             $stmtTxn->execute([
                 ':cust_id'         => $custId,
                 ':amount'          => $finalDec,
                 ':discount_amount' => $discountDec,
                 ':type'            => $type,
+                ':pmethod'         => $pmClean,
                 ':note'            => $note !== null && trim($note) !== '' ? trim($note) : null,
             ]);
 

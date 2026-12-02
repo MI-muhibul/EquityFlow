@@ -94,15 +94,26 @@ declare(strict_types=1);
                 <th><?= e(t('label_join_date')) ?></th>
                 <td class="text-muted"><?= e(date('d F Y', strtotime($customer['join_date']))) ?></td>
             </tr>
+            <tr>
+                <th><?= e(t('cust_last_payment_date')) ?></th>
+                <td class="text-muted">
+                    <?= !empty($lastPaymentDate) ? e(date('d M Y, h:i A', strtotime($lastPaymentDate))) : '—' ?>
+                </td>
+            </tr>
         </tbody>
     </table>
 
-    <!-- Bottom Actions: History, Edit, Delete -->
+    <!-- Bottom Actions: History, WhatsApp Reminder, Edit, Delete -->
     <div class="d-flex justify-between align-center flex-wrap gap-1" style="border-top: 1px solid var(--border-color, #2a3754); padding-top: 1.5rem;">
-        <div>
+        <div class="d-flex gap-1 flex-wrap">
             <a href="index.php?page=customers&amp;action=history&amp;id=<?= (int)$customer['cust_id'] ?>" class="btn btn-secondary">
                 📑 <?= e(t('btn_view_history')) ?>
             </a>
+            <?php if ((float)$customer['balance'] > 0 && !empty($whatsappUrl)): ?>
+                <a href="<?= e($whatsappUrl) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+                    💬 <?= e(t('cust_whatsapp_reminder')) ?>
+                </a>
+            <?php endif; ?>
         </div>
         <div class="d-flex gap-1">
             <a href="index.php?page=customers&amp;action=edit&amp;id=<?= (int)$customer['cust_id'] ?>" class="btn btn-secondary">

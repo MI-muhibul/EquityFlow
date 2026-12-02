@@ -1,0 +1,62 @@
+<?php require __DIR__ . '/../layout/header.php'; ?>
+
+<div class="d-flex justify-between align-center flex-wrap gap-1 mb-2">
+    <h1 class="mb-0"><?= e(t('sup_title')) ?></h1>
+    <div class="d-flex gap-1">
+        <a href="index.php?page=purchases&amp;action=create" class="btn btn-secondary btn-sm">+ <?= e(t('pur_create')) ?></a>
+        <a href="index.php?page=suppliers&amp;action=create" class="btn btn-primary btn-sm">+ <?= e(t('sup_add')) ?></a>
+    </div>
+</div>
+
+<div class="card mb-2">
+    <form method="get" action="index.php" class="d-flex flex-wrap gap-1 align-center">
+        <input type="hidden" name="page" value="suppliers">
+        <input type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="<?= e(t('sup_search_placeholder')) ?>" class="form-control" style="flex: 1; min-width: 180px;">
+        <label style="display: inline-flex; align-items: center; gap: 0.35rem;">
+            <input type="checkbox" name="with_due" value="1" <?= !empty($filters['with_due']) ? 'checked' : '' ?>>
+            <span><?= e(t('sup_only_due')) ?></span>
+        </label>
+        <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
+    </form>
+</div>
+
+<div class="card">
+    <?php if (empty($result['rows'])): ?>
+        <p class="text-muted text-center" style="padding: 1.5rem 0;"><?= e(t('sup_none')) ?></p>
+    <?php else: ?>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><?= e(t('label_name')) ?></th>
+                        <th><?= e(t('label_phone')) ?></th>
+                        <th><?= e(t('label_address')) ?></th>
+                        <th class="text-right"><?= e(t('sup_outstanding')) ?></th>
+                        <th class="text-right"><?= e(t('actions')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($result['rows'] as $row): ?>
+                        <tr>
+                            <td><strong><?= e((string)$row['name']) ?></strong></td>
+                            <td class="font-mono"><?= e((string)$row['phone']) ?></td>
+                            <td class="text-muted"><?= e((string)($row['address'] ?? '—')) ?></td>
+                            <td class="text-right">
+                                <strong class="<?= (float)$row['balance'] > 0 ? 'text-danger' : 'text-success' ?>">
+                                    <?= e(format_money((float)$row['balance'])) ?>
+                                </strong>
+                            </td>
+                            <td class="text-right">
+                                <a href="index.php?page=suppliers&amp;action=view&amp;id=<?= (int)$row['supplier_id'] ?>" class="btn btn-secondary btn-sm">
+                                    <?= e(t('btn_view')) ?>
+                                </a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</div>
+
+<?php require __DIR__ . '/../layout/footer.php'; ?>
