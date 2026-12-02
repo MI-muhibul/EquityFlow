@@ -30,12 +30,32 @@ class Backup
     private const EXPORT_TABLES = [
         'customers',
         'products',
+        'inventory_movements',
+        'suppliers',
+        'purchases',
+        'purchase_items',
+        'supplier_payments',
+        'product_batches',
         'transactions',
         'sale_items',
+        'quick_sales',
+        'quick_sale_items',
         'ledger_entries',
+        'expenses',
+        'cash_book_daily',
+        'cash_book_entries',
         'reports',
         'settings',
     ];
+
+    /**
+     * Whether backups are stored in ephemeral OS temp storage (e.g. Vercel /tmp).
+     */
+    public static function isEphemeralStorage(): bool
+    {
+        $localDir = realpath(__DIR__ . '/../backups') ?: (__DIR__ . '/../backups');
+        return !(is_dir($localDir) && is_writable($localDir));
+    }
 
     /**
      * Directory path where backup .sql files reside.
@@ -128,6 +148,32 @@ class Backup
                     'sql'    => 'SELECT * FROM `products` WHERE `user_id` = :uid ORDER BY `prod_id` ASC',
                     'params' => [':uid' => $userId],
                 ],
+                'inventory_movements' => [
+                    'sql'    => 'SELECT * FROM `inventory_movements` WHERE `user_id` = :uid ORDER BY `movement_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'suppliers' => [
+                    'sql'    => 'SELECT * FROM `suppliers` WHERE `user_id` = :uid ORDER BY `supplier_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'purchases' => [
+                    'sql'    => 'SELECT * FROM `purchases` WHERE `user_id` = :uid ORDER BY `purchase_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'purchase_items' => [
+                    'sql'    => 'SELECT pi.* FROM `purchase_items` pi '
+                              . 'JOIN `purchases` p ON pi.purchase_id = p.purchase_id '
+                              . 'WHERE p.user_id = :uid ORDER BY pi.purchase_item_id ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'supplier_payments' => [
+                    'sql'    => 'SELECT * FROM `supplier_payments` WHERE `user_id` = :uid ORDER BY `sup_pay_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'product_batches' => [
+                    'sql'    => 'SELECT * FROM `product_batches` WHERE `user_id` = :uid ORDER BY `batch_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
                 'transactions' => [
                     'sql'    => 'SELECT t.* FROM `transactions` t '
                               . 'JOIN `customers` c ON t.cust_id = c.cust_id '
@@ -141,8 +187,30 @@ class Backup
                               . 'WHERE c.user_id = :uid ORDER BY si.item_id ASC',
                     'params' => [':uid' => $userId],
                 ],
+                'quick_sales' => [
+                    'sql'    => 'SELECT * FROM `quick_sales` WHERE `user_id` = :uid ORDER BY `sale_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'quick_sale_items' => [
+                    'sql'    => 'SELECT qsi.* FROM `quick_sale_items` qsi '
+                              . 'JOIN `quick_sales` qs ON qsi.sale_id = qs.sale_id '
+                              . 'WHERE qs.user_id = :uid ORDER BY qsi.sale_item_id ASC',
+                    'params' => [':uid' => $userId],
+                ],
                 'ledger_entries' => [
                     'sql'    => 'SELECT * FROM `ledger_entries` WHERE `owner_id` = :uid ORDER BY `ledger_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'expenses' => [
+                    'sql'    => 'SELECT * FROM `expenses` WHERE `user_id` = :uid ORDER BY `expense_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'cash_book_daily' => [
+                    'sql'    => 'SELECT * FROM `cash_book_daily` WHERE `user_id` = :uid ORDER BY `cash_day_id` ASC',
+                    'params' => [':uid' => $userId],
+                ],
+                'cash_book_entries' => [
+                    'sql'    => 'SELECT * FROM `cash_book_entries` WHERE `user_id` = :uid ORDER BY `entry_id` ASC',
                     'params' => [':uid' => $userId],
                 ],
                 'reports' => [
@@ -166,11 +234,12 @@ class Backup
                              . "-- -----------------------------------------------------------------------------\n";
                 fwrite($handle, $tableHeader);
 
-                // Fetch table schema
+                // Fetch table schema (idempotent CREATE TABLE IF NOT EXISTS for clean restore)
                 $createStmt = $pdo->query("SHOW CREATE TABLE `{$table}`");
                 $createRow = $createStmt->fetch(PDO::FETCH_NUM);
                 if (!empty($createRow[1])) {
-                    fwrite($handle, $createRow[1] . ";\n\n");
+                    $createSql = preg_replace('/^CREATE TABLE `/', 'CREATE TABLE IF NOT EXISTS `', (string)$createRow[1], 1);
+                    fwrite($handle, $createSql . ";\n\n");
                 }
 
                 // Dump user-scoped rows
@@ -241,12 +310,13 @@ class Backup
             if (file_exists($filepath)) {
                 @unlink($filepath);
             }
+            error_log('EquityFlow Backup Error: ' . $e->getMessage());
             return [
                 'success'  => false,
                 'filename' => null,
                 'filepath' => null,
                 'size'     => 0,
-                'error'    => $e->getMessage(),
+                'error'    => 'Backup generation failed.',
             ];
         }
     }

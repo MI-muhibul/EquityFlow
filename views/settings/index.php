@@ -110,13 +110,21 @@ $shopAddress      = $settings['shop_address'] ?? '';
             </p>
         </div>
 
-        <!-- Create Backup Button (POST form with CSRF) -->
-        <form method="POST" action="index.php?page=settings&amp;action=backup">
-            <?= csrf_field() ?>
-            <button type="submit" class="btn btn-primary">
-                + <?= e(t('settings_btn_create_backup')) ?>
-            </button>
-        </form>
+        <!-- Create Backup Buttons (POST forms with CSRF) -->
+        <div class="d-flex flex-wrap gap-1">
+            <form method="POST" action="index.php?page=settings&amp;action=backup_download">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-secondary">
+                    ⬇️ <?= e(t('settings_download')) ?> (.sql)
+                </button>
+            </form>
+            <form method="POST" action="index.php?page=settings&amp;action=backup">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn-primary">
+                    + <?= e(t('settings_btn_create_backup')) ?>
+                </button>
+            </form>
+        </div>
     </div>
 
     <!-- Backups List -->

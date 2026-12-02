@@ -25,3 +25,6 @@ desktop.ini
 # AI logs and scratch directories
 ai_md.log
 .gemini/
+
+# Distributable archives
+*.zip

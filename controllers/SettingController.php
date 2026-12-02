@@ -51,6 +51,9 @@ class SettingController
             case 'backup':
                 $this->backup();
                 break;
+            case 'backup_download':
+                $this->backupDownload();
+                break;
             case 'download':
                 $this->download();
                 break;
@@ -187,10 +190,50 @@ class SettingController
         if ($result['success']) {
             flash_set('success', t('msg_backup_created') . ' (' . e($result['filename']) . ')');
         } else {
-            flash_set('error', 'Backup failed: ' . e($result['error'] ?? 'Unknown error'));
+            flash_set('error', t('error_db_error'));
         }
 
         header('Location: index.php?page=settings');
+        exit;
+    }
+
+    /**
+     * Create and immediately stream a backup (safe for Vercel ephemeral /tmp).
+     */
+    public function backupDownload(): void
+    {
+        $userId = current_user_id() ?? (int)$_SESSION['user_id'];
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify($_POST['csrf_token'] ?? '')) {
+            flash_set('error', t('error_csrf_invalid'));
+            header('Location: index.php?page=settings');
+            exit;
+        }
+
+        $result = Backup::createDump($userId);
+        if (!$result['success'] || empty($result['filepath']) || !file_exists($result['filepath'])) {
+            flash_set('error', t('error_db_error'));
+            header('Location: index.php?page=settings');
+            exit;
+        }
+
+        $path = $result['filepath'];
+        header('Content-Description: File Transfer');
+        header('Content-Type: application/sql');
+        header('Content-Disposition: attachment; filename="' . basename($path) . '"');
+        header('Expires: 0');
+        header('Cache-Control: must-revalidate');
+        header('Pragma: public');
+        header('Content-Length: ' . filesize($path));
+
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+        readfile($path);
+
+        if (Backup::isEphemeralStorage()) {
+            @unlink($path);
+        }
         exit;
     }
 
