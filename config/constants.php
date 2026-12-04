@@ -32,6 +32,8 @@ $envMap = [
     'DB_USER'              => getenv('DB_USER'),
     'DB_PASS'              => getenv('DB_PASS'),
     'DB_CHARSET'           => getenv('DB_CHARSET'),
+    'DB_SSL'               => getenv('DB_SSL'),
+    'DB_SSL_CA'            => getenv('DB_SSL_CA'),
     'SESSION_TIMEOUT'      => getenv('SESSION_TIMEOUT'),
     'MAX_FAILED_ATTEMPTS'  => getenv('MAX_FAILED_ATTEMPTS'),
     'LOCKOUT_TIME'         => getenv('LOCKOUT_TIME'),
@@ -45,6 +47,8 @@ foreach ($envMap as $k => $v) {
     if (!defined($k) && $v !== false && $v !== '') {
         if (in_array($k, ['SESSION_TIMEOUT', 'MAX_FAILED_ATTEMPTS', 'LOCKOUT_TIME'], true)) {
             define($k, (int)$v);
+        } elseif ($k === 'DB_SSL') {
+            define($k, filter_var($v, FILTER_VALIDATE_BOOLEAN));
         } else {
             define($k, $v);
         }
@@ -54,6 +58,52 @@ foreach ($envMap as $k => $v) {
 // 3. Load config/config.php only as fallback for keys still unset
 if (file_exists(__DIR__ . '/config.php')) {
     require_once __DIR__ . '/config.php';
+}
+
+// 3b. Support TiDB Cloud (TIDB_*) and standard DATABASE_URL / MYSQL_URL (mysql://...)
+if (!defined('DB_HOST')) {
+    $tidbHost = trim((string)(getenv('TIDB_HOST') ?: ''));
+    if ($tidbHost !== '') {
+        define('DB_HOST', $tidbHost);
+        if (!defined('DB_PORT')) {
+            define('DB_PORT', trim((string)(getenv('TIDB_PORT') ?: '4000')));
+        }
+        if (!defined('DB_NAME')) {
+            define('DB_NAME', trim((string)(getenv('TIDB_DATABASE') ?: 'test')));
+        }
+        if (!defined('DB_USER')) {
+            define('DB_USER', trim((string)(getenv('TIDB_USER') ?: '')));
+        }
+        if (!defined('DB_PASS')) {
+            define('DB_PASS', (string)(getenv('TIDB_PASSWORD') ?: ''));
+        }
+        if (!defined('DB_SSL')) {
+            define('DB_SSL', true);
+        }
+    } else {
+        $dbUrl = trim((string)(getenv('DATABASE_URL') ?: getenv('MYSQL_URL') ?: ''));
+        if ($dbUrl !== '' && preg_match('#^mysql://#i', $dbUrl)) {
+            $parsed = parse_url($dbUrl);
+            if (is_array($parsed) && !empty($parsed['host'])) {
+                define('DB_HOST', $parsed['host']);
+                if (!defined('DB_PORT') && !empty($parsed['port'])) {
+                    define('DB_PORT', (string)$parsed['port']);
+                }
+                if (!defined('DB_NAME') && !empty($parsed['path'])) {
+                    $dbPath = ltrim((string)$parsed['path'], '/');
+                    if ($dbPath !== '') {
+                        define('DB_NAME', $dbPath);
+                    }
+                }
+                if (!defined('DB_USER') && isset($parsed['user'])) {
+                    define('DB_USER', urldecode((string)$parsed['user']));
+                }
+                if (!defined('DB_PASS') && isset($parsed['pass'])) {
+                    define('DB_PASS', urldecode((string)$parsed['pass']));
+                }
+            }
+        }
+    }
 }
 
 // ─── Application Identity ────────────────────────────────────────────────────
@@ -99,6 +149,12 @@ if (!defined('DB_PASS')) {
 }
 if (!defined('DB_CHARSET')) {
     define('DB_CHARSET', 'utf8mb4');
+}
+if (!defined('DB_SSL')) {
+    define('DB_SSL', !in_array(strtolower((string)DB_HOST), ['localhost', '127.0.0.1', '::1'], true));
+}
+if (!defined('DB_SSL_CA')) {
+    define('DB_SSL_CA', '');
 }
 
 // ─── Security & Session Lifecycle ─────────────────────────────────────────────

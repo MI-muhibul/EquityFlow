@@ -54,6 +54,34 @@ class Database {
                 PDO::ATTR_EMULATE_PREPARES   => false,                  // Native prepared statements only
             ];
 
+            // Enable TLS/SSL for remote cloud MySQL (e.g. TiDB Cloud, Aiven, RDS)
+            if (defined('DB_SSL') && DB_SSL === true && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+                $caCandidates = [];
+                if (defined('DB_SSL_CA') && DB_SSL_CA !== '') {
+                    $caCandidates[] = DB_SSL_CA;
+                }
+                $caCandidates[] = '/etc/ssl/certs/ca-certificates.crt';
+                $caCandidates[] = '/etc/pki/tls/certs/ca-bundle.crt';
+                $caCandidates[] = '/etc/ssl/cert.pem';
+
+                $caPath = '';
+                foreach ($caCandidates as $candidate) {
+                    if (is_file($candidate) && is_readable($candidate)) {
+                        $caPath = $candidate;
+                        break;
+                    }
+                }
+
+                if ($caPath !== '') {
+                    $options[PDO::MYSQL_ATTR_SSL_CA] = $caPath;
+                    if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                        $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+                    }
+                } elseif (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                }
+            }
+
             // Establish connection
             self::$instance = new PDO($dsn, $user, $pass, $options);
             self::$instance->exec("SET time_zone = '+06:00'");
