@@ -41,6 +41,7 @@ $envMap = [
 ];
 
 foreach ($envMap as $k => $v) {
+    $v = is_string($v) ? trim($v) : $v;
     if (!defined($k) && $v !== false && $v !== '') {
         if (in_array($k, ['SESSION_TIMEOUT', 'MAX_FAILED_ATTEMPTS', 'LOCKOUT_TIME'], true)) {
             define($k, (int)$v);
@@ -66,7 +67,13 @@ if (!defined('APP_ENV')) {
     define('APP_ENV', 'local');
 }
 if (!defined('APP_URL')) {
-    define('APP_URL', 'http://localhost');
+    $vercelHost = trim((string)(getenv('VERCEL_PROJECT_PRODUCTION_URL') ?: getenv('VERCEL_URL') ?: ''));
+    if ($vercelHost !== '') {
+        $vercelHost = preg_replace('#^https?://#i', '', $vercelHost);
+        define('APP_URL', 'https://' . rtrim((string)$vercelHost, '/'));
+    } else {
+        define('APP_URL', 'http://localhost');
+    }
 }
 
 // ─── Currency & Formatting ────────────────────────────────────────────────────
