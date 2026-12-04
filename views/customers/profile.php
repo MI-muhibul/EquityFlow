@@ -64,23 +64,23 @@ declare(strict_types=1);
     <table class="detail-table" style="width: 100%; margin-bottom: 2rem;">
         <tbody>
             <tr>
-                <th style="width: 35%;"><?= e(t('label_name')) ?></th>
+                <th scope="row" style="width: 35%;"><?= e(t('label_name')) ?></th>
                 <td><strong><?= e($customer['name']) ?></strong></td>
             </tr>
             <tr>
-                <th><?= e(t('label_phone')) ?></th>
+                <th scope="row"><?= e(t('label_phone')) ?></th>
                 <td class="font-mono text-muted"><?= e($customer['phone']) ?></td>
             </tr>
             <tr>
-                <th><?= e(t('label_address')) ?></th>
+                <th scope="row"><?= e(t('label_address')) ?></th>
                 <td class="text-muted"><?= e(!empty($customer['address']) ? $customer['address'] : '—') ?></td>
             </tr>
             <tr>
-                <th><?= e(t('label_credit_limit')) ?></th>
+                <th scope="row"><?= e(t('label_credit_limit')) ?></th>
                 <td class="td-money"><?= e(format_money((float)$customer['credit_limit'])) ?></td>
             </tr>
             <tr>
-                <th><?= e(t('label_balance')) ?></th>
+                <th scope="row"><?= e(t('label_balance')) ?></th>
                 <td class="td-money <?= (float)$customer['balance'] > 0 ? 'td-due' : 'td-paid' ?>">
                     <strong><?= e(format_money((float)$customer['balance'])) ?></strong>
                     <?php if ((float)$customer['balance'] > 0): ?>
@@ -91,11 +91,11 @@ declare(strict_types=1);
                 </td>
             </tr>
             <tr>
-                <th><?= e(t('label_join_date')) ?></th>
+                <th scope="row"><?= e(t('label_join_date')) ?></th>
                 <td class="text-muted"><?= e(date('d F Y', strtotime($customer['join_date']))) ?></td>
             </tr>
             <tr>
-                <th><?= e(t('cust_last_payment_date')) ?></th>
+                <th scope="row"><?= e(t('cust_last_payment_date')) ?></th>
                 <td class="text-muted">
                     <?= !empty($lastPaymentDate) ? e(date('d M Y, h:i A', strtotime($lastPaymentDate))) : '—' ?>
                 </td>

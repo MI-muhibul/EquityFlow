@@ -63,7 +63,7 @@ class ExpenseController
 
         $userId        = current_user_id();
         $category      = input_string($_POST, 'category', 40) ?? 'other';
-        $amount        = input_decimal($_POST, 'amount', 0.01) ?? 0.0;
+        $amount        = input_decimal($_POST, 'amount', 0.01, 9999999999.99) ?? 0.0;
         $expenseDate   = input_string($_POST, 'expense_date', 20) ?? Expense::todayDhaka();
         $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
         $description   = input_string($_POST, 'description', 255) ?? '';

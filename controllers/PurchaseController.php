@@ -92,10 +92,10 @@ class PurchaseController
 
             if ($formAction === 'add_item') {
                 $prodId     = input_int($_POST, 'prod_id', 1) ?? 0;
-                $inputQty   = input_decimal($_POST, 'input_qty', 0.01) ?? 0.0;
+                $inputQty   = input_decimal($_POST, 'input_qty', 0.01, 9999999999.99) ?? 0.0;
                 $inputUnit  = input_string($_POST, 'input_unit', 30) ?? 'piece';
-                $convFactor = input_decimal($_POST, 'conversion_factor', 0.0001) ?? 1.0;
-                $unitCost   = input_decimal($_POST, 'unit_cost', 0.0) ?? 0.0;
+                $convFactor = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
+                $unitCost   = input_decimal($_POST, 'unit_cost', 0.0, 9999999999.99) ?? 0.0;
                 $batchNo    = input_string($_POST, 'batch_no', 60) ?? '';
                 $expiryDate = input_string($_POST, 'expiry_date', 20) ?? '';
 

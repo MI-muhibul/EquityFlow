@@ -80,6 +80,9 @@ function flash_set(string $type, string $message): void
         }
     }
 
+    if ($type === 'danger') {
+        $type = 'error';
+    }
     $allowed = ['success', 'error', 'warning', 'info'];
     $type    = in_array($type, $allowed, true) ? $type : 'info';
 

@@ -18,44 +18,54 @@
    1. CSS Custom Properties (Design Tokens)
    -------------------------------------------------------------------------- */
 :root {
-    /* Backgrounds */
-    --bg-page:          #070b14;   /* deep obsidian canvas */
-    --bg-surface:       rgba(19, 28, 46, 0.68);   /* glass cards & panels */
-    --bg-elevated:      rgba(28, 39, 64, 0.65);   /* glass inputs, table headers */
-    --bg-hover:         rgba(42, 59, 94, 0.72);   /* row hover, btn hover */
+    color-scheme: light dark;
+    /* DESIGN.md Semantic Tokens (Light Mode Default) */
+    --bg-canvas:            #F8FAFC;
+    --bg-surface:           #FFFFFF;
+    --bg-elevated:          #F1F5F9;
+    --bg-hover:             #E2E8F0;
+    --text-primary:         #0F172A;
+    --text-secondary:       #334155;
+    --text-muted:           #475569;
+    --border-subtle:        rgba(15, 23, 42, 0.10);
+    --border-strong:        rgba(15, 23, 42, 0.24);
+    --accent-primary:       #0F766E;
+    --accent-primary-text:  #FFFFFF;
+    --accent-link:          #1D4ED8;
+    --status-success:       #15803D;
+    --status-warning:       #B45309;
+    --status-error:         #B91C1C;
+    accent-color:           var(--accent-primary);
 
-    /* Glassmorphism & Borders */
-    --glass-blur:       blur(14px);
-    --glass-border:     rgba(148, 163, 184, 0.16);
-    --glass-highlight:  inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --border-dim:       rgba(148, 163, 184, 0.16);
-    --border-mid:       rgba(148, 163, 184, 0.28);
-    --border-focus:     #38bdf8;   /* accessibility focus ring */
-
-    /* Typography colors (WCAG AAA compliant) */
-    --text-high:        #f8fafc;   /* 15.8:1 contrast on dark */
-    --text-mid:         #cbd5e1;   /* secondary labels */
-    --text-low:         #94a3b8;   /* muted captions */
-
-    /* Brand Accent */
-    --brand:            #10b981;   /* Emerald green */
-    --brand-dark:       #059669;
+    /* Legacy Token Aliases */
+    --bg-page:              var(--bg-canvas);
+    --glass-blur:           blur(14px);
+    --glass-border:         var(--border-subtle);
+    --glass-highlight:      inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --border-dim:           var(--border-subtle);
+    --border-mid:           var(--border-strong);
+    --border-focus:         var(--accent-link);
+    --text-high:            var(--text-primary);
+    --text-mid:             var(--text-secondary);
+    --text-low:             var(--text-muted);
+    --brand:                var(--accent-primary);
+    --brand-dark:           #0D9488;
+    --clr-blue:             var(--accent-link);
 
     /* Semantic Status Colors */
-    --clr-green:        #10b981;
+    --clr-green:        var(--status-success);
     --clr-green-bg:     rgba(16, 185, 129, 0.15);
     --clr-green-border: rgba(16, 185, 129, 0.40);
 
-    --clr-amber:        #f59e0b;
+    --clr-amber:        var(--status-warning);
     --clr-amber-bg:     rgba(245, 158, 11, 0.15);
     --clr-amber-border: rgba(245, 158, 11, 0.40);
 
-    --clr-red:          #ef4444;
+    --clr-red:          var(--status-error);
     --clr-red-dark:     #dc2626;
     --clr-red-bg:       rgba(239, 68, 68, 0.15);
     --clr-red-border:   rgba(239, 68, 68, 0.40);
 
-    --clr-blue:         #38bdf8;
     --clr-blue-bg:      rgba(56, 189, 248, 0.15);
     --clr-blue-border:  rgba(56, 189, 248, 0.40);
 
@@ -95,13 +105,9 @@ html {
 }
 
 body {
-    background-color: var(--bg-page);
-    background-image:
-        radial-gradient(ellipse 70% 50% at 15% -5%, rgba(16, 185, 129, 0.14), transparent 60%),
-        radial-gradient(ellipse 60% 45% at 88% 10%, rgba(56, 189, 248, 0.12), transparent 55%),
-        radial-gradient(ellipse 50% 40% at 50% 105%, rgba(99, 102, 241, 0.08), transparent 60%);
-    background-attachment: fixed;
-    color: var(--text-high);
+    width: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.6;
@@ -195,25 +201,38 @@ img {
    4. Header & Navigation (Frosted Glass Sticky Bar)
    -------------------------------------------------------------------------- */
 .app-header {
-    background: rgba(11, 16, 29, 0.72);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border-bottom: 1px solid var(--glass-border);
+    width: 100%;
+    min-height: 68px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
     position: sticky;
     top: 0;
     z-index: 100;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
 }
 
 .header-inner {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 0.75rem 1rem;
+    padding: 0.65rem 1rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.5rem;
+}
+
+@media (min-width: 960px) {
+    .header-inner {
+        flex-wrap: nowrap;
+    }
+    .app-nav {
+        gap: 0.2rem;
+    }
+    .nav-link {
+        padding: 0.4rem 0.55rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
 }
 
 /* Brand mark */
@@ -746,13 +765,10 @@ textarea:focus {
     width: 100%;
     max-width: 440px;
     background: var(--bg-surface);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--r-lg);
     padding: 2.15rem;
-    box-shadow: var(--shadow-pop), var(--glass-highlight);
-    animation: fadeSlideUp 0.35s var(--ease-spring) both;
+    box-shadow: var(--shadow-card);
 }
 
 .auth-header {
@@ -1170,6 +1186,24 @@ textarea:focus {
     input,
     select {
         display: block;
+        max-width: 100%;
+    }
+
+    select.form-control {
+        white-space: nowrap;
+    }
+
+    .main-wrap,
+    .card,
+    .grid-2 {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .table td .btn {
@@ -1185,7 +1219,7 @@ textarea:focus {
         order: 1;
     }
 
-    .app-header .hamburger-dropdown {
+    .app-header .header-actions {
         order: 2;
         margin-left: auto;
     }
@@ -1279,7 +1313,319 @@ a {
 }
 
 /* Light Theme Override ([data-theme="light"]) */
+#nav-menu[popover]:not(:popover-open) {
+    display: none;
+}
+
+#nav-menu[popover]:popover-open {
+    position: fixed;
+    inset: unset;
+    top: 68px;
+    right: 16px;
+    margin: 0;
+    min-width: 220px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-md);
+    padding: 0.45rem;
+    box-shadow: var(--shadow-pop);
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    max-height: 82vh;
+    overflow-y: auto;
+}
+
+.app-footer {
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-subtle);
+}
+
+.btn-secondary {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+}
+
+.btn-ghost {
+    color: var(--text-primary);
+}
+
+.form-control,
+input,
+select,
+textarea {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+}
+
+.menu-item {
+    color: var(--text-primary);
+}
+
+h1, h2, h3, .brand, .brand *, .brand-name, .nav-link, .form-label, label {
+    color: var(--text-primary);
+    -webkit-text-fill-color: var(--text-primary);
+}
+
+.text-muted {
+    color: var(--text-muted);
+}
+
+@supports (anchor-name: --nav-trigger) {
+    .hamburger-btn {
+        anchor-name: --nav-trigger;
+    }
+    #nav-menu[popover]:popover-open {
+        position-anchor: --nav-trigger;
+        top: calc(anchor(bottom) + 8px);
+        right: anchor(right);
+    }
+}
+
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 9999;
+    padding: 0.75rem 1rem;
+    background: #0b57d0;
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.skip-link:focus-visible {
+    left: 12px;
+    top: 12px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.menu-item:focus-visible {
+    outline: 2px solid var(--border-focus, #38bdf8);
+    outline-offset: 2px;
+}
+
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+    border-color: var(--clr-red, #ef4444);
+}
+
+input,
+select,
+textarea {
+    font-size: max(1rem, 1em);
+}
+
+/* DESIGN.md Dual-Theme Token Overrides & New Components */
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-canvas:            #12161F;
+    --bg-surface:           #1A202C;
+    --bg-elevated:          #232B38;
+    --bg-hover:             #2D3748;
+    --text-primary:         #F1F5F9;
+    --text-secondary:       #CBD5E1;
+    --text-muted:           #94A3B8;
+    --border-subtle:        rgba(248, 250, 252, 0.12);
+    --border-strong:        rgba(248, 250, 252, 0.24);
+    --accent-primary:       #34D399;
+    --accent-primary-text:  #06281E;
+    --accent-link:          #60A5FA;
+    --status-success:       #4ADE80;
+    --status-warning:       #FBBF24;
+    --status-error:         #F87171;
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.85rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-pill);
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+}
+
+/* Removed duplicate light theme block; consolidated below */
+
+body {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.app-header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.card,
+.stat-card {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.theme-toggle-btn {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--r-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+
+.btn-primary {
+    background: var(--accent-primary);
+    color: var(--accent-primary-text);
+    border-color: transparent;
+}
+
+a.btn-primary {
+    color: var(--accent-primary-text);
+}
+
+.faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.faq-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    padding: 0.9rem 1.15rem;
+}
+
+.faq-item summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-primary);
+    list-style-position: inside;
+    min-height: 28px;
+}
+
+.faq-item p {
+    margin: 0.65rem 0 0 0;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 1rem;
+}
+
+.card-container {
+    container-type: inline-size;
+}
+
+@container (min-width: 480px) {
+    .card-responsive-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+}
+
+.table-summary {
+    min-width: 0;
+    width: 100%;
+}
+
+.hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.85rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-pill);
+    margin-bottom: 1.5rem;
+    color: var(--text-primary);
+}
+
+html[data-theme="light"] .alert-info {
+    background: #EFF6FF;
+    color: #1E3A8A;
+    border-color: #93C5FD;
+}
+
+html[data-theme="light"] .alert-success {
+    background: #F0FDF4;
+    color: #14532D;
+    border-color: #86EFAC;
+}
+
+html[data-theme="light"] .alert-error {
+    background: #FEF2F2;
+    color: #7F1D1D;
+    border-color: #FCA5A5;
+}
+
+html[data-theme="light"] .alert-warning {
+    background: #FFFBEB;
+    color: #78350F;
+    border-color: #FCD34D;
+}
+
+html[data-theme="light"] .badge {
+    color: #0F172A;
+    background: #E2E8F0;
+    border-color: rgba(15, 23, 42, 0.16);
+}
+
 html[data-theme="light"] {
+    color-scheme: light;
+    accent-color: #0F766E;
     --bg-page: #f1f5f9;
     --bg-surface: rgba(255, 255, 255, 0.92);
     --bg-elevated: rgba(248, 250, 252, 0.95);
@@ -1300,8 +1646,7 @@ html[data-theme="light"] a {
     color: #1d4ed8;
 }
 
-html[data-theme="light"] a.btn-primary,
-a.btn-primary {
+html[data-theme="light"] a.btn-primary {
     color: #ffffff;
 }
 
@@ -1342,6 +1687,7 @@ html[data-theme="light"] .btn-ghost {
     overflow-y: auto;
 }
 
+html[data-theme="light"] #nav-menu[popover]:popover-open,
 html[data-theme="light"] .hamburger-menu {
     background: #ffffff;
     color: #0f172a;
@@ -1370,5 +1716,78 @@ html[data-theme="light"] .hamburger-menu {
     background: #ffffff;
     color: #0f172a;
     border-color: rgba(15, 23, 42, 0.14);
+}
+
+/* Ensure Dark Mode buttons, alerts, and mobile 375px layout stay crisp */
+html[data-theme="dark"] .btn-primary,
+html[data-theme="dark"] a.btn-primary {
+    background: var(--accent-primary);
+    color: var(--accent-primary-text);
+}
+
+html[data-theme="dark"] .btn-secondary {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .btn-ghost {
+    color: var(--text-primary);
+}
+
+html[data-theme="dark"] .alert-success {
+    background: rgba(16, 185, 129, 0.16);
+    color: #ECFDF5;
+    border-color: rgba(52, 211, 153, 0.45);
+}
+
+.filter-group {
+    min-width: 0;
+}
+
+.filter-group input,
+.filter-group select,
+.filter-group textarea {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (max-width: 480px) {
+    .brand-text small {
+        display: none;
+    }
+}
+
+/* Modern Web Guidance: Inline Validation (:user-invalid / :user-valid) & SR Live Region */
+.visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+.error-msg {
+    display: none;
+    color: var(--status-error);
+    font-size: 0.85rem;
+    margin-top: 0.35rem;
+    font-weight: 500;
+}
+
+:is(input, select, textarea):user-invalid {
+    border-color: var(--status-error);
+}
+
+:is(input, select, textarea):user-invalid ~ .error-msg {
+    display: block;
+}
+
+:is(input, select, textarea):user-valid {
+    border-color: var(--status-success);
 }
 

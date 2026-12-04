@@ -5,17 +5,20 @@
         <h1 class="mb-0"><?= e(t('cb_title')) ?></h1>
         <p class="text-muted mb-0" style="font-size: 0.9rem;"><?= e(t('cb_physical_only_note')) ?></p>
     </div>
+    <search>
     <form method="get" action="index.php" class="d-flex gap-1 align-center">
         <input type="hidden" name="page" value="cash-book">
-        <input type="date" name="date" value="<?= e($summary['business_date']) ?>" class="form-control">
+        <input type="date" name="date" value="<?= e($summary['business_date']) ?>" class="form-control" aria-label="<?= e(t('date')) ?>">
         <button type="submit" class="btn btn-secondary btn-sm"><?= e(t('pos_search_btn')) ?></button>
     </form>
+    </search>
 </div>
 
 <div class="grid-2" style="align-items: start; gap: 1.25rem;">
     <div class="card">
         <h3 class="mb-2"><?= e(t('cb_daily_summary')) ?> (<?= e($summary['business_date']) ?>)</h3>
-        <table class="table">
+        <div class="table-responsive">
+        <table class="table table-summary">
             <tbody>
                 <tr>
                     <td><?= e(t('cb_opening_cash')) ?></td>
@@ -47,6 +50,7 @@
                 </tr>
             </tbody>
         </table>
+        </div>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 1.25rem;">
@@ -55,7 +59,7 @@
             <form method="post" action="index.php?page=cash-book&amp;action=set_opening" class="d-flex gap-1 flex-wrap">
                 <?= csrf_field() ?>
                 <input type="hidden" name="business_date" value="<?= e($summary['business_date']) ?>">
-                <input type="number" name="opening_cash" value="<?= e(number_format($summary['opening_cash'], 2, '.', '')) ?>" min="0" step="0.01" class="form-control" style="flex: 1; min-width: 140px;" required>
+                <input type="number" name="opening_cash" value="<?= e(number_format($summary['opening_cash'], 2, '.', '')) ?>" min="0" step="0.01" class="form-control" style="flex: 1; min-width: 140px;" aria-label="<?= e(t('cb_opening_cash')) ?>" required>
                 <button type="submit" class="btn btn-primary btn-sm"><?= e(t('btn_save')) ?></button>
             </form>
         </div>
@@ -95,9 +99,9 @@
         <table class="table">
             <thead>
                 <tr>
-                    <th><?= e(t('type')) ?></th>
-                    <th><?= e(t('pos_note')) ?></th>
-                    <th class="text-right"><?= e(t('amount')) ?></th>
+                    <th scope="col"><?= e(t('type')) ?></th>
+                    <th scope="col"><?= e(t('pos_note')) ?></th>
+                    <th scope="col" class="text-right"><?= e(t('amount')) ?></th>
                 </tr>
             </thead>
             <tbody>

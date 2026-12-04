@@ -214,11 +214,11 @@ declare(strict_types=1);
             <table class="table">
                 <thead>
                     <tr>
-                        <th><?= e(t('date')) ?></th>
-                        <th><?= e(t('customer')) ?></th>
-                        <th><?= e(t('type')) ?></th>
-                        <th><?= e(t('pos_payment_method')) ?></th>
-                        <th class="text-right"><?= e(t('amount')) ?></th>
+                        <th scope="col"><?= e(t('date')) ?></th>
+                        <th scope="col"><?= e(t('customer')) ?></th>
+                        <th scope="col"><?= e(t('type')) ?></th>
+                        <th scope="col"><?= e(t('pos_payment_method')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('amount')) ?></th>
                     </tr>
                 </thead>
                 <tbody>

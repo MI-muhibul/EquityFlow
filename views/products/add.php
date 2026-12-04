@@ -31,7 +31,7 @@ declare(strict_types=1);
 
 <!-- ===== Product Add Form Card ===== -->
 <div class="card" style="max-width: 680px; margin: 0 auto; padding: 2rem;">
-    <form method="POST" action="index.php?page=inventory&amp;action=create" novalidate>
+    <form method="POST" action="index.php?page=inventory&amp;action=create">
         <?= csrf_field() ?>
 
         <!-- Product Name -->

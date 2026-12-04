@@ -59,18 +59,20 @@ $breakdownItems = [
             </p>
         </div>
         <div class="d-flex flex-wrap gap-1 align-center">
+            <search>
             <form method="GET" action="index.php" class="d-flex flex-wrap gap-1 align-center">
                 <input type="hidden" name="page" value="reports">
                 <input type="hidden" name="year" value="<?= (int)$selectedYear ?>">
                 <input type="hidden" name="month" value="<?= (int)$selectedMonth ?>">
-                <select name="period" class="form-control" style="width: auto;">
+                <select name="period" class="form-control" style="width: auto;" aria-label="<?= e(t('report_select_period')) ?>">
                     <option value="daily" <?= $periodInfo['period_type'] === 'daily' ? 'selected' : '' ?>><?= e(t('rep_daily')) ?></option>
                     <option value="weekly" <?= $periodInfo['period_type'] === 'weekly' ? 'selected' : '' ?>><?= e(t('rep_weekly')) ?></option>
                     <option value="monthly" <?= $periodInfo['period_type'] === 'monthly' ? 'selected' : '' ?>><?= e(t('rep_monthly')) ?></option>
                 </select>
-                <input type="date" name="date" value="<?= e($periodInfo['ref_date']) ?>" class="form-control" style="width: auto;">
+                <input type="date" name="date" value="<?= e($periodInfo['ref_date']) ?>" class="form-control" style="width: auto;" aria-label="<?= e(t('date')) ?>">
                 <button type="submit" class="btn btn-primary btn-sm"><?= e(t('filter_btn_apply')) ?></button>
             </form>
+            </search>
             <a href="index.php?page=reports&amp;action=export_csv&amp;period=<?= urlencode($periodInfo['period_type']) ?>&amp;date=<?= urlencode($periodInfo['ref_date']) ?>" class="btn btn-secondary btn-sm">
                 ⬇ <?= e(t('rep_export_csv')) ?>
             </a>
@@ -80,7 +82,8 @@ $breakdownItems = [
     <div class="grid-2" style="gap: 1.25rem; align-items: start;">
         <div>
             <h3 style="font-size: 1rem; margin-bottom: 0.5rem;"><?= e(t('rep_accounting_profit')) ?></h3>
-            <table class="table">
+            <div class="table-responsive">
+            <table class="table table-summary">
                 <tbody>
                     <tr><td><?= e(t('rep_revenue')) ?></td><td class="text-right"><strong><?= e(format_money($statement['revenue'])) ?></strong></td></tr>
                     <tr><td>- <?= e(t('rep_cogs')) ?></td><td class="text-right text-danger">- <?= e(format_money($statement['cogs'])) ?></td></tr>
@@ -94,11 +97,13 @@ $breakdownItems = [
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
 
         <div>
             <h3 style="font-size: 1rem; margin-bottom: 0.5rem;"><?= e(t('rep_collections_separate')) ?></h3>
-            <table class="table">
+            <div class="table-responsive">
+            <table class="table table-summary">
                 <tbody>
                     <tr><td><?= e(t('dash_cash_received')) ?></td><td class="text-right"><?= e(format_money($statement['cash_received'])) ?></td></tr>
                     <tr><td><?= e(t('dash_bkash_received')) ?></td><td class="text-right"><?= e(format_money($statement['bkash_received'])) ?></td></tr>
@@ -109,6 +114,7 @@ $breakdownItems = [
                     <tr><td><strong><?= e(t('dash_total_outstanding')) ?></strong></td><td class="text-right"><strong><?= e(format_money($statement['total_outstanding'])) ?></strong></td></tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 

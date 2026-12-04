@@ -37,8 +37,7 @@ declare(strict_types=1);
 <!-- ===== Add Customer Form =================================================== -->
 <section class="card" style="max-width: 680px;">
     <form method="POST"
-          action="index.php?page=customers&amp;action=create"
-          novalidate>
+          action="index.php?page=customers&amp;action=create">
 
         <!-- CSRF hidden token — protects against Cross-Site Request Forgery -->
         <?= csrf_field() ?>
@@ -58,7 +57,8 @@ declare(strict_types=1);
                        value="<?= e($old['name'] ?? '') ?>"
                        maxlength="100"
                        required
-                       autocomplete="off"
+                       autocomplete="name"
+                       <?= isset($errors['name']) ? 'aria-invalid="true"' : '' ?>
                        title="<?= e(t('label_name')) ?>"
                        placeholder="<?= e(t('label_name')) ?>"
                        aria-describedby="name_err">
@@ -86,6 +86,8 @@ declare(strict_types=1);
                        pattern="01[3-9][0-9]{8}"
                        required
                        autocomplete="tel"
+                       inputmode="tel"
+                       <?= isset($errors['phone']) ? 'aria-invalid="true"' : '' ?>
                        title="<?= e(t('error_invalid_phone')) ?>"
                        placeholder="01XXXXXXXXX"
                        aria-describedby="phone_err">

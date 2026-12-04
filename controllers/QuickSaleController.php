@@ -103,7 +103,7 @@ class QuickSaleController
             switch ($cartAction) {
                 case 'add_item':
                     $prodId = input_int($_POST, 'prod_id', 1) ?? 0;
-                    $qty    = input_decimal($_POST, 'qty', 0.01) ?? 1.0;
+                    $qty    = input_decimal($_POST, 'qty', 0.01, 9999999999.99);
                     $prod   = $prodId > 0 ? Product::findById($prodId, $userId) : null;
 
                     if (!$prod) {

@@ -362,7 +362,7 @@ return [
     'pos_out_of_stock'                => 'Out of stock',
     'pos_no_products'                 => 'No matching products found.',
     'pos_cart_title'                  => 'Current Bill',
-    'pos_cart_empty'                  => 'Your bill is empty. Add products from the left.',
+    'pos_cart_empty'                  => 'Your bill is empty. Add products from the product list.',
     'pos_clear_cart'                  => 'Clear Bill',
     'pos_qty'                         => 'Qty',
     'pos_update'                      => 'Update',

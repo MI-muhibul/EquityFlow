@@ -23,6 +23,12 @@ $pmLabel = $pmLabels[$sale['payment_method']] ?? (string)$sale['payment_method']
         <a href="index.php?page=quick-sale" class="btn btn-primary btn-sm">
             + <?= e(t('pos_new_sale')) ?>
         </a>
+        <form method="post" action="index.php?page=quick-sale" style="display: inline;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="cart_action" value="repeat_sale">
+            <input type="hidden" name="sale_id" value="<?= (int)$sale['sale_id'] ?>">
+            <button type="submit" class="btn btn-secondary btn-sm">&#8635; <?= e(t('pos_repeat_last')) ?></button>
+        </form>
         <a href="index.php?page=quick-sale&amp;action=history" class="btn btn-secondary btn-sm">
             <?= e(t('pos_history_btn')) ?>
         </a>

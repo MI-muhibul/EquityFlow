@@ -175,7 +175,7 @@ class SupplierController
             $this->render404();
         }
 
-        $amount        = input_decimal($_POST, 'amount', 0.01) ?? 0.0;
+        $amount        = input_decimal($_POST, 'amount', 0.01, 9999999999.99) ?? 0.0;
         $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
         $purchaseId    = input_int($_POST, 'purchase_id', 0) ?? 0;
         $paymentDate   = input_string($_POST, 'payment_date', 20) ?? date('Y-m-d');

@@ -6,10 +6,11 @@
 </div>
 
 <div class="card mb-2">
+    <search>
     <form method="get" action="index.php" class="d-flex flex-wrap gap-1 align-center">
         <input type="hidden" name="page" value="purchases">
-        <input type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="<?= e(t('pur_invoice_no')) ?> / <?= e(t('sup_supplier')) ?>" class="form-control" style="flex: 1; min-width: 180px;">
-        <select name="payment_status" class="form-control" style="width: auto;">
+        <input type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="<?= e(t('pur_invoice_no')) ?> / <?= e(t('sup_supplier')) ?>" aria-label="<?= e(t('pur_invoice_no')) ?>" class="form-control" style="flex: 1; min-width: 180px;">
+        <select name="payment_status" class="form-control" style="width: auto;" aria-label="<?= e(t('status')) ?>">
             <option value=""><?= e(t('pos_filter_all_status')) ?></option>
             <option value="paid" <?= $filters['payment_status'] === 'paid' ? 'selected' : '' ?>><?= e(t('pur_status_paid')) ?></option>
             <option value="partial" <?= $filters['payment_status'] === 'partial' ? 'selected' : '' ?>><?= e(t('pur_status_partial')) ?></option>
@@ -17,6 +18,7 @@
         </select>
         <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
     </form>
+    </search>
 </div>
 
 <div class="card">
@@ -27,14 +29,14 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th><?= e(t('pur_invoice_no')) ?></th>
-                        <th><?= e(t('date')) ?></th>
-                        <th><?= e(t('sup_supplier')) ?></th>
-                        <th class="text-right"><?= e(t('amount')) ?></th>
-                        <th class="text-right"><?= e(t('paid')) ?></th>
-                        <th class="text-right"><?= e(t('due')) ?></th>
-                        <th><?= e(t('status')) ?></th>
-                        <th class="text-right"><?= e(t('actions')) ?></th>
+                        <th scope="col"><?= e(t('pur_invoice_no')) ?></th>
+                        <th scope="col"><?= e(t('date')) ?></th>
+                        <th scope="col"><?= e(t('sup_supplier')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('amount')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('paid')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('due')) ?></th>
+                        <th scope="col"><?= e(t('status')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('actions')) ?></th>
                     </tr>
                 </thead>
                 <tbody>

@@ -53,7 +53,7 @@ function input_string(array $src, string $key, int $max, bool $required = false)
  * @param float $max
  * @return float|null
  */
-function input_decimal(array $src, string $key, float $min, float $max): ?float
+function input_decimal(array $src, string $key, float $min = 0.0, float $max = 9999999999.99): ?float
 {
     if (!array_key_exists($key, $src)) {
         return null;

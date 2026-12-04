@@ -11,7 +11,14 @@
             &middot; <?= e((string)$purchase['purchase_date']) ?>
         </p>
     </div>
-    <a href="index.php?page=purchases" class="btn btn-ghost btn-sm">&larr; <?= e(t('btn_back')) ?></a>
+    <div class="d-flex gap-1">
+        <?php if ((float)$purchase['due_amount'] > 0): ?>
+            <a href="index.php?page=suppliers&amp;action=view&amp;id=<?= (int)$purchase['supplier_id'] ?>" class="btn btn-primary btn-sm">
+                <?= e(t('sup_record_payment')) ?>
+            </a>
+        <?php endif; ?>
+        <a href="index.php?page=purchases" class="btn btn-ghost btn-sm">&larr; <?= e(t('btn_back')) ?></a>
+    </div>
 </div>
 
 <div class="card mb-2">

@@ -58,7 +58,7 @@ class CashBookController
         }
 
         $userId = current_user_id();
-        $amount = input_decimal($_POST, 'opening_cash', 0.0) ?? 0.0;
+        $amount = input_decimal($_POST, 'opening_cash', 0.0, 9999999999.99) ?? 0.0;
         $note   = input_string($_POST, 'note', 255) ?? '';
 
         try {
@@ -88,7 +88,7 @@ class CashBookController
 
         $userId    = current_user_id();
         $entryType = input_string($_POST, 'entry_type', 20) ?? 'withdrawal';
-        $amount    = input_decimal($_POST, 'amount', 0.01) ?? 0.0;
+        $amount    = input_decimal($_POST, 'amount', 0.01, 9999999999.99) ?? 0.0;
         $note      = input_string($_POST, 'note', 255) ?? '';
 
         try {

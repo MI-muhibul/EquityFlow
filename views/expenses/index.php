@@ -64,9 +64,10 @@ $pmLabels = [
     </div>
 
     <div class="card">
+        <search>
         <form method="get" action="index.php" class="d-flex flex-wrap gap-1 mb-2">
             <input type="hidden" name="page" value="expenses">
-            <select name="category" class="form-control" style="width: auto;">
+            <select name="category" class="form-control" style="width: auto;" aria-label="<?= e(t('exp_category')) ?>">
                 <option value=""><?= e(t('exp_all_categories')) ?></option>
                 <?php foreach (Expense::CATEGORIES as $cat): ?>
                     <option value="<?= e($cat) ?>" <?= $filters['category'] === $cat ? 'selected' : '' ?>>
@@ -74,10 +75,11 @@ $pmLabels = [
                     </option>
                 <?php endforeach; ?>
             </select>
-            <input type="date" name="from" value="<?= e($filters['from']) ?>" class="form-control" style="width: auto;">
-            <input type="date" name="to" value="<?= e($filters['to']) ?>" class="form-control" style="width: auto;">
+            <input type="date" name="from" value="<?= e($filters['from']) ?>" class="form-control" style="width: auto;" aria-label="From <?= e(t('date')) ?>">
+            <input type="date" name="to" value="<?= e($filters['to']) ?>" class="form-control" style="width: auto;" aria-label="To <?= e(t('date')) ?>">
             <button type="submit" class="btn btn-secondary btn-sm"><?= e(t('pos_search_btn')) ?></button>
         </form>
+        </search>
 
         <?php if (empty($result['rows'])): ?>
             <p class="text-muted text-center" style="padding: 1.5rem 0;"><?= e(t('exp_none')) ?></p>
@@ -86,11 +88,11 @@ $pmLabels = [
                 <table class="table">
                     <thead>
                         <tr>
-                            <th><?= e(t('date')) ?></th>
-                            <th><?= e(t('exp_category')) ?></th>
-                            <th><?= e(t('exp_description')) ?></th>
-                            <th class="text-right"><?= e(t('amount')) ?></th>
-                            <th></th>
+                            <th scope="col"><?= e(t('date')) ?></th>
+                            <th scope="col"><?= e(t('exp_category')) ?></th>
+                            <th scope="col"><?= e(t('exp_description')) ?></th>
+                            <th scope="col" class="text-right"><?= e(t('amount')) ?></th>
+                            <th scope="col"><span class="sr-only"><?= e(t('actions')) ?></span></th>
                         </tr>
                     </thead>
                     <tbody>

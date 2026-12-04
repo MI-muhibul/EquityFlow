@@ -41,7 +41,7 @@ $formDesc    = $hasPassword
     <?php endif; ?>
 
     <!-- Password Form -->
-    <form method="POST" action="index.php?page=auth&amp;action=change_password" novalidate>
+    <form method="POST" action="index.php?page=auth&amp;action=change_password">
         <!-- CSRF Defense Hidden Token -->
         <?= csrf_field() ?>
 

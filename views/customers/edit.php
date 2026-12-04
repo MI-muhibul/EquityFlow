@@ -42,8 +42,7 @@ $cid = (int)$customer['cust_id'];
 <!-- ===== Edit Customer Form ================================================== -->
 <section class="card" style="max-width: 680px;">
     <form method="POST"
-          action="index.php?page=customers&amp;action=edit&amp;id=<?= $cid ?>"
-          novalidate>
+          action="index.php?page=customers&amp;action=edit&amp;id=<?= $cid ?>">
 
         <!-- CSRF hidden token -->
         <?= csrf_field() ?>
@@ -63,7 +62,8 @@ $cid = (int)$customer['cust_id'];
                        value="<?= e($v['name'] ?? '') ?>"
                        maxlength="100"
                        required
-                       autocomplete="off"
+                       autocomplete="name"
+                       <?= isset($errors['name']) ? 'aria-invalid="true"' : '' ?>
                        title="<?= e(t('label_name')) ?>"
                        placeholder="<?= e(t('label_name')) ?>"
                        aria-describedby="name_err">
@@ -91,6 +91,8 @@ $cid = (int)$customer['cust_id'];
                        pattern="01[3-9][0-9]{8}"
                        required
                        autocomplete="tel"
+                       inputmode="tel"
+                       <?= isset($errors['phone']) ? 'aria-invalid="true"' : '' ?>
                        title="<?= e(t('error_invalid_phone')) ?>"
                        placeholder="01XXXXXXXXX"
                        aria-describedby="phone_err">

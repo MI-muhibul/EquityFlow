@@ -31,7 +31,7 @@ require_once __DIR__ . '/../layout/header.php';
         </div>
 
         <!-- Continue with Google CTA -->
-        <a href="index.php?page=google-login" class="btn btn-google btn-block" role="button">
+        <a href="index.php?page=google-login" class="btn btn-google btn-block">
             <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -55,14 +55,14 @@ require_once __DIR__ . '/../layout/header.php';
         <?php endif; ?>
 
         <!-- Sign Up Form -->
-        <form method="POST" action="index.php?page=signup" novalidate>
+        <form method="POST" action="index.php?page=signup">
             <!-- CSRF Defense Hidden Token -->
             <?= csrf_field() ?>
 
             <!-- Full Name -->
             <div class="form-group">
                 <label for="name" class="form-label">
-                    <?= e(t('name')) ?> <span class="req">*</span>
+                    <?= e(t('name')) ?> <span class="req" aria-hidden="true">*</span>
                 </label>
                 <input type="text"
                        id="name"
@@ -70,14 +70,19 @@ require_once __DIR__ . '/../layout/header.php';
                        class="form-control"
                        required
                        maxlength="100"
+                       autocomplete="name"
                        autofocus
+                       data-error="signup-name-error"
                        value="<?= e($old['name'] ?? '') ?>">
+                <div id="signup-name-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠️</span> Please enter your full name.
+                </div>
             </div>
 
             <!-- Email Address -->
             <div class="form-group">
                 <label for="email" class="form-label">
-                    <?= e(t('email')) ?> <span class="req">*</span>
+                    <?= e(t('email')) ?> <span class="req" aria-hidden="true">*</span>
                 </label>
                 <input type="email"
                        id="email"
@@ -86,13 +91,20 @@ require_once __DIR__ . '/../layout/header.php';
                        required
                        maxlength="191"
                        autocomplete="email"
+                       autocorrect="off"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       data-error="signup-email-error"
                        value="<?= e($old['email'] ?? '') ?>">
+                <div id="signup-email-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠️</span> Enter a valid email address (e.g. you@example.com).
+                </div>
             </div>
 
             <!-- Shop Name -->
             <div class="form-group">
                 <label for="shop_name" class="form-label">
-                    <?= e(t('label_shop_name')) ?> <span class="req">*</span>
+                    <?= e(t('label_shop_name')) ?> <span class="req" aria-hidden="true">*</span>
                 </label>
                 <input type="text"
                        id="shop_name"
@@ -100,13 +112,18 @@ require_once __DIR__ . '/../layout/header.php';
                        class="form-control"
                        required
                        maxlength="150"
+                       autocomplete="organization"
+                       data-error="signup-shop-error"
                        value="<?= e($old['shop_name'] ?? '') ?>">
+                <div id="signup-shop-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠️</span> Please enter your shop name.
+                </div>
             </div>
 
             <!-- Password (min 8 characters) -->
             <div class="form-group">
                 <label for="password" class="form-label">
-                    <?= e(t('password')) ?> <span class="req">*</span>
+                    <?= e(t('password')) ?> <span class="req" aria-hidden="true">*</span>
                     <span class="text-muted text-sm">(<?= e(t('min_8_chars') ?? 'Min 8 chars') ?>)</span>
                 </label>
                 <input type="password"
@@ -115,13 +132,17 @@ require_once __DIR__ . '/../layout/header.php';
                        class="form-control"
                        required
                        minlength="8"
-                       autocomplete="new-password">
+                       autocomplete="new-password"
+                       data-error="signup-password-error">
+                <div id="signup-password-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠️</span> Password must be at least 8 characters.
+                </div>
             </div>
 
             <!-- Confirm Password -->
             <div class="form-group">
                 <label for="confirm_password" class="form-label">
-                    <?= e(t('confirm_password')) ?> <span class="req">*</span>
+                    <?= e(t('confirm_password')) ?> <span class="req" aria-hidden="true">*</span>
                 </label>
                 <input type="password"
                        id="confirm_password"
@@ -129,7 +150,11 @@ require_once __DIR__ . '/../layout/header.php';
                        class="form-control"
                        required
                        minlength="8"
-                       autocomplete="new-password">
+                       autocomplete="new-password"
+                       data-error="signup-confirm-error">
+                <div id="signup-confirm-error" class="error-msg">
+                    <span role="img" aria-label="Error">⚠️</span> Please confirm your password (at least 8 characters).
+                </div>
             </div>
 
             <!-- Submit Button -->

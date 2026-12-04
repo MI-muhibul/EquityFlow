@@ -363,7 +363,7 @@ return [
     'pos_out_of_stock'                => 'মজুদ শেষ',
     'pos_no_products'                 => 'কোনো পণ্য পাওয়া যায়নি।',
     'pos_cart_title'                  => 'বর্তমান বিল',
-    'pos_cart_empty'                  => 'বিল খালি। বাম পাশ থেকে পণ্য যোগ করুন।',
+    'pos_cart_empty'                  => 'বিল খালি। তালিকা থেকে পণ্য যোগ করুন।',
     'pos_clear_cart'                  => 'বিল খালি করুন',
     'pos_qty'                         => 'পরিমাণ',
     'pos_update'                      => 'আপডেট',

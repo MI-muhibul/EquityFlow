@@ -56,7 +56,7 @@ $currentLang = get_current_lang();
 if (isset($_GET['theme']) && in_array((string)$_GET['theme'], ['light', 'dark'], true)) {
     $_SESSION['theme'] = (string)$_GET['theme'];
 }
-$currentTheme = $_SESSION['theme'] ?? 'dark';
+$currentTheme = $_SESSION['theme'] ?? 'light';
 
 // -----------------------------------------------------------------------------
 // Route Whitelist (Mapping ?page=name to Controller Class)

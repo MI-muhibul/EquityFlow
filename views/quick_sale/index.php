@@ -53,13 +53,15 @@ require __DIR__ . '/../layout/header.php';
 <div class="grid-2" style="align-items: start; gap: 1.25rem;">
     <!-- Left Column: Fast Product Search & Quick Add -->
     <div class="card">
+        <search>
         <form method="get" action="index.php" class="d-flex gap-1 mb-2 flex-wrap">
             <input type="hidden" name="page" value="quick-sale">
             <input
-                type="text"
+                type="search"
                 name="q"
                 value="<?= e($searchQuery) ?>"
                 placeholder="<?= e(t('pos_search_placeholder')) ?>"
+                aria-label="<?= e(t('pos_search_placeholder')) ?>"
                 class="form-control"
                 style="flex: 1; min-width: 180px; min-height: 44px;"
                 autofocus
@@ -73,6 +75,7 @@ require __DIR__ . '/../layout/header.php';
                 </a>
             <?php endif; ?>
         </form>
+        </search>
 
         <?php if (empty($products)): ?>
             <p class="text-muted text-center" style="padding: 1.5rem 0;"><?= e(t('pos_no_products')) ?></p>
@@ -140,6 +143,7 @@ require __DIR__ . '/../layout/header.php';
                                             min="0.01"
                                             max="<?= e(number_format($stockVal, 2, '.', '')) ?>"
                                             step="any"
+                                            required
                                             class="form-control"
                                             style="width: 70px; min-height: 42px; text-align: center;"
                                             aria-label="<?= e(t('pos_qty')) ?>"
@@ -254,6 +258,7 @@ require __DIR__ . '/../layout/header.php';
                     step="0.01"
                     class="form-control"
                     placeholder="<?= e(t('pos_discount')) ?>"
+                    aria-label="<?= e(t('pos_discount')) ?>"
                     style="flex: 1; min-height: 40px;"
                 >
                 <button type="submit" class="btn btn-secondary btn-sm" style="min-height: 40px;">
@@ -267,8 +272,8 @@ require __DIR__ . '/../layout/header.php';
                 <input type="hidden" name="form_id" value="<?= e($checkoutFormId) ?>">
                 <input type="hidden" name="discount" value="<?= e($discountStr) ?>">
 
-                <div class="form-group mb-2">
-                    <label class="form-label"><?= e(t('pos_payment_method')) ?></label>
+                <fieldset class="form-group mb-2" style="border: 0; padding: 0;">
+                    <legend class="form-label"><?= e(t('pos_payment_method')) ?></legend>
                     <div class="d-flex flex-wrap gap-1">
                         <?php
                         $pmLabels = [
@@ -288,7 +293,7 @@ require __DIR__ . '/../layout/header.php';
                             </label>
                         <?php endforeach; ?>
                     </div>
-                </div>
+                </fieldset>
 
                 <div class="form-group mb-2">
                     <label for="pos_cust_id" class="form-label"><?= e(t('pos_select_customer')) ?></label>

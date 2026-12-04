@@ -9,15 +9,17 @@
 </div>
 
 <div class="card mb-2">
+    <search>
     <form method="get" action="index.php" class="d-flex flex-wrap gap-1 align-center">
         <input type="hidden" name="page" value="suppliers">
-        <input type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="<?= e(t('sup_search_placeholder')) ?>" class="form-control" style="flex: 1; min-width: 180px;">
+        <input type="text" name="q" value="<?= e($filters['q']) ?>" placeholder="<?= e(t('sup_search_placeholder')) ?>" aria-label="<?= e(t('sup_search_placeholder')) ?>" class="form-control" style="flex: 1; min-width: 180px;">
         <label style="display: inline-flex; align-items: center; gap: 0.35rem;">
             <input type="checkbox" name="with_due" value="1" <?= !empty($filters['with_due']) ? 'checked' : '' ?>>
             <span><?= e(t('sup_only_due')) ?></span>
         </label>
         <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
     </form>
+    </search>
 </div>
 
 <div class="card">
@@ -28,11 +30,11 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th><?= e(t('label_name')) ?></th>
-                        <th><?= e(t('label_phone')) ?></th>
-                        <th><?= e(t('label_address')) ?></th>
-                        <th class="text-right"><?= e(t('sup_outstanding')) ?></th>
-                        <th class="text-right"><?= e(t('actions')) ?></th>
+                        <th scope="col"><?= e(t('label_name')) ?></th>
+                        <th scope="col"><?= e(t('label_phone')) ?></th>
+                        <th scope="col"><?= e(t('label_address')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('sup_outstanding')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('actions')) ?></th>
                     </tr>
                 </thead>
                 <tbody>

@@ -56,31 +56,44 @@ if (!function_exists('navClass')) {
         return '';
     }
 }
-$currentTheme = $_SESSION['theme'] ?? 'dark';
+if (!function_exists('navAria')) {
+    function navAria(string $slug, string $active): string {
+        return navClass($slug, $active) !== '' ? ' aria-current="page"' : '';
+    }
+}
+$currentTheme = $_SESSION['theme'] ?? 'light';
 ?>
 <!DOCTYPE html>
 <html lang="<?= e($currentLang) ?>" dir="ltr" data-theme="<?= e($currentTheme) ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script src="assets/js/theme-init.js"></script>
+    <meta name="description" content="EquityFlow — Multi-tenant retail ledger, POS, inventory, and cash book management for grocery shops.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='sans-serif' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
     <title><?= $htmlTitle ?></title>
 
     <!-- Bangla Google Fonts (Hind Siliguri) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+    <link id="google-fonts-css" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" media="print">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"></noscript>
 
-    <!-- High-Contrast Dark Theme CSS -->
+    <!-- DESIGN.md Dual-Theme CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
+    <script src="assets/js/ui.js" defer></script>
 </head>
 <body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
 
 <!-- ===== Sticky Header ===== -->
 <header class="app-header" role="banner">
     <div class="header-inner">
 
         <!-- Brand / Logo -->
-        <a href="index.php?page=<?= $isLoggedIn ? 'dashboard' : 'home' ?>" class="brand" aria-label="<?= e(t('app_name')) ?> — Home">
+        <a href="index.php?page=<?= $isLoggedIn ? 'dashboard' : 'home' ?>" class="brand">
             <div class="brand-mark" aria-hidden="true"><?= e(t('currency_symbol')) ?></div>
             <div class="brand-text">
                 <strong><?= e(t('app_name')) ?></strong>
@@ -92,60 +105,70 @@ $currentTheme = $_SESSION['theme'] ?? 'dark';
         <nav class="app-nav" aria-label="<?= e(t('app_name')) ?> Navigation">
             <?php if (!$isLoggedIn): ?>
                 <!-- Guests: Home, Sign In, Sign Up -->
-                <a href="index.php?page=home" class="nav-link<?= navClass('home', $activePage) ?>">
+                <a href="index.php?page=home" class="nav-link<?= navClass('home', $activePage) ?>"<?= navAria('home', $activePage) ?>>
                     <?= e(t('home')) ?>
                 </a>
-                <a href="index.php?page=auth&amp;action=login" class="nav-link<?= navClass('login', $activePage) ?>">
+                <a href="index.php?page=auth&amp;action=login" class="nav-link<?= navClass('login', $activePage) ?>"<?= navAria('login', $activePage) ?>>
                     <?= e(t('sign_in')) ?>
                 </a>
-                <a href="index.php?page=auth&amp;action=signup" class="nav-link<?= navClass('signup', $activePage) ?>">
+                <a href="index.php?page=auth&amp;action=signup" class="nav-link<?= navClass('signup', $activePage) ?>"<?= navAria('signup', $activePage) ?>>
                     <?= e(t('sign_up')) ?>
                 </a>
             <?php else: ?>
                 <!-- Logged-in Shop Owners: Dashboard, Customers, Transactions, Inventory, Reports, Settings, Profile, Sign Out -->
-                <a href="index.php?page=dashboard" class="nav-link<?= navClass('dashboard', $activePage) ?>">
+                <a href="index.php?page=dashboard" class="nav-link<?= navClass('dashboard', $activePage) ?>"<?= navAria('dashboard', $activePage) ?>>
                     <?= e(t('nav_dashboard')) ?>
                 </a>
-                <a href="index.php?page=quick-sale" class="nav-link<?= navClass('quick-sale', $activePage) ?>">
+                <a href="index.php?page=quick-sale" class="nav-link<?= navClass('quick-sale', $activePage) ?>"<?= navAria('quick-sale', $activePage) ?>>
                     <?= e(t('nav_quick_sale')) ?>
                 </a>
-                <a href="index.php?page=customers" class="nav-link<?= navClass('customers', $activePage) ?>">
+                <a href="index.php?page=customers" class="nav-link<?= navClass('customers', $activePage) ?>"<?= navAria('customers', $activePage) ?>>
                     <?= e(t('nav_customers')) ?>
                 </a>
-                <a href="index.php?page=transactions" class="nav-link<?= navClass('transactions', $activePage) ?>">
+                <a href="index.php?page=transactions" class="nav-link<?= navClass('transactions', $activePage) ?>"<?= navAria('transactions', $activePage) ?>>
                     <?= e(t('nav_transactions')) ?>
                 </a>
-                <a href="index.php?page=inventory" class="nav-link<?= navClass('inventory', $activePage) ?>">
+                <a href="index.php?page=inventory" class="nav-link<?= navClass('inventory', $activePage) ?>"<?= navAria('inventory', $activePage) ?>>
                     <?= e(t('nav_inventory')) ?>
                 </a>
-                <a href="index.php?page=suppliers" class="nav-link<?= navClass('suppliers', $activePage) ?>">
+                <a href="index.php?page=suppliers" class="nav-link<?= navClass('suppliers', $activePage) ?>"<?= navAria('suppliers', $activePage) ?>>
                     <?= e(t('nav_suppliers')) ?>
                 </a>
-                <a href="index.php?page=purchases" class="nav-link<?= navClass('purchases', $activePage) ?>">
+                <a href="index.php?page=purchases" class="nav-link<?= navClass('purchases', $activePage) ?>"<?= navAria('purchases', $activePage) ?>>
                     <?= e(t('nav_purchases')) ?>
                 </a>
-                <a href="index.php?page=expenses" class="nav-link<?= navClass('expenses', $activePage) ?>">
+                <a href="index.php?page=expenses" class="nav-link<?= navClass('expenses', $activePage) ?>"<?= navAria('expenses', $activePage) ?>>
                     <?= e(t('nav_expenses')) ?>
                 </a>
-                <a href="index.php?page=cash-book" class="nav-link<?= navClass('cash-book', $activePage) ?>">
+                <a href="index.php?page=cash-book" class="nav-link<?= navClass('cash-book', $activePage) ?>"<?= navAria('cash-book', $activePage) ?>>
                     <?= e(t('nav_cash_book')) ?>
                 </a>
-                <a href="index.php?page=reports" class="nav-link<?= navClass('reports', $activePage) ?>">
+                <a href="index.php?page=reports" class="nav-link<?= navClass('reports', $activePage) ?>"<?= navAria('reports', $activePage) ?>>
                     <?= e(t('nav_reports')) ?>
                 </a>
             <?php endif; ?>
         </nav>
 
-        <!-- Top-Right Hamburger Menu (Settings, Language, Sign Out) -->
-        <details class="hamburger-dropdown">
-            <summary class="hamburger-btn" aria-label="Menu">
+        <!-- Top-Right Controls (Theme Toggle + Native Popover Menu) -->
+        <div class="header-actions">
+            <button
+                type="button"
+                id="theme-toggle"
+                class="theme-toggle-btn"
+                aria-label="<?= e($currentTheme === 'dark' ? t('theme_light') : t('theme_dark')) ?>"
+                aria-pressed="<?= $currentTheme === 'dark' ? 'true' : 'false' ?>"
+            >
+                <span data-theme-icon aria-hidden="true"><?= $currentTheme === 'dark' ? '☀️' : '🌙' ?></span>
+            </button>
+            <div class="hamburger-dropdown">
+                <button type="button" class="hamburger-btn" popovertarget="nav-menu" aria-label="Menu">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                     <line x1="3" y1="6" x2="21" y2="6"></line>
                     <line x1="3" y1="12" x2="21" y2="12"></line>
                     <line x1="3" y1="18" x2="21" y2="18"></line>
                 </svg>
-            </summary>
-            <div class="hamburger-menu" role="menu">
+            </button>
+            <div id="nav-menu" class="hamburger-menu" popover role="menu">
                 <?php if ($isLoggedIn): ?>
                     <div class="mobile-only-nav">
                         <a href="index.php?page=dashboard" class="menu-item<?= navClass('dashboard', $activePage) ?>" role="menuitem"><span><?= e(t('nav_dashboard')) ?></span></a>
@@ -190,7 +213,8 @@ $currentTheme = $_SESSION['theme'] ?? 'dark';
                     </form>
                 <?php endif; ?>
             </div>
-        </details>
+        </div>
+        </div>
 
     </div>
 </header>

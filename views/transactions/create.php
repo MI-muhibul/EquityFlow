@@ -33,7 +33,7 @@ declare(strict_types=1);
 
 <!-- ===== Transaction Form Card ===== -->
 <div class="card" style="max-width: 760px; margin: 0 auto; padding: 2rem;">
-    <form method="POST" action="index.php?page=transactions&amp;action=create" onsubmit="var b=this.querySelector('button[type=submit]');if(b){b.disabled=true;}" novalidate>
+    <form method="POST" action="index.php?page=transactions&amp;action=create">
         <!-- CSRF Token & One-Time Form ID -->
         <?= csrf_field() ?>
         <input type="hidden" name="form_id" value="<?= e($formId ?? form_id_create('txn_create')) ?>">
@@ -59,10 +59,10 @@ declare(strict_types=1);
         </div>
 
         <!-- Transaction Type (Credit Sale vs Payment) -->
-        <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
-                <?= e(t('label_transaction_type')) ?> <span style="color: var(--accent-danger, #ef4444); font-weight: bold;">*</span>
-            </label>
+        <fieldset class="form-group" style="margin-bottom: 1.5rem; border: 0; padding: 0;">
+            <legend class="form-label" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
+                <?= e(t('label_transaction_type')) ?> <span style="color: var(--accent-danger, #ef4444); font-weight: bold;" aria-hidden="true">*</span>
+            </legend>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                 <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
                     <input type="radio" name="type" value="credit" checked required>
@@ -77,7 +77,7 @@ declare(strict_types=1);
                     </span>
                 </label>
             </div>
-        </div>
+        </fieldset>
 
         <!-- ===== Fixed 5 Server-Rendered Product Rows (for Credit Sales) ===== -->
         <div style="background-color: var(--bg-base, #0b0f19); border: 1px solid var(--border-color, #2a3754); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">

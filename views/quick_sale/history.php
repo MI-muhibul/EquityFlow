@@ -22,18 +22,20 @@ $pmLabels = [
 </div>
 
 <div class="card mb-2">
+    <search>
     <form method="get" action="index.php" class="d-flex flex-wrap gap-1 align-center">
         <input type="hidden" name="page" value="quick-sale">
         <input type="hidden" name="action" value="history">
         <input
-            type="text"
+            type="search"
             name="q"
             value="<?= e($filters['q']) ?>"
             placeholder="<?= e(t('pos_receipt_no')) ?> / <?= e(t('customer')) ?>"
+            aria-label="<?= e(t('pos_receipt_no')) ?> / <?= e(t('customer')) ?>"
             class="form-control"
             style="flex: 1; min-width: 180px;"
         >
-        <select name="payment_method" class="form-control" style="width: auto;">
+        <select name="payment_method" class="form-control" style="width: auto;" aria-label="<?= e(t('pos_payment_method')) ?>">
             <option value=""><?= e(t('pos_filter_all_methods')) ?></option>
             <?php foreach ($pmLabels as $k => $lbl): ?>
                 <option value="<?= e($k) ?>" <?= ($filters['payment_method'] === $k) ? 'selected' : '' ?>>
@@ -41,13 +43,14 @@ $pmLabels = [
                 </option>
             <?php endforeach; ?>
         </select>
-        <select name="status" class="form-control" style="width: auto;">
+        <select name="status" class="form-control" style="width: auto;" aria-label="<?= e(t('status')) ?>">
             <option value=""><?= e(t('pos_filter_all_status')) ?></option>
             <option value="completed" <?= ($filters['status'] === 'completed') ? 'selected' : '' ?>><?= e(t('pos_status_completed')) ?></option>
             <option value="voided" <?= ($filters['status'] === 'voided') ? 'selected' : '' ?>><?= e(t('pos_status_voided')) ?></option>
         </select>
         <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
     </form>
+    </search>
 </div>
 
 <div class="card">
@@ -58,14 +61,14 @@ $pmLabels = [
             <table class="table">
                 <thead>
                     <tr>
-                        <th><?= e(t('pos_receipt_no')) ?></th>
-                        <th><?= e(t('date')) ?></th>
-                        <th><?= e(t('customer')) ?></th>
-                        <th><?= e(t('pos_payment_method')) ?></th>
-                        <th class="text-right"><?= e(t('pos_items_count')) ?></th>
-                        <th class="text-right"><?= e(t('amount')) ?></th>
-                        <th><?= e(t('status')) ?></th>
-                        <th class="text-right"><?= e(t('actions')) ?></th>
+                        <th scope="col"><?= e(t('pos_receipt_no')) ?></th>
+                        <th scope="col"><?= e(t('date')) ?></th>
+                        <th scope="col"><?= e(t('customer')) ?></th>
+                        <th scope="col"><?= e(t('pos_payment_method')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('pos_items_count')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('amount')) ?></th>
+                        <th scope="col"><?= e(t('status')) ?></th>
+                        <th scope="col" class="text-right"><?= e(t('actions')) ?></th>
                     </tr>
                 </thead>
                 <tbody>

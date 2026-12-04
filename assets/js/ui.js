@@ -1,0 +1,169 @@
+/* EquityFlow UI Progressive Enhancement: Fonts, Theme Toggle, Validation ARIA & Double-Submit Guard */
+(function () {
+  var STORAGE_KEY = 'color-scheme';
+
+  function activateFonts() {
+    var fontLink = document.getElementById('google-fonts-css');
+    if (!fontLink) return;
+    if (fontLink.sheet) {
+      fontLink.media = 'all';
+    } else {
+      fontLink.addEventListener('load', function () {
+        fontLink.media = 'all';
+      });
+    }
+  }
+  activateFonts();
+
+  function getResolvedTheme() {
+    var attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'light' || attr === 'dark') {
+      return attr;
+    }
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark') {
+        return saved;
+      }
+    } catch (_) {}
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme) {
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+      meta.setAttribute('content', theme);
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+    var btn = document.getElementById('theme-toggle');
+    if (btn) {
+      var isDark = theme === 'dark';
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      var icon = btn.querySelector('[data-theme-icon]');
+      if (icon) {
+        icon.textContent = isDark ? '☀️' : '🌙';
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    activateFonts();
+    applyTheme(getResolvedTheme());
+
+    var btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var next = getResolvedTheme() === 'dark' ? 'light' : 'dark';
+        try {
+          localStorage.setItem(STORAGE_KEY, next);
+        } catch (_) {}
+        applyTheme(next);
+      });
+    }
+
+    window.addEventListener('storage', function (e) {
+      if (e.key === STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
+        applyTheme(e.newValue);
+      }
+    });
+
+    // Double-submit guard on valid POST forms
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!form || form.tagName !== 'FORM') return;
+      if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+      if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+
+      form.setAttribute('aria-busy', 'true');
+      var submitter = e.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+      if (submitter) {
+        submitter.disabled = true;
+      }
+    });
+
+    // Sync aria-invalid, aria-describedby, and polite live announcements with :user-invalid
+    var linkError = function (el, shown) {
+      var errorId = el.dataset.error;
+      if (!errorId) return;
+      var ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (id) {
+        return id && id !== errorId;
+      });
+      if (shown) ids.push(errorId);
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+      else el.removeAttribute('aria-describedby');
+    };
+
+    var announcer = document.createElement('div');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.classList.add('visually-hidden');
+    document.body.append(announcer);
+    var announceTimer;
+    var announcedField;
+
+    var spokenText = function (node) {
+      var copy = node.cloneNode(true);
+      copy.querySelectorAll('[aria-hidden="true"]').forEach(function (n) { n.remove(); });
+      copy.querySelectorAll('[role="img"][aria-label]').forEach(function (n) {
+        n.replaceWith(n.getAttribute('aria-label') + ': ');
+      });
+      return copy.textContent.replace(/\s+/g, ' ').trim();
+    };
+
+    var announceError = function (el) {
+      var error = document.getElementById(el.dataset.error);
+      if (!error) return;
+      var label = el.labels && el.labels[0] ? spokenText(el.labels[0]) + ': ' : '';
+      clearTimeout(announceTimer);
+      announcer.textContent = '';
+      announcedField = el;
+      announceTimer = setTimeout(function () {
+        announcer.textContent = label + spokenText(error);
+      }, 500);
+    };
+
+    var flagged = new WeakSet();
+    var announced = new WeakSet();
+    var syncAria = function (el, announce) {
+      if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+      var invalid = el.matches(':user-invalid');
+      if (invalid) {
+        if (announce && !announced.has(el)) {
+          announceError(el);
+          announced.add(el);
+        }
+        el.setAttribute('aria-invalid', 'true');
+        linkError(el, true);
+        flagged.add(el);
+      } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+        el.setAttribute('aria-invalid', 'false');
+        linkError(el, false);
+        flagged.delete(el);
+        announced.delete(el);
+        if (announcedField === el) {
+          clearTimeout(announceTimer);
+          announcer.textContent = '';
+        }
+      }
+    };
+
+    document.querySelectorAll('input, select, textarea').forEach(function (el) { syncAria(el, false); });
+    document.addEventListener('blur', function (e) { syncAria(e.target, true); }, true);
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.hasAttribute && e.target.hasAttribute('aria-invalid')) {
+        syncAria(e.target, false);
+      }
+    });
+    document.addEventListener('change', function (e) { syncAria(e.target, true); }, true);
+    document.addEventListener('invalid', function (e) {
+      announced.add(e.target);
+      syncAria(e.target, false);
+    }, true);
+    document.addEventListener('reset', function (e) {
+      setTimeout(function () {
+        if (e.target && e.target.elements) {
+          Array.prototype.forEach.call(e.target.elements, function (el) { syncAria(el, false); });
+        }
+      });
+    }, true);
+  });
+})();
