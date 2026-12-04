@@ -624,46 +624,53 @@ class AuthController {
             exit;
         }
 
-        // 6. Account Provisioning Strategy:
-        //    a) Match by google_id
-        $user = User::findByGoogleId($googleId);
-
-        //    b) Else match by email: clear any pre-existing password_hash so a
-        //       pre-registered attacker password stops working, then prompt to set a new one
         $passwordClearedOnLink = false;
-        if (!$user) {
-            $userByEmail = User::findByEmail($email);
-            if ($userByEmail) {
-                $hadPassword = !empty($userByEmail['password_hash']);
-                User::linkGoogleAccount((int)$userByEmail['user_id'], $googleId, $avatarUrl, $hadPassword);
-                $passwordClearedOnLink = $hadPassword;
-                $user = User::findById((int)$userByEmail['user_id']);
+        try {
+            // 6. Account Provisioning Strategy:
+            //    a) Match by google_id
+            $user = User::findByGoogleId($googleId);
+
+            //    b) Else match by email: clear any pre-existing password_hash so a
+            //       pre-registered attacker password stops working, then prompt to set a new one
+            if (!$user) {
+                $userByEmail = User::findByEmail($email);
+                if ($userByEmail) {
+                    $hadPassword = !empty($userByEmail['password_hash']);
+                    User::linkGoogleAccount((int)$userByEmail['user_id'], $googleId, $avatarUrl, $hadPassword);
+                    $passwordClearedOnLink = $hadPassword;
+                    $user = User::findById((int)$userByEmail['user_id']);
+                }
             }
-        }
 
-        //    c) Else create new user (password_hash NULL, auth_provider 'google', name & avatar from Google)
-        //       No extra email verification step
-        if (!$user) {
-            $shopName  = ($name !== '' ? $name : 'Shop') . ' স্টোর';
-            $newUserId = User::createFromGoogle([
-                'name'       => $name !== '' ? $name : explode('@', $email)[0],
-                'email'      => $email,
-                'google_id'  => $googleId,
-                'avatar_url' => $avatarUrl,
-                'shop_name'  => $shopName,
-            ]);
-            $user = User::findById($newUserId);
-        }
+            //    c) Else create new user (password_hash NULL, auth_provider 'google', name & avatar from Google)
+            //       No extra email verification step
+            if (!$user) {
+                $shopName  = ($name !== '' ? $name : 'Shop') . ' স্টোর';
+                $newUserId = User::createFromGoogle([
+                    'name'       => $name !== '' ? $name : explode('@', $email)[0],
+                    'email'      => $email,
+                    'google_id'  => $googleId,
+                    'avatar_url' => $avatarUrl,
+                    'shop_name'  => $shopName,
+                ]);
+                $user = User::findById($newUserId);
+            }
 
-        if (!$user) {
-            error_log('EquityFlow Google OAuth: Failed to load user account after provisioning.');
+            if (!$user) {
+                error_log('EquityFlow Google OAuth: Failed to load user account after provisioning.');
+                flash_set('error', t('google_failed'));
+                header('Location: index.php?page=login');
+                exit;
+            }
+
+            // Update last_login timestamp
+            User::touchLastLogin((int)$user['user_id']);
+        } catch (PDOException $e) {
+            error_log('EquityFlow Google OAuth database error: ' . $e->getMessage());
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
             exit;
         }
-
-        // Update last_login timestamp
-        User::touchLastLogin((int)$user['user_id']);
 
         // 7. Regenerate session ID, store user identity and last_activity, redirect to dashboard
         regenerate_session_id_safe();
