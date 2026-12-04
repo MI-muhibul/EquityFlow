@@ -32,9 +32,42 @@ class HomeController {
     }
 
     /**
+     * Display the public Privacy Policy page.
+     */
+    public function privacy(): void {
+        $pageTitle  = 'Privacy Policy';
+        $activePage = 'privacy';
+
+        require_once __DIR__ . '/../views/layout/header.php';
+        require __DIR__ . '/../views/legal/privacy.php';
+        require_once __DIR__ . '/../views/layout/footer.php';
+    }
+
+    /**
+     * Display the public Terms of Service page.
+     */
+    public function terms(): void {
+        $pageTitle  = 'Terms of Service';
+        $activePage = 'terms';
+
+        require_once __DIR__ . '/../views/layout/header.php';
+        require __DIR__ . '/../views/legal/terms.php';
+        require_once __DIR__ . '/../views/layout/footer.php';
+    }
+
+    /**
      * Dispatch router requests.
      */
     public function handleRequest(): void {
+        $page = isset($_GET['page']) && is_string($_GET['page']) ? trim($_GET['page']) : 'home';
+        if ($page === 'privacy') {
+            $this->privacy();
+            return;
+        }
+        if ($page === 'terms') {
+            $this->terms();
+            return;
+        }
         $this->index();
     }
 }

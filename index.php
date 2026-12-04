@@ -80,6 +80,8 @@ $routeWhitelist = [
     'signup'       => 'AuthController',
     'logout'       => 'AuthController',
     'home'            => 'HomeController',
+    'privacy'         => 'HomeController',
+    'terms'           => 'HomeController',
     'google-login'    => 'AuthController',
     'google-callback' => 'AuthController',
 ];
