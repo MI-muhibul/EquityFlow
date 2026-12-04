@@ -417,9 +417,21 @@ class AuthController {
 
         $redirectUri = defined('GOOGLE_REDIRECT_URI') ? GOOGLE_REDIRECT_URI : '';
 
-        // Generate and persist random state token in session
+        // Generate and persist random state token in session + signed HttpOnly cookie (survives serverless container hops)
         $state = bin2hex(random_bytes(16));
         $_SESSION['oauth_state'] = $state;
+        $expires = time() + 600;
+        $sig = hash_hmac('sha256', $state . '|' . $expires, $clientSecret);
+        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+        setcookie('ef_oauth_state', $state . '.' . $expires . '.' . $sig, [
+            'expires'  => $expires,
+            'path'     => '/',
+            'secure'   => $isSecure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
 
         $params = [
             'client_id'     => $clientId,
@@ -466,12 +478,44 @@ class AuthController {
             exit;
         }
 
-        // 2. Validate state token to defend against CSRF
+        // 2. Validate state token to defend against CSRF (session or signed one-time cookie)
         $storedState = $_SESSION['oauth_state'] ?? null;
         unset($_SESSION['oauth_state']); // One-time use
 
-        $receivedState = $_GET['state'] ?? null;
-        if (empty($storedState) || empty($receivedState) || !hash_equals((string)$storedState, (string)$receivedState)) {
+        $cookieRaw = (string)($_COOKIE['ef_oauth_state'] ?? '');
+        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+        if ($cookieRaw !== '') {
+            setcookie('ef_oauth_state', '', [
+                'expires'  => time() - 3600,
+                'path'     => '/',
+                'secure'   => $isSecure,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+
+        $receivedState = (string)($_GET['state'] ?? '');
+        $stateValid = !empty($storedState) && $receivedState !== '' && hash_equals((string)$storedState, $receivedState);
+
+        if (!$stateValid && $receivedState !== '' && $cookieRaw !== '') {
+            $parts = explode('.', $cookieRaw, 3);
+            if (count($parts) === 3) {
+                [$cookieState, $cookieExp, $cookieSig] = $parts;
+                $expectedSig = hash_hmac('sha256', $cookieState . '|' . $cookieExp, (string)GOOGLE_CLIENT_SECRET);
+                if (
+                    ctype_digit($cookieExp) &&
+                    (int)$cookieExp >= time() &&
+                    hash_equals($expectedSig, $cookieSig) &&
+                    hash_equals($cookieState, $receivedState)
+                ) {
+                    $stateValid = true;
+                }
+            }
+        }
+
+        if (!$stateValid) {
             error_log('EquityFlow Google OAuth: State verification failed or state mismatch.');
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
