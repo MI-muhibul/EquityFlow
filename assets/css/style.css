@@ -1959,3 +1959,41 @@ html[data-theme="dark"] .ef-mode-check:has(input:checked) {
     color: var(--text-muted);
 }
 
+/* Clickable Report Summary Card & Scroll Lock */
+html:has(dialog.ef-dialog[open]) {
+    overflow: hidden;
+}
+
+button.ef-clickable-card {
+    appearance: none;
+    -webkit-appearance: none;
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+button.ef-clickable-card:hover,
+button.ef-clickable-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: #047857;
+    box-shadow: 0 10px 24px -10px rgba(4, 120, 87, 0.25);
+    outline: none;
+}
+
+button.ef-clickable-card .ef-card-hint {
+    color: #047857;
+    font-weight: 600;
+}
+
+[data-theme="dark"] button.ef-clickable-card:hover,
+[data-theme="dark"] button.ef-clickable-card:focus-visible {
+    border-color: #34D399;
+    box-shadow: 0 10px 24px -10px rgba(52, 211, 153, 0.22);
+}
+
+[data-theme="dark"] button.ef-clickable-card .ef-card-hint {
+    color: #34D399;
+}
+
+

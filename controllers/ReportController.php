@@ -45,6 +45,9 @@ class ReportController
             case 'export_csv':
                 $this->exportCsv();
                 break;
+            case 'profit_modal':
+                $this->profitModal();
+                break;
             case 'index':
             default:
                 $this->index();
@@ -63,6 +66,59 @@ class ReportController
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         echo $csv;
+        exit;
+    }
+
+    /**
+     * Build the period-filtered profit & performance report payload (shared by index and AJAX modal).
+     *
+     * @return array{periodInfo: array, statement: array, productPerf: array, expenseBreakdown: array, profitTrends: array}
+     */
+    private function buildProfitReportData(int $userId, string $periodType, string $refDate): array
+    {
+        $periodInfo       = Report::resolveDhakaPeriod($periodType, $refDate);
+        $statement        = Report::getFinancialStatement($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        $productPerf      = Report::getProductPerformance($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        $expenseBreakdown = Expense::getBreakdown($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+
+        if ($periodInfo['period_type'] === 'monthly') {
+            $trendEnd     = $periodInfo['end_date'];
+            $trendStart   = (new \DateTimeImmutable($trendEnd, new \DateTimeZone('Asia/Dhaka')))->modify('-6 days')->format('Y-m-d');
+            $profitTrends = Report::getProfitTrends($userId, $trendStart, $trendEnd);
+        } else {
+            $profitTrends = Report::getProfitTrends($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+        }
+
+        return [
+            'periodInfo'       => $periodInfo,
+            'statement'        => $statement,
+            'productPerf'      => $productPerf,
+            'expenseBreakdown' => $expenseBreakdown,
+            'profitTrends'     => $profitTrends,
+        ];
+    }
+
+    /**
+     * Lightweight HTML partial endpoint for filtering inside the Business Profit & Performance modal.
+     */
+    public function profitModal(): void
+    {
+        $userId     = current_user_id() ?? (int)$_SESSION['user_id'];
+        $periodType = input_string($_GET, 'period', 20) ?? 'daily';
+        $refDate    = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
+
+        $reportData       = $this->buildProfitReportData($userId, $periodType, $refDate);
+        $periodInfo       = $reportData['periodInfo'];
+        $statement        = $reportData['statement'];
+        $productPerf      = $reportData['productPerf'];
+        $expenseBreakdown = $reportData['expenseBreakdown'];
+        $profitTrends     = $reportData['profitTrends'];
+
+        $selectedYear  = input_int($_GET, 'year', 2000, 2100) ?? (int)date('Y');
+        $selectedMonth = input_int($_GET, 'month', 1, 12) ?? (int)date('n');
+
+        header('Content-Type: text/html; charset=UTF-8');
+        require __DIR__ . '/../views/reports/_profit_report_body.php';
         exit;
     }
 
@@ -93,20 +149,22 @@ class ReportController
         $pastReports = Report::getPastReports($userId);
 
         // 6. Daily / Weekly / Monthly Financial Statement (Asia/Dhaka)
+        $todayDhaka       = Expense::todayDhaka();
         $periodType       = input_string($_GET, 'period', 20) ?? 'daily';
-        $refDate          = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
-        $periodInfo       = Report::resolveDhakaPeriod($periodType, $refDate);
-        $statement        = Report::getFinancialStatement($userId, $periodInfo['start_date'], $periodInfo['end_date']);
-        $productPerf      = Report::getProductPerformance($userId, $periodInfo['start_date'], $periodInfo['end_date']);
-        $expenseBreakdown = Expense::getBreakdown($userId, $periodInfo['start_date'], $periodInfo['end_date']);
-        $profitTrends     = ($periodInfo['period_type'] === 'monthly')
-            ? [] // Monthly has up to 31 days; keep weekly/daily trends crisp or cap to last 7 days
-            : Report::getProfitTrends($userId, $periodInfo['start_date'], $periodInfo['end_date']);
-        if ($periodInfo['period_type'] === 'monthly') {
-            $trendEnd   = $periodInfo['end_date'];
-            $trendStart = (new \DateTimeImmutable($trendEnd, new \DateTimeZone('Asia/Dhaka')))->modify('-6 days')->format('Y-m-d');
-            $profitTrends = Report::getProfitTrends($userId, $trendStart, $trendEnd);
-        }
+        $refDate          = input_string($_GET, 'date', 20) ?? $todayDhaka;
+        $reportData       = $this->buildProfitReportData($userId, $periodType, $refDate);
+        $periodInfo       = $reportData['periodInfo'];
+        $statement        = $reportData['statement'];
+        $productPerf      = $reportData['productPerf'];
+        $expenseBreakdown = $reportData['expenseBreakdown'];
+        $profitTrends     = $reportData['profitTrends'];
+
+        // Always keep the summary card pinned to today's live numbers (Asia/Dhaka)
+        $todayStatement = ($periodInfo['period_type'] === 'daily' && $periodInfo['ref_date'] === $todayDhaka)
+            ? $statement
+            : Report::getFinancialStatement($userId, $todayDhaka, $todayDhaka);
+
+        $openReportModal = (input_int($_GET, 'open_report', 0, 1) === 1);
 
         $pageTitle  = t('report_title');
         $activePage = 'reports';

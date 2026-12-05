@@ -512,5 +512,54 @@
         closeAllAc(null);
       }
     });
+
+    // Auto-open report modal when ?open_report=1 fallback is present
+    var autoOpenDialog = document.querySelector('dialog.ef-dialog[data-auto-open="1"]');
+    if (autoOpenDialog && typeof autoOpenDialog.showModal === 'function' && !autoOpenDialog.open) {
+      autoOpenDialog.showModal();
+    }
+
+    // Smooth AJAX filtering inside the Business Profit & Performance Report modal
+    document.addEventListener('submit', function (e) {
+      var filterForm = e.target && e.target.closest ? e.target.closest('[data-report-modal-filter]') : null;
+      if (!filterForm) return;
+
+      var container = document.getElementById('daily-profit-report-content');
+      if (!container || typeof window.fetch !== 'function') return;
+
+      e.preventDefault();
+      var formData = new FormData(filterForm);
+      var params = new URLSearchParams();
+      params.set('page', 'reports');
+      params.set('action', 'profit_modal');
+      if (formData.get('period')) params.set('period', String(formData.get('period')));
+      if (formData.get('date')) params.set('date', String(formData.get('date')));
+      if (formData.get('year')) params.set('year', String(formData.get('year')));
+      if (formData.get('month')) params.set('month', String(formData.get('month')));
+
+      var applyBtn = filterForm.querySelector('[data-report-apply-btn]');
+      if (applyBtn) applyBtn.disabled = true;
+      container.setAttribute('aria-busy', 'true');
+
+      fetch('index.php?' + params.toString(), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin'
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        })
+        .then(function (html) {
+          container.innerHTML = html;
+        })
+        .catch(function () {
+          // Graceful fallback to full GET navigation with open_report=1
+          filterForm.removeAttribute('data-report-modal-filter');
+          filterForm.submit();
+        })
+        .finally(function () {
+          container.removeAttribute('aria-busy');
+        });
+    });
   });
 })();

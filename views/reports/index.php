@@ -47,155 +47,37 @@ $breakdownItems = [
 ];
 ?>
 
-<!-- ===== 0. Daily / Weekly / Monthly Business Profit & Analytics ===== -->
-<div class="card" style="padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
-    <div class="d-flex flex-wrap justify-between align-center gap-1 mb-2">
-        <div>
-            <h2 style="font-size: 1.2rem; font-weight: 700; margin: 0;">
-                📈 <?= e(t('rep_profit_statement')) ?>
-            </h2>
-            <p class="text-muted text-sm" style="margin: .2rem 0 0 0;">
-                <?= e($periodInfo['start_date']) ?> &rarr; <?= e($periodInfo['end_date']) ?> (Asia/Dhaka)
-            </p>
-        </div>
-        <div class="d-flex flex-wrap gap-1 align-center">
-            <search>
-            <form method="GET" action="index.php" class="d-flex flex-wrap gap-1 align-center">
-                <input type="hidden" name="page" value="reports">
-                <input type="hidden" name="year" value="<?= (int)$selectedYear ?>">
-                <input type="hidden" name="month" value="<?= (int)$selectedMonth ?>">
-                <select name="period" class="form-control" style="width: auto;" aria-label="<?= e(t('report_select_period')) ?>">
-                    <option value="daily" <?= $periodInfo['period_type'] === 'daily' ? 'selected' : '' ?>><?= e(t('rep_daily')) ?></option>
-                    <option value="weekly" <?= $periodInfo['period_type'] === 'weekly' ? 'selected' : '' ?>><?= e(t('rep_weekly')) ?></option>
-                    <option value="monthly" <?= $periodInfo['period_type'] === 'monthly' ? 'selected' : '' ?>><?= e(t('rep_monthly')) ?></option>
-                </select>
-                <input type="date" name="date" value="<?= e($periodInfo['ref_date']) ?>" class="form-control" style="width: auto;" aria-label="<?= e(t('date')) ?>">
-                <button type="submit" class="btn btn-primary btn-sm"><?= e(t('filter_btn_apply')) ?></button>
-            </form>
-            </search>
-            <a href="index.php?page=reports&amp;action=export_csv&amp;period=<?= urlencode($periodInfo['period_type']) ?>&amp;date=<?= urlencode($periodInfo['ref_date']) ?>" class="btn btn-secondary btn-sm">
-                ⬇ <?= e(t('rep_export_csv')) ?>
-            </a>
-        </div>
-    </div>
-
-    <div class="grid-2" style="gap: 1.25rem; align-items: start;">
-        <div>
-            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;"><?= e(t('rep_accounting_profit')) ?></h3>
-            <div class="table-responsive">
-            <table class="table table-summary">
-                <tbody>
-                    <tr><td><?= e(t('rep_revenue')) ?></td><td class="text-right"><strong><?= e(format_money($statement['revenue'])) ?></strong></td></tr>
-                    <tr><td>- <?= e(t('rep_cogs')) ?></td><td class="text-right text-danger">- <?= e(format_money($statement['cogs'])) ?></td></tr>
-                    <tr><td>- <?= e(t('pos_discount')) ?></td><td class="text-right text-danger">- <?= e(format_money($statement['discounts'])) ?></td></tr>
-                    <tr><td>- <?= e(t('rep_returns')) ?></td><td class="text-right text-danger">- <?= e(format_money($statement['returns'])) ?></td></tr>
-                    <tr><td><strong><?= e(t('dash_gross_profit')) ?></strong></td><td class="text-right"><strong><?= e(format_money($statement['gross_profit'])) ?></strong></td></tr>
-                    <tr><td>- <?= e(t('rep_operating_expenses')) ?></td><td class="text-right text-danger">- <?= e(format_money($statement['operating_expenses'])) ?></td></tr>
-                    <tr style="border-top: 2px solid rgba(255,255,255,0.2); font-size: 1.1rem;">
-                        <td><strong><?= e(t('dash_net_profit')) ?></strong></td>
-                        <td class="text-right"><strong class="<?= $statement['net_profit'] >= 0 ? 'text-success' : 'text-danger' ?>"><?= e(format_money($statement['net_profit'])) ?></strong></td>
-                    </tr>
-                </tbody>
-            </table>
+<!-- ===== 0. Clickable Daily Net Revenue Summary Card (Opens Full Report Modal) ===== -->
+<?php
+$todayNetRevenue = (float)($todayStatement['net_sales'] ?? 0.0);
+$todayNetProfit  = (float)($todayStatement['net_profit'] ?? 0.0);
+$todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
+?>
+<div class="mb-2">
+    <button type="button"
+            class="stat-card ef-clickable-card"
+            data-open-dialog="daily-profit-report-dialog"
+            aria-haspopup="dialog"
+            aria-controls="daily-profit-report-dialog"
+            style="width: 100%; text-align: left;">
+        <div class="d-flex flex-wrap justify-between align-center gap-1">
+            <div>
+                <span class="stat-label">Daily Net Revenue</span>
+                <span class="stat-value" style="color: var(--brand-emerald, #047857); display: block; margin-top: .2rem;">
+                    <?= e(format_money($todayNetRevenue)) ?>
+                </span>
+            </div>
+            <div style="text-align: right;">
+                <span class="stat-label" style="display: block;">Net Profit</span>
+                <span class="stat-value <?= $todayProfitClass ?>" style="font-size: 1.25rem; display: block; margin-top: .2rem;">
+                    <?= e(format_money($todayNetProfit)) ?>
+                </span>
             </div>
         </div>
-
-        <div>
-            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;"><?= e(t('rep_collections_separate')) ?></h3>
-            <div class="table-responsive">
-            <table class="table table-summary">
-                <tbody>
-                    <tr><td><?= e(t('dash_cash_received')) ?></td><td class="text-right"><?= e(format_money($statement['cash_received'])) ?></td></tr>
-                    <tr><td><?= e(t('dash_bkash_received')) ?></td><td class="text-right"><?= e(format_money($statement['bkash_received'])) ?></td></tr>
-                    <tr><td><?= e(t('dash_nagad_received')) ?></td><td class="text-right"><?= e(format_money($statement['nagad_received'])) ?></td></tr>
-                    <tr><td><?= e(t('pm_bank')) ?></td><td class="text-right"><?= e(format_money($statement['bank_received'])) ?></td></tr>
-                    <tr><td><?= e(t('dash_credit_sales')) ?></td><td class="text-right text-danger"><?= e(format_money($statement['credit_sales_baki'])) ?></td></tr>
-                    <tr><td><?= e(t('dash_customer_joma')) ?></td><td class="text-right text-success"><?= e(format_money($statement['customer_joma'])) ?></td></tr>
-                    <tr><td><strong><?= e(t('dash_total_outstanding')) ?></strong></td><td class="text-right"><strong><?= e(format_money($statement['total_outstanding'])) ?></strong></td></tr>
-                </tbody>
-            </table>
-            </div>
-        </div>
-    </div>
-
-    <div class="grid-2 mt-2" style="gap: 1.25rem; align-items: start;">
-        <div>
-            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">🏆 <?= e(t('rep_best_selling')) ?></h3>
-            <?php if (empty($productPerf['best_selling'])): ?>
-                <p class="text-muted"><?= e(t('pos_no_sales')) ?></p>
-            <?php else: ?>
-                <table class="table">
-                    <thead><tr><th><?= e(t('product_name')) ?></th><th class="text-right"><?= e(t('pos_qty')) ?></th><th class="text-right"><?= e(t('amount')) ?></th></tr></thead>
-                    <tbody>
-                        <?php foreach ($productPerf['best_selling'] as $bp): ?>
-                            <tr>
-                                <td><?= e((string)$bp['name']) ?></td>
-                                <td class="text-right"><?= e(format_qty((float)$bp['qty_sold'])) ?> <?= e(t('unit_' . (string)$bp['base_unit'])) ?></td>
-                                <td class="text-right"><?= e(format_money((float)$bp['sales_revenue'])) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php endif; ?>
-        </div>
-
-        <div>
-            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">🐢 <?= e(t('rep_slow_moving')) ?></h3>
-            <?php if (empty($productPerf['slow_moving'])): ?>
-                <p class="text-muted"><?= e(t('pos_no_products')) ?></p>
-            <?php else: ?>
-                <table class="table">
-                    <thead><tr><th><?= e(t('product_name')) ?></th><th class="text-right"><?= e(t('stock')) ?></th><th class="text-right"><?= e(t('rep_sold_qty')) ?></th></tr></thead>
-                    <tbody>
-                        <?php foreach ($productPerf['slow_moving'] as $sp): ?>
-                            <tr>
-                                <td><?= e((string)$sp['name']) ?></td>
-                                <td class="text-right"><?= e(format_qty((float)$sp['stock'])) ?></td>
-                                <td class="text-right"><?= e(format_qty((float)$sp['qty_sold'])) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php endif; ?>
-        </div>
-    </div>
-
-    <div class="grid-2 mt-2" style="gap: 1.25rem; align-items: start;">
-        <div>
-            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">💸 <?= e(t('rep_expense_breakdown')) ?></h3>
-            <?php if (empty($expenseBreakdown)): ?>
-                <p class="text-muted"><?= e(t('exp_none')) ?></p>
-            <?php else: ?>
-                <table class="table">
-                    <thead><tr><th><?= e(t('exp_category')) ?></th><th class="text-right"><?= e(t('amount')) ?></th></tr></thead>
-                    <tbody>
-                        <?php foreach ($expenseBreakdown as $eb): ?>
-                            <tr>
-                                <td><?= e(t('exp_cat_' . $eb['category'])) ?> (<?= (int)$eb['entry_count'] ?>)</td>
-                                <td class="text-right"><?= e(format_money((float)$eb['total_amount'])) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            <?php endif; ?>
-        </div>
-
-        <div>
-            <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">📅 <?= e(t('rep_profit_trends')) ?></h3>
-            <table class="table">
-                <thead><tr><th><?= e(t('date')) ?></th><th class="text-right"><?= e(t('rep_net_sales')) ?></th><th class="text-right"><?= e(t('dash_net_profit')) ?></th></tr></thead>
-                <tbody>
-                    <?php foreach ($profitTrends as $pt): ?>
-                        <tr>
-                            <td><?= e($pt['date']) ?></td>
-                            <td class="text-right"><?= e(format_money((float)$pt['net_sales'])) ?></td>
-                            <td class="text-right"><strong class="<?= $pt['net_profit'] >= 0 ? 'text-success' : 'text-danger' ?>"><?= e(format_money((float)$pt['net_profit'])) ?></strong></td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
+        <span class="ef-card-hint text-muted text-sm" style="margin-top: .5rem; display: inline-flex; align-items: center; gap: .35rem;">
+            Click to view full daily report &rarr;
+        </span>
+    </button>
 </div>
 
 <!-- ===== 1. Page Header & Month/Year Selector ===== -->
@@ -463,3 +345,12 @@ $breakdownItems = [
         </div>
     </section>
 <?php endif; ?>
+
+<!-- ===== Native Modal Dialog: Business Profit & Performance Report ===== -->
+<dialog id="daily-profit-report-dialog"
+        class="ef-dialog ef-dialog-lg"
+        aria-labelledby="daily-profit-report-title"<?= !empty($openReportModal) ? ' data-auto-open="1"' : '' ?>>
+    <div id="daily-profit-report-content">
+        <?php require __DIR__ . '/_profit_report_body.php'; ?>
+    </div>
+</dialog>
