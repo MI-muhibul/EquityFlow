@@ -69,7 +69,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <script src="assets/js/theme-init.js"></script>
+    <script src="assets/js/theme-init.js?v=<?= (int)@filemtime(__DIR__ . '/../../assets/js/theme-init.js') ?>"></script>
     <meta name="description" content="<?= e(t('meta_description')) ?>">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='sans-serif' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
     <title><?= $htmlTitle ?></title>
@@ -82,8 +82,29 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"></noscript>
 
     <!-- DESIGN.md Dual-Theme CSS -->
-    <link rel="stylesheet" href="assets/css/style.css">
-    <script src="assets/js/ui.js" defer></script>
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= (int)@filemtime(__DIR__ . '/../../assets/css/style.css') ?>">
+    <script src="assets/js/ui.js?v=<?= (int)@filemtime(__DIR__ . '/../../assets/js/ui.js') ?>" defer></script>
+    <script type="speculationrules">
+    {
+      "prefetch": [
+        {
+          "where": {
+            "and": [
+              { "href_matches": "/index\\.php\\?page=*" },
+              { "not": { "href_matches": "*logout*" } },
+              { "not": { "href_matches": "*google-login*" } },
+              { "not": { "href_matches": "*google-callback*" } },
+              { "not": { "href_matches": "*action=*" } },
+              { "not": { "href_matches": "*lang=*" } },
+              { "not": { "href_matches": "*theme=*" } },
+              { "not": { "href_matches": "*export=*" } }
+            ]
+          },
+          "eagerness": "moderate"
+        }
+      ]
+    }
+    </script>
 </head>
 <body>
 <a href="#main-content" class="skip-link"><?= e(t('skip_to_main_content')) ?></a>

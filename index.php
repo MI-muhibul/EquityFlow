@@ -15,7 +15,7 @@ if (
 ) {
     header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 }
-header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:");
+header("Content-Security-Policy: default-src 'self'; script-src 'self' 'inline-speculation-rules'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:");
 
 /**
  * EquityFlow - Front Controller & Request Router

@@ -64,6 +64,13 @@ class Database {
                 PDO::ATTR_EMULATE_PREPARES   => false,                  // Native prepared statements only
                 PDO::ATTR_TIMEOUT            => 5,
             ];
+            if (PHP_SAPI !== 'cli') {
+                $options[PDO::ATTR_PERSISTENT] = true;
+            }
+            $initCmdConst = defined('PDO::MYSQL_ATTR_INIT_COMMAND') ? PDO::MYSQL_ATTR_INIT_COMMAND : null;
+            if ($initCmdConst !== null) {
+                $options[$initCmdConst] = "SET time_zone = '+06:00'";
+            }
 
             // Enable TLS/SSL for remote cloud MySQL (e.g. TiDB Cloud, Aiven, RDS)
             if (defined('DB_SSL') && DB_SSL === true && defined('PDO::MYSQL_ATTR_SSL_CA')) {
@@ -124,7 +131,9 @@ class Database {
                     throw $e;
                 }
             }
-            self::$instance->exec("SET time_zone = '+06:00'");
+            if ($initCmdConst === null) {
+                self::$instance->exec("SET time_zone = '+06:00'");
+            }
 
             if (defined('DB_SSL') && DB_SSL === true) {
                 self::ensureSchema(self::$instance);
@@ -154,6 +163,11 @@ class Database {
      * Auto-create database tables on an empty remote/cloud MySQL instance (e.g. TiDB Cloud).
      */
     private static function ensureSchema(PDO $pdo): void {
+        $marker = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'equityflow_schema_v1.ok';
+        if (is_file($marker)) {
+            return;
+        }
+
         $exists = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
         if (!$exists) {
             self::execSqlFile($pdo, dirname(__DIR__) . '/database/schema.sql', true);
@@ -170,6 +184,8 @@ class Database {
             }
             error_log('EquityFlow schema migrations: completed');
         }
+
+        @file_put_contents($marker, (string)time());
     }
 
     /**
