@@ -85,57 +85,32 @@ class CashBook
 
         $pdo = Database::getConnection();
 
-        // 1. Opening cash
-        $stmtOpen = $pdo->prepare(
-            'SELECT opening_cash FROM cash_book_daily WHERE user_id = :uid AND business_date = :bdate LIMIT 1'
-        );
-        $stmtOpen->execute([':uid' => $userId, ':bdate' => $bDate]);
-        $openRow     = $stmtOpen->fetchColumn();
-        $openingCash = number_format($openRow !== false ? (float)$openRow : 0.0, 2, '.', '');
-
-        // 2. Physical cash sales (Quick Sale payment_method = 'cash' & status = 'completed')
-        $stmtCashSales = $pdo->prepare(
-            'SELECT COALESCE(SUM(total_amount), 0.00)
-             FROM quick_sales
-             WHERE user_id = :uid AND status = "completed" AND payment_method = "cash"
-               AND created_at BETWEEN :start AND :end'
-        );
-        $stmtCashSales->execute([':uid' => $userId, ':start' => $start, ':end' => $end]);
-        $cashSales = number_format((float)$stmtCashSales->fetchColumn(), 2, '.', '');
-
-        // 3. Cash customer payments (transactions type = 'payment' & payment_method = 'cash')
-        $stmtCashPay = $pdo->prepare(
-            'SELECT COALESCE(SUM(t.amount), 0.00)
-             FROM transactions t
-             JOIN customers c ON t.cust_id = c.cust_id
-             WHERE c.user_id = :uid AND t.type = "payment" AND t.payment_method = "cash"
-               AND t.created_at BETWEEN :start AND :end'
-        );
-        $stmtCashPay->execute([':uid' => $userId, ':start' => $start, ':end' => $end]);
-        $cashPayments = number_format((float)$stmtCashPay->fetchColumn(), 2, '.', '');
-
-        // 4. Cash expenses (expenses payment_method = 'cash')
-        $stmtExp = $pdo->prepare(
-            'SELECT COALESCE(SUM(amount), 0.00)
-             FROM expenses
-             WHERE user_id = :uid AND payment_method = "cash" AND expense_date = :bdate'
-        );
-        $stmtExp->execute([':uid' => $userId, ':bdate' => $bDate]);
-        $cashExpenses = number_format((float)$stmtExp->fetchColumn(), 2, '.', '');
-
-        // 5. Refunds & Withdrawals
-        $stmtEnt = $pdo->prepare(
+        // Consolidated single round-trip query for all 5 Daily Cash Book components
+        $stmt = $pdo->prepare(
             'SELECT
-                COALESCE(SUM(CASE WHEN entry_type = "refund" THEN amount ELSE 0 END), 0.00) AS refunds,
-                COALESCE(SUM(CASE WHEN entry_type = "withdrawal" THEN amount ELSE 0 END), 0.00) AS withdrawals
-             FROM cash_book_entries
-             WHERE user_id = :uid AND business_date = :bdate'
+                COALESCE((SELECT opening_cash FROM cash_book_daily WHERE user_id = ? AND business_date = ? LIMIT 1), 0.00) AS opening_cash,
+                COALESCE((SELECT SUM(total_amount) FROM quick_sales WHERE user_id = ? AND status = "completed" AND payment_method = "cash" AND created_at BETWEEN ? AND ?), 0.00) AS cash_sales,
+                COALESCE((SELECT SUM(t.amount) FROM transactions t JOIN customers c ON t.cust_id = c.cust_id WHERE c.user_id = ? AND t.type = "payment" AND t.payment_method = "cash" AND t.created_at BETWEEN ? AND ?), 0.00) AS cash_payments,
+                COALESCE((SELECT SUM(amount) FROM expenses WHERE user_id = ? AND payment_method = "cash" AND expense_date = ?), 0.00) AS cash_expenses,
+                COALESCE((SELECT SUM(CASE WHEN entry_type = "refund" THEN amount ELSE 0 END) FROM cash_book_entries WHERE user_id = ? AND business_date = ?), 0.00) AS refunds,
+                COALESCE((SELECT SUM(CASE WHEN entry_type = "withdrawal" THEN amount ELSE 0 END) FROM cash_book_entries WHERE user_id = ? AND business_date = ?), 0.00) AS withdrawals'
         );
-        $stmtEnt->execute([':uid' => $userId, ':bdate' => $bDate]);
-        $ent = $stmtEnt->fetch();
+        $stmt->execute([
+            $userId, $bDate,
+            $userId, $start, $end,
+            $userId, $start, $end,
+            $userId, $bDate,
+            $userId, $bDate,
+            $userId, $bDate,
+        ]);
+        $row = $stmt->fetch() ?: [];
 
-        $refunds     = number_format((float)($ent['refunds'] ?? 0.0), 2, '.', '');
-        $withdrawals = number_format((float)($ent['withdrawals'] ?? 0.0), 2, '.', '');
+        $openingCash  = number_format((float)($row['opening_cash'] ?? 0.0), 2, '.', '');
+        $cashSales    = number_format((float)($row['cash_sales'] ?? 0.0), 2, '.', '');
+        $cashPayments = number_format((float)($row['cash_payments'] ?? 0.0), 2, '.', '');
+        $cashExpenses = number_format((float)($row['cash_expenses'] ?? 0.0), 2, '.', '');
+        $refunds      = number_format((float)($row['refunds'] ?? 0.0), 2, '.', '');
+        $withdrawals  = number_format((float)($row['withdrawals'] ?? 0.0), 2, '.', '');
 
         // Closing Cash = Opening + Cash Sales + Cash Payments - Cash Expenses - Refunds - Withdrawals
         $inflow      = bcadd(bcadd($openingCash, $cashSales, 2), $cashPayments, 2);

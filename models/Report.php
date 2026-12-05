@@ -367,28 +367,36 @@ class Report
         $stmtDirectCredit->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
         $dc = $stmtDirectCredit->fetch();
 
-        // 3. COGS from completed Quick Sales + direct sale_items
-        $stmtQsCogs = $pdo->prepare(
-            "SELECT COALESCE(SUM(qsi.unit_cost * qsi.qty), 0.00)
-             FROM quick_sale_items qsi
-             JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
-             WHERE qs.user_id = :uid AND qs.status = 'completed'
-               AND qs.created_at BETWEEN :s AND :e"
+        // 3, 5, 6, 7. Batched scalar aggregates in a single round-trip (COGS, expenses, refunds, outstanding)
+        $stmtAgg = $pdo->prepare(
+            "SELECT
+                COALESCE((SELECT SUM(qsi.unit_cost * qsi.qty)
+                          FROM quick_sale_items qsi
+                          JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+                          WHERE qs.user_id = ? AND qs.status = 'completed' AND qs.created_at BETWEEN ? AND ?), 0.00) AS qs_cogs,
+                COALESCE((SELECT SUM(si.unit_cost * si.qty)
+                          FROM sale_items si
+                          JOIN transactions t ON si.txn_id = t.txn_id
+                          JOIN customers c ON t.cust_id = c.cust_id
+                          LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+                          WHERE c.user_id = ? AND t.type = 'credit' AND qs.sale_id IS NULL AND t.created_at BETWEEN ? AND ?), 0.00) AS direct_cogs,
+                COALESCE((SELECT SUM(amount) FROM expenses WHERE user_id = ? AND expense_date BETWEEN ? AND ?), 0.00) AS operating_expenses,
+                COALESCE((SELECT SUM(amount) FROM cash_book_entries WHERE user_id = ? AND entry_type = 'refund' AND business_date BETWEEN ? AND ?), 0.00) AS cb_refunds,
+                COALESCE((SELECT SUM(balance) FROM customers WHERE user_id = ? AND deleted_at IS NULL AND balance > 0), 0.00) AS total_outstanding"
         );
-        $stmtQsCogs->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
-        $qsCogs = number_format((float)$stmtQsCogs->fetchColumn(), 2, '.', '');
-
-        $stmtDirectCogs = $pdo->prepare(
-            "SELECT COALESCE(SUM(si.unit_cost * si.qty), 0.00)
-             FROM sale_items si
-             JOIN transactions t ON si.txn_id = t.txn_id
-             JOIN customers c ON t.cust_id = c.cust_id
-             LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
-             WHERE c.user_id = :uid AND t.type = 'credit' AND qs.sale_id IS NULL
-               AND t.created_at BETWEEN :s AND :e"
-        );
-        $stmtDirectCogs->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
-        $directCogs = number_format((float)$stmtDirectCogs->fetchColumn(), 2, '.', '');
+        $stmtAgg->execute([
+            $userId, $startTs, $endTs,
+            $userId, $startTs, $endTs,
+            $userId, $startDate, $endDate,
+            $userId, $startDate, $endDate,
+            $userId,
+        ]);
+        $agg = $stmtAgg->fetch() ?: [];
+        $qsCogs            = number_format((float)($agg['qs_cogs'] ?? 0.0), 2, '.', '');
+        $directCogs        = number_format((float)($agg['direct_cogs'] ?? 0.0), 2, '.', '');
+        $operatingExpenses = number_format((float)($agg['operating_expenses'] ?? 0.0), 2, '.', '');
+        $cbRefunds         = number_format((float)($agg['cb_refunds'] ?? 0.0), 2, '.', '');
+        $totalOutstanding  = number_format((float)($agg['total_outstanding'] ?? 0.0), 2, '.', '');
 
         // 4. Customer collections (joma) by payment method
         $stmtPay = $pdo->prepare(
@@ -406,30 +414,6 @@ class Report
         );
         $stmtPay->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
         $pay = $stmtPay->fetch();
-
-        // 5. Operating expenses
-        $stmtExp = $pdo->prepare(
-            "SELECT COALESCE(SUM(amount), 0.00) FROM expenses
-             WHERE user_id = :uid AND expense_date BETWEEN :sd AND :ed"
-        );
-        $stmtExp->execute([':uid' => $userId, ':sd' => $startDate, ':ed' => $endDate]);
-        $operatingExpenses = number_format((float)$stmtExp->fetchColumn(), 2, '.', '');
-
-        // 6. Cash book refunds
-        $stmtRef = $pdo->prepare(
-            "SELECT COALESCE(SUM(amount), 0.00) FROM cash_book_entries
-             WHERE user_id = :uid AND entry_type = 'refund' AND business_date BETWEEN :sd AND :ed"
-        );
-        $stmtRef->execute([':uid' => $userId, ':sd' => $startDate, ':ed' => $endDate]);
-        $cbRefunds = number_format((float)$stmtRef->fetchColumn(), 2, '.', '');
-
-        // 7. Live customer outstanding
-        $stmtOut = $pdo->prepare(
-            "SELECT COALESCE(SUM(balance), 0.00) FROM customers
-             WHERE user_id = :uid AND deleted_at IS NULL AND balance > 0"
-        );
-        $stmtOut->execute([':uid' => $userId]);
-        $totalOutstanding = number_format((float)$stmtOut->fetchColumn(), 2, '.', '');
 
         // Accounting Profit Formula: Revenue - COGS - Discounts - Returns - Operating Expenses = Net Profit
         $revenue   = bcadd(number_format((float)$qs['gross_revenue'], 2, '.', ''), number_format((float)$dc['direct_gross'], 2, '.', ''), 2);

@@ -90,7 +90,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
         {
           "where": {
             "and": [
-              { "href_matches": "/index\\.php\\?page=*" },
+              { "href_matches": "/*\\?page=*" },
               { "not": { "href_matches": "*logout*" } },
               { "not": { "href_matches": "*google-login*" } },
               { "not": { "href_matches": "*google-callback*" } },
@@ -100,7 +100,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
               { "not": { "href_matches": "*export=*" } }
             ]
           },
-          "eagerness": "moderate"
+          "eagerness": "eager"
         }
       ]
     }
