@@ -4,9 +4,9 @@ declare(strict_types=1);
 /**
  * views/auth/login.php
  * -----------------------------------------------------------------------------
- * Shop Owner Sign In View — Emerald Merchant & Warm Ledger Theme
+ * Shop Owner Sign In View — Minimalistic Emerald Merchant & Warm Ledger Theme
  * - Canvas: #FAF9F6 | Surface: #FFFFFF | Accent: #047857
- * - Scoped strictly to login page (does not affect any other view)
+ * - Scoped strictly to login page (hides navbar/footer for focused sign-in)
  * - Semantic HTML5 & CSS3 with shared progressive enhancement
  * - CSRF defense token & Google OAuth 2.0 CTA button
  * -----------------------------------------------------------------------------
@@ -19,7 +19,7 @@ require_once __DIR__ . '/../layout/header.php';
 ?>
 
 <style>
-    /* Scoped Emerald Merchant & Warm Ledger Palette (Login Page Only) */
+    /* Scoped Minimalistic Emerald Merchant & Warm Ledger (Login Page Only) */
     body:has(.ledger-auth-shell) {
         background: #FAF9F6 !important;
         color: #1C1917;
@@ -32,13 +32,26 @@ require_once __DIR__ . '/../layout/header.php';
         color: #F1F5F9;
     }
 
+    body:has(.ledger-auth-shell) .app-header,
+    body:has(.ledger-auth-shell) .app-footer {
+        display: none !important;
+    }
+
+    body:has(.ledger-auth-shell) main.main-wrap {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 1rem;
+    }
+
     .ledger-auth-shell {
         --la-canvas:       #FAF9F6;
         --la-surface:      #FFFFFF;
         --la-surface-soft: #F5F4F0;
         --la-accent:       #047857;
         --la-accent-hover: #065F46;
-        --la-accent-soft:  #ECFDF5;
         --la-text:         #1C1917;
         --la-muted:        #57534E;
         --la-border:       #E7E5E4;
@@ -46,12 +59,8 @@ require_once __DIR__ . '/../layout/header.php';
         --la-shadow:       0 12px 32px -12px rgba(28, 25, 23, 0.08), 0 2px 6px rgba(28, 25, 23, 0.04);
 
         width: 100%;
-        max-width: 980px;
-        margin: 1.5rem auto 2.5rem;
-        display: grid;
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 440px);
-        gap: 2rem;
-        align-items: center;
+        max-width: 440px;
+        margin: 0 auto;
     }
 
     html[data-theme="dark"] .ledger-auth-shell {
@@ -60,7 +69,6 @@ require_once __DIR__ . '/../layout/header.php';
         --la-surface-soft: #232B38;
         --la-accent:       #059669;
         --la-accent-hover: #047857;
-        --la-accent-soft:  rgba(4, 120, 87, 0.22);
         --la-text:         #F8FAFC;
         --la-muted:        #94A3B8;
         --la-border:       rgba(248, 250, 252, 0.12);
@@ -68,145 +76,6 @@ require_once __DIR__ . '/../layout/header.php';
         --la-shadow:       0 16px 36px -12px rgba(0, 0, 0, 0.45);
     }
 
-    /* Left Merchant Ledger Showcase */
-    .ledger-showcase {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-        padding: 0.5rem 0;
-    }
-
-    .ledger-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: fit-content;
-        padding: 0.35rem 0.85rem;
-        border-radius: 999px;
-        background: var(--la-accent-soft);
-        color: var(--la-accent);
-        border: 1px solid rgba(4, 120, 87, 0.18);
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-    }
-    html[data-theme="dark"] .ledger-badge {
-        color: #6EE7B7;
-        border-color: rgba(110, 231, 183, 0.25);
-    }
-
-    .ledger-badge-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--la-accent);
-    }
-
-    .ledger-showcase-title {
-        font-size: clamp(1.65rem, 2.5vw, 2.1rem);
-        font-weight: 700;
-        line-height: 1.25;
-        color: var(--la-text) !important;
-        -webkit-text-fill-color: var(--la-text) !important;
-        margin: 0;
-    }
-
-    .ledger-showcase-desc {
-        font-size: 0.96rem;
-        line-height: 1.65;
-        color: var(--la-muted);
-        margin: 0;
-        max-width: 44ch;
-    }
-
-    .ledger-preview-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.85rem;
-    }
-
-    .ledger-mini-card {
-        background: var(--la-surface);
-        border: 1px solid var(--la-border);
-        border-radius: 16px;
-        padding: 1rem 1.1rem;
-        box-shadow: var(--la-shadow);
-    }
-
-    .ledger-mini-card.is-emerald {
-        grid-column: 1 / -1;
-        background: #047857;
-        border-color: #047857;
-        color: #FFFFFF;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-    }
-
-    .ledger-mini-label {
-        font-size: 0.72rem;
-        font-weight: 600;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--la-muted);
-        display: block;
-        margin-bottom: 0.3rem;
-    }
-
-    .ledger-mini-card.is-emerald .ledger-mini-label {
-        color: rgba(255, 255, 255, 0.85);
-    }
-
-    .ledger-mini-value {
-        font-size: 1.35rem;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-        line-height: 1.2;
-        display: block;
-    }
-
-    .ledger-mini-value.is-due { color: #DC2626; }
-    .ledger-mini-value.is-payable { color: #0284C7; }
-    .ledger-mini-card.is-emerald .ledger-mini-value { color: #FFFFFF; }
-    html[data-theme="dark"] .ledger-mini-value.is-due { color: #F87171; }
-    html[data-theme="dark"] .ledger-mini-value.is-payable { color: #38BDF8; }
-
-    .ledger-mini-pill {
-        display: inline-flex;
-        align-items: center;
-        padding: 0.25rem 0.65rem;
-        border-radius: 999px;
-        font-size: 0.74rem;
-        font-weight: 600;
-        background: rgba(255, 255, 255, 0.16);
-        color: #FFFFFF;
-        white-space: nowrap;
-    }
-
-    .ledger-trust-list {
-        list-style: none;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.6rem 1.15rem;
-        padding: 0;
-        margin: 0.25rem 0 0;
-        font-size: 0.85rem;
-        color: var(--la-muted);
-    }
-
-    .ledger-trust-list li {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-    }
-
-    .ledger-check {
-        color: var(--la-accent);
-        font-weight: 700;
-    }
-
-    /* Right Auth Surface Card */
     .ledger-auth-card {
         background: var(--la-surface) !important;
         border: 1px solid var(--la-border) !important;
@@ -274,7 +143,6 @@ require_once __DIR__ . '/../layout/header.php';
         line-height: 1.5;
     }
 
-    /* Google CTA */
     .ledger-auth-card .btn-google {
         background: var(--la-surface);
         color: var(--la-text);
@@ -292,7 +160,6 @@ require_once __DIR__ . '/../layout/header.php';
         box-shadow: 0 2px 6px rgba(28, 25, 23, 0.07);
     }
 
-    /* Divider */
     .ledger-auth-card .auth-divider {
         margin: 1.25rem 0;
     }
@@ -308,7 +175,6 @@ require_once __DIR__ . '/../layout/header.php';
         font-weight: 600;
     }
 
-    /* Form Controls */
     .ledger-auth-card .form-group {
         margin-bottom: 1.05rem;
     }
@@ -339,7 +205,6 @@ require_once __DIR__ . '/../layout/header.php';
         box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.16);
     }
 
-    /* Primary Emerald Submit */
     .ledger-auth-card .btn-ledger-primary {
         background: #047857 !important;
         color: #FFFFFF !important;
@@ -360,7 +225,6 @@ require_once __DIR__ . '/../layout/header.php';
         transform: translateY(-1px);
     }
 
-    /* Footer Switch */
     .ledger-auth-footer {
         margin-top: 1.4rem;
         padding-top: 1.15rem;
@@ -385,58 +249,14 @@ require_once __DIR__ . '/../layout/header.php';
         text-decoration: underline;
     }
 
-    @media (max-width: 900px) {
-        .ledger-auth-shell {
-            grid-template-columns: minmax(0, 1fr);
-            max-width: 460px;
-            margin-top: 1rem;
-        }
-        .ledger-showcase {
-            display: none;
-        }
+    @media (max-width: 480px) {
         .ledger-auth-card {
-            padding: 1.75rem 1.4rem;
+            padding: 1.75rem 1.35rem;
         }
     }
 </style>
 
 <section class="ledger-auth-shell" aria-label="<?= e(t('sign_in')) ?>">
-    <!-- Left Visual Panel: Emerald Merchant & Warm Ledger -->
-    <div class="ledger-showcase" aria-hidden="true">
-        <span class="ledger-badge">
-            <span class="ledger-badge-dot"></span>
-            <span><?= e(t('app_name')) ?> &bull; Digital Khata</span>
-        </span>
-
-        <h2 class="ledger-showcase-title"><?= e(t('login_title')) ?></h2>
-        <p class="ledger-showcase-desc"><?= e(t('login_subtitle')) ?></p>
-
-        <div class="ledger-preview-grid">
-            <div class="ledger-mini-card">
-                <span class="ledger-mini-label">Total Receivable</span>
-                <span class="ledger-mini-value is-due">৳ 63,600</span>
-            </div>
-            <div class="ledger-mini-card">
-                <span class="ledger-mini-label">Total Payable</span>
-                <span class="ledger-mini-value is-payable">৳ 20,900</span>
-            </div>
-            <div class="ledger-mini-card is-emerald">
-                <div>
-                    <span class="ledger-mini-label">Cash in Hand</span>
-                    <span class="ledger-mini-value">৳ 41,200</span>
-                </div>
-                <span class="ledger-mini-pill">Synced &amp; Backed Up</span>
-            </div>
-        </div>
-
-        <ul class="ledger-trust-list">
-            <li><span class="ledger-check">&#10003;</span> Multi-tenant shop ledger</li>
-            <li><span class="ledger-check">&#10003;</span> Instant POS &amp; Baki tracking</li>
-            <li><span class="ledger-check">&#10003;</span> Bangla &amp; English ready</li>
-        </ul>
-    </div>
-
-    <!-- Right Surface Card: Sign In Form -->
     <div class="ledger-auth-card">
         <div class="ledger-auth-header">
             <div class="ledger-brand-row">

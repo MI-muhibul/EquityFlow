@@ -4,9 +4,9 @@ declare(strict_types=1);
 /**
  * views/auth/signup.php
  * -----------------------------------------------------------------------------
- * Shop Owner Registration View — Emerald Merchant & Warm Ledger Theme
+ * Shop Owner Registration View — Minimalistic Emerald Merchant & Warm Ledger Theme
  * - Canvas: #FAF9F6 | Surface: #FFFFFF | Accent: #047857
- * - Scoped strictly to register page (does not affect any other view)
+ * - Scoped strictly to register page (hides navbar/footer for focused signup)
  * - Semantic HTML5 & CSS3 with shared progressive enhancement
  * - CSRF defense token, input retention, & Google OAuth 2.0 CTA button
  * -----------------------------------------------------------------------------
@@ -19,7 +19,7 @@ require_once __DIR__ . '/../layout/header.php';
 ?>
 
 <style>
-    /* Scoped Emerald Merchant & Warm Ledger Palette (Register Page Only) */
+    /* Scoped Minimalistic Emerald Merchant & Warm Ledger (Register Page Only) */
     body:has(.ledger-auth-shell) {
         background: #FAF9F6 !important;
         color: #1C1917;
@@ -32,13 +32,26 @@ require_once __DIR__ . '/../layout/header.php';
         color: #F1F5F9;
     }
 
+    body:has(.ledger-auth-shell) .app-header,
+    body:has(.ledger-auth-shell) .app-footer {
+        display: none !important;
+    }
+
+    body:has(.ledger-auth-shell) main.main-wrap {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 1rem;
+    }
+
     .ledger-auth-shell {
         --la-canvas:       #FAF9F6;
         --la-surface:      #FFFFFF;
         --la-surface-soft: #F5F4F0;
         --la-accent:       #047857;
         --la-accent-hover: #065F46;
-        --la-accent-soft:  #ECFDF5;
         --la-text:         #1C1917;
         --la-muted:        #57534E;
         --la-border:       #E7E5E4;
@@ -46,12 +59,8 @@ require_once __DIR__ . '/../layout/header.php';
         --la-shadow:       0 12px 32px -12px rgba(28, 25, 23, 0.08), 0 2px 6px rgba(28, 25, 23, 0.04);
 
         width: 100%;
-        max-width: 1000px;
-        margin: 1.5rem auto 2.5rem;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
-        gap: 2rem;
-        align-items: start;
+        max-width: 460px;
+        margin: 0 auto;
     }
 
     html[data-theme="dark"] .ledger-auth-shell {
@@ -60,7 +69,6 @@ require_once __DIR__ . '/../layout/header.php';
         --la-surface-soft: #232B38;
         --la-accent:       #059669;
         --la-accent-hover: #047857;
-        --la-accent-soft:  rgba(4, 120, 87, 0.22);
         --la-text:         #F8FAFC;
         --la-muted:        #94A3B8;
         --la-border:       rgba(248, 250, 252, 0.12);
@@ -68,129 +76,6 @@ require_once __DIR__ . '/../layout/header.php';
         --la-shadow:       0 16px 36px -12px rgba(0, 0, 0, 0.45);
     }
 
-    /* Left Merchant Ledger Showcase */
-    .ledger-showcase {
-        display: flex;
-        flex-direction: column;
-        gap: 1.25rem;
-        padding: 1.25rem 0;
-        position: sticky;
-        top: 5.5rem;
-    }
-
-    .ledger-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        width: fit-content;
-        padding: 0.35rem 0.85rem;
-        border-radius: 999px;
-        background: var(--la-accent-soft);
-        color: var(--la-accent);
-        border: 1px solid rgba(4, 120, 87, 0.18);
-        font-size: 0.8rem;
-        font-weight: 600;
-        letter-spacing: 0.01em;
-    }
-    html[data-theme="dark"] .ledger-badge {
-        color: #6EE7B7;
-        border-color: rgba(110, 231, 183, 0.25);
-    }
-
-    .ledger-badge-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--la-accent);
-    }
-
-    .ledger-showcase-title {
-        font-size: clamp(1.65rem, 2.4vw, 2.05rem);
-        font-weight: 700;
-        line-height: 1.25;
-        color: var(--la-text) !important;
-        -webkit-text-fill-color: var(--la-text) !important;
-        margin: 0;
-    }
-
-    .ledger-showcase-desc {
-        font-size: 0.95rem;
-        line-height: 1.65;
-        color: var(--la-muted);
-        margin: 0;
-        max-width: 44ch;
-    }
-
-    .ledger-preview-panel {
-        background: var(--la-surface);
-        border: 1px solid var(--la-border);
-        border-radius: 18px;
-        padding: 1.15rem 1.25rem;
-        box-shadow: var(--la-shadow);
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
-    }
-
-    .ledger-preview-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid var(--la-border);
-    }
-
-    .ledger-preview-row:last-child {
-        padding-bottom: 0;
-        border-bottom: none;
-    }
-
-    .ledger-preview-shop strong {
-        display: block;
-        font-size: 0.92rem;
-        color: var(--la-text);
-    }
-
-    .ledger-preview-shop span {
-        display: block;
-        font-size: 0.78rem;
-        color: var(--la-muted);
-    }
-
-    .ledger-preview-amt {
-        font-size: 0.95rem;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-        text-align: right;
-    }
-
-    .ledger-preview-amt.is-due { color: #DC2626; }
-    .ledger-preview-amt.is-payable { color: #0284C7; }
-    .ledger-preview-amt.is-cash { color: #047857; }
-    html[data-theme="dark"] .ledger-preview-amt.is-due { color: #F87171; }
-    html[data-theme="dark"] .ledger-preview-amt.is-payable { color: #38BDF8; }
-    html[data-theme="dark"] .ledger-preview-amt.is-cash { color: #34D399; }
-
-    .ledger-emerald-strip {
-        background: #047857;
-        color: #FFFFFF;
-        border-radius: 14px;
-        padding: 0.95rem 1.15rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        font-size: 0.86rem;
-        font-weight: 500;
-    }
-
-    .ledger-emerald-strip strong {
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-    }
-
-    /* Right Auth Surface Card */
     .ledger-auth-card {
         background: var(--la-surface) !important;
         border: 1px solid var(--la-border) !important;
@@ -364,63 +249,14 @@ require_once __DIR__ . '/../layout/header.php';
         text-decoration: underline;
     }
 
-    @media (max-width: 900px) {
-        .ledger-auth-shell {
-            grid-template-columns: minmax(0, 1fr);
-            max-width: 470px;
-            margin-top: 1rem;
-        }
-        .ledger-showcase {
-            display: none;
-        }
+    @media (max-width: 480px) {
         .ledger-auth-card {
-            padding: 1.75rem 1.4rem;
+            padding: 1.75rem 1.35rem;
         }
     }
 </style>
 
 <section class="ledger-auth-shell" aria-label="<?= e(t('sign_up')) ?>">
-    <!-- Left Visual Panel: Emerald Merchant & Warm Ledger -->
-    <div class="ledger-showcase" aria-hidden="true">
-        <span class="ledger-badge">
-            <span class="ledger-badge-dot"></span>
-            <span><?= e(t('app_name')) ?> &bull; Traditional Khata Feel</span>
-        </span>
-
-        <h2 class="ledger-showcase-title"><?= e(t('signup_title')) ?></h2>
-        <p class="ledger-showcase-desc"><?= e(t('signup_subtitle')) ?></p>
-
-        <div class="ledger-preview-panel">
-            <div class="ledger-preview-row">
-                <div class="ledger-preview-shop">
-                    <strong>Rahim General Store</strong>
-                    <span>Customer &amp; Baki Ledger</span>
-                </div>
-                <span class="ledger-preview-amt is-due">৳ 18,500</span>
-            </div>
-            <div class="ledger-preview-row">
-                <div class="ledger-preview-shop">
-                    <strong>Karim Traders</strong>
-                    <span>Wholesale Supplier Payable</span>
-                </div>
-                <span class="ledger-preview-amt is-payable">৳ 12,400</span>
-            </div>
-            <div class="ledger-preview-row">
-                <div class="ledger-preview-shop">
-                    <strong>Daily Cash Book</strong>
-                    <span>Cash, bKash &amp; Nagad</span>
-                </div>
-                <span class="ledger-preview-amt is-cash">৳ 41,200</span>
-            </div>
-        </div>
-
-        <div class="ledger-emerald-strip">
-            <span>Free isolated shop workspace</span>
-            <strong>100% Cloud Backed Up</strong>
-        </div>
-    </div>
-
-    <!-- Right Surface Card: Registration Form -->
     <div class="ledger-auth-card">
         <div class="ledger-auth-header">
             <div class="ledger-brand-row">
