@@ -170,11 +170,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
 
         <!-- Top-Right Controls (Burger Menu Only; Language & Theme Inside Drawer) -->
         <div class="header-actions">
-            <?php
-            $nextTheme           = $currentTheme === 'dark' ? 'light' : 'dark';
-            $themeQuery          = $_GET;
-            $themeQuery['theme'] = $nextTheme;
-            ?>
             <div class="hamburger-dropdown">
                 <button type="button" class="hamburger-btn" popovertarget="nav-menu" aria-controls="nav-menu" aria-label="<?= e(t('menu_label')) ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -212,11 +207,34 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                     <?php if ($currentLang === 'en'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
                 </a>
                 <div class="menu-divider" role="separator"></div>
-                <a href="index.php?<?= e(http_build_query($themeQuery)) ?>" id="theme-toggle-menu" data-theme-choice="<?= e($nextTheme) ?>" class="menu-item" role="menuitem">
-                    <span><?= $currentTheme === 'dark' ? '☀️ ' . e(t('theme_light')) : '🌙 ' . e(t('theme_dark')) ?></span>
+                <div class="menu-section-label">
+                    &#127763; <?= e(t('theme_menu_label')) ?>
+                </div>
+                <?php
+                $lightQuery          = $_GET;
+                $lightQuery['theme'] = 'light';
+                $darkQuery           = $_GET;
+                $darkQuery['theme']  = 'dark';
+                ?>
+                <a href="index.php?<?= e(http_build_query($lightQuery)) ?>"
+                   class="menu-item<?= $currentTheme === 'light' ? ' active' : '' ?>"
+                   data-theme-option="light"
+                   role="menuitemradio"
+                   aria-checked="<?= $currentTheme === 'light' ? 'true' : 'false' ?>">
+                    <span><?= e(t('theme_light_short')) ?></span>
+                    <span class="menu-item-check" aria-hidden="true"<?= $currentTheme === 'light' ? '' : ' hidden' ?>>&#10003;</span>
+                </a>
+                <a href="index.php?<?= e(http_build_query($darkQuery)) ?>"
+                   class="menu-item<?= $currentTheme === 'dark' ? ' active' : '' ?>"
+                   data-theme-option="dark"
+                   role="menuitemradio"
+                   aria-checked="<?= $currentTheme === 'dark' ? 'true' : 'false' ?>">
+                    <span><?= e(t('theme_dark_short')) ?></span>
+                    <span class="menu-item-check" aria-hidden="true"<?= $currentTheme === 'dark' ? '' : ' hidden' ?>>&#10003;</span>
                 </a>
 
                 <?php if ($isLoggedIn): ?>
+                    <div class="menu-divider" role="separator"></div>
                     <a href="index.php?page=settings" class="menu-item<?= navClass('settings', $activePage) ?>" role="menuitem">
                         <span>&#9881;&#65039; <?= e(t('nav_settings')) ?></span>
                     </a>
