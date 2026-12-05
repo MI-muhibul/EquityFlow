@@ -132,12 +132,13 @@ class Report
         ];
         $periodLabel = $monthNames[$month] . ' ' . $year;
 
-        // 6. Save snapshot into reports table (skip future months; wrap in single transaction)
-        $currentYear  = (int) date('Y');
-        $currentMonth = (int) date('n');
-        $isFutureMonth = ($year > $currentYear) || ($year === $currentYear && $month > $currentMonth);
+        // 6. Save snapshot into reports table ONLY for completed months (after month end, Asia/Dhaka)
+        $dhakaNow      = new \DateTimeImmutable('now', new \DateTimeZone('Asia/Dhaka'));
+        $currentYear   = (int) $dhakaNow->format('Y');
+        $currentMonth  = (int) $dhakaNow->format('n');
+        $isCompletedMonth = ($year < $currentYear) || ($year === $currentYear && $month < $currentMonth);
 
-        if (!$isFutureMonth) {
+        if ($isCompletedMonth) {
             $records = [
                 ['credit',  $totalCredit],
                 ['payment', $totalPayments],
@@ -220,6 +221,67 @@ class Report
         unset($row);
 
         return $rows;
+    }
+
+    /**
+     * Auto-generate monthly report snapshots for all completed months (after month end, Asia/Dhaka)
+     * that do not yet have a saved snapshot in `reports`, and remove any premature in-progress month snapshot.
+     */
+    public static function ensureCompletedMonthlySnapshots(int $userId): void
+    {
+        $pdo = Database::getConnection();
+        $tz  = new \DateTimeZone('Asia/Dhaka');
+        $now = new \DateTimeImmutable('now', $tz);
+
+        $currentPeriodKey = $now->format('Y-m');
+        $lastCompleted    = $now->modify('first day of this month')->modify('-1 month');
+
+        // Clean up any premature snapshot for the current/future in-progress month
+        $stmtClean = $pdo->prepare("DELETE FROM reports WHERE user_id = :uid AND period >= :cur");
+        $stmtClean->execute([':uid' => $userId, ':cur' => $currentPeriodKey]);
+
+        // Determine earliest relevant month (earliest transaction or account creation)
+        $stmtFirst = $pdo->prepare(
+            "SELECT
+                (SELECT MIN(t.created_at) FROM transactions t JOIN customers c ON t.cust_id = c.cust_id WHERE c.user_id = :uid1) AS first_txn,
+                (SELECT created_at FROM users WHERE user_id = :uid2 LIMIT 1) AS user_created"
+        );
+        $stmtFirst->execute([':uid1' => $userId, ':uid2' => $userId]);
+        $dates = $stmtFirst->fetch() ?: [];
+
+        $candidates = array_filter([
+            $dates['first_txn'] ?? null,
+            $dates['user_created'] ?? null,
+        ]);
+        if (empty($candidates)) {
+            return;
+        }
+
+        $earliestTs = min(array_map('strtotime', $candidates));
+        if ($earliestTs === false) {
+            return;
+        }
+
+        $cursor = (new \DateTimeImmutable('@' . $earliestTs))->setTimezone($tz)->modify('first day of this month');
+        $minFloor = $lastCompleted->modify('-23 months');
+        if ($cursor < $minFloor) {
+            $cursor = $minFloor;
+        }
+        if ($cursor > $lastCompleted) {
+            return;
+        }
+
+        $stmtExisting = $pdo->prepare("SELECT DISTINCT period FROM reports WHERE user_id = :uid");
+        $stmtExisting->execute([':uid' => $userId]);
+        $existing = array_flip(array_map('strval', $stmtExisting->fetchAll(PDO::FETCH_COLUMN)));
+
+        while ($cursor <= $lastCompleted) {
+            $pKey = $cursor->format('Y-m');
+            if (!isset($existing[$pKey])) {
+                self::getMonthlySummary($userId, (int)$cursor->format('Y'), (int)$cursor->format('n'));
+            }
+            $cursor = $cursor->modify('+1 month');
+        }
     }
 
     /**

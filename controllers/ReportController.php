@@ -145,7 +145,8 @@ class ReportController
         // 4. Fetch available years for selector dropdown scoped to userId
         $availableYears = Report::getAvailableYears($userId);
 
-        // 5. Fetch past saved reports scoped to userId
+        // 5. Auto-generate snapshots for any completed months (after month end) & fetch saved snapshots
+        Report::ensureCompletedMonthlySnapshots($userId);
         $pastReports = Report::getPastReports($userId);
 
         // 6. Daily / Weekly / Monthly Financial Statement (Asia/Dhaka)

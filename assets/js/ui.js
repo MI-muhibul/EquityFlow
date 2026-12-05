@@ -513,6 +513,14 @@
       }
     });
 
+    // Auto-submit forms when [data-auto-submit="1"] selects change
+    document.addEventListener('change', function (e) {
+      var sel = e.target && e.target.closest ? e.target.closest('[data-auto-submit="1"]') : null;
+      if (sel && sel.form) {
+        sel.form.submit();
+      }
+    });
+
     // Auto-open report modal when ?open_report=1 fallback is present
     var autoOpenDialog = document.querySelector('dialog.ef-dialog[data-auto-open="1"]');
     if (autoOpenDialog && typeof autoOpenDialog.showModal === 'function' && !autoOpenDialog.open) {

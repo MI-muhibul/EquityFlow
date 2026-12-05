@@ -93,14 +93,14 @@ $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
             </p>
         </div>
 
-        <!-- Month/Year GET form (Zero JavaScript) -->
+        <!-- Month/Year GET form (auto-submits on change) -->
         <form method="GET" action="index.php" class="d-flex align-center flex-wrap gap-1" aria-label="<?= e(t('report_select_period')) ?>">
             <input type="hidden" name="page" value="reports">
 
             <!-- Month Dropdown -->
             <div class="d-flex align-center gap-05">
                 <label for="sel_month" class="text-muted text-sm"><?= e(t('report_month')) ?>:</label>
-                <select id="sel_month" name="month" style="background: var(--bg-page); border: 1px solid var(--border-dim); color: var(--text-high); padding: .35rem .6rem; border-radius: var(--r-sm);">
+                <select id="sel_month" name="month" data-auto-submit="1" style="background: var(--bg-page); border: 1px solid var(--border-dim); color: var(--text-high); padding: .35rem .6rem; border-radius: var(--r-sm);">
                     <?php for ($m = 1; $m <= 12; $m++): ?>
                         <option value="<?= $m ?>" <?= ($m === $selectedMonth) ? 'selected' : '' ?>>
                             <?= e(t('month_' . $m)) ?>
@@ -112,7 +112,7 @@ $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
             <!-- Year Dropdown -->
             <div class="d-flex align-center gap-05">
                 <label for="sel_year" class="text-muted text-sm"><?= e(t('report_year')) ?>:</label>
-                <select id="sel_year" name="year" style="background: var(--bg-page); border: 1px solid var(--border-dim); color: var(--text-high); padding: .35rem .6rem; border-radius: var(--r-sm);">
+                <select id="sel_year" name="year" data-auto-submit="1" style="background: var(--bg-page); border: 1px solid var(--border-dim); color: var(--text-high); padding: .35rem .6rem; border-radius: var(--r-sm);">
                     <?php foreach ($availableYears as $yr): ?>
                         <option value="<?= $yr ?>" <?= ($yr === $selectedYear) ? 'selected' : '' ?>>
                             <?= e((string)$yr) ?>
@@ -120,10 +120,6 @@ $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
                     <?php endforeach; ?>
                 </select>
             </div>
-
-            <button type="submit" class="btn btn-primary btn-sm">
-                <?= e(t('report_btn_view')) ?>
-            </button>
         </form>
     </div>
 </div>
