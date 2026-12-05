@@ -43,6 +43,20 @@ function require_login(): void {
 
     // 3. Activity verified: refresh timestamp to current time
     $_SESSION['last_activity'] = $now;
+
+    // 4. Release PHP session lock early on read-only GET requests so concurrent
+    //    prefetches and navigations never stall behind slow DB queries.
+    if (
+        ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
+        && !flash_has()
+        && !isset($_GET['lang'])
+        && !isset($_GET['theme'])
+    ) {
+        if (function_exists('csrf_token')) {
+            csrf_token();
+        }
+        session_write_close();
+    }
 }
 
 /**

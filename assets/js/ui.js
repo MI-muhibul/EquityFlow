@@ -206,11 +206,23 @@
       }
     };
 
+    var supportsSpeculation = typeof HTMLScriptElement !== 'undefined'
+      && typeof HTMLScriptElement.supports === 'function'
+      && HTMLScriptElement.supports('speculationrules');
+    var linkPrefetched = new Set();
+
     var prefetchPage = function (urlStr) {
       var now = Date.now();
       var cached = navCache.get(urlStr);
       if (cached && (now - cached.ts) < NAV_TTL_MS) {
         return cached.promise;
+      }
+      if (!supportsSpeculation && !linkPrefetched.has(urlStr)) {
+        linkPrefetched.add(urlStr);
+        var link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = urlStr;
+        document.head.append(link);
       }
       var p = fetch(urlStr, { credentials: 'same-origin', headers: { 'X-Requested-With': 'ef-nav' } })
         .then(function (res) {

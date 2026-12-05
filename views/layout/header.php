@@ -234,3 +234,12 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
 
     <!-- Flash notifications area -->
     <?php flash_show(); ?>
+    <?php
+    // Release session lock once flash messages are consumed on GET requests
+    if (session_status() === PHP_SESSION_ACTIVE && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+        if (function_exists('csrf_token')) {
+            csrf_token();
+        }
+        session_write_close();
+    }
+    ?>

@@ -87,8 +87,12 @@ $routeWhitelist = [
     'google-callback' => 'AuthController',
 ];
 
-// Determine the requested page from GET parameter (default: 'dashboard')
-$requestedPage = isset($_GET['page']) && is_string($_GET['page']) ? trim($_GET['page']) : 'dashboard';
+// Determine the requested page from GET parameter (avoid 302 hop for unauthenticated root visits)
+if (isset($_GET['page']) && is_string($_GET['page'])) {
+    $requestedPage = trim($_GET['page']);
+} else {
+    $requestedPage = !empty($_SESSION['user_id']) ? 'dashboard' : 'login';
+}
 if ($requestedPage === '' && isset($_SERVER['REQUEST_URI']) && parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/health') {
     $requestedPage = 'health';
 }
