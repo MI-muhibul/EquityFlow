@@ -66,18 +66,6 @@ declare(strict_types=1);
         <span class="text-muted text-sm"><?= e(t('nav_cash_book')) ?> (<?= e(format_money((float)$stats['closing_cash'])) ?>) &rarr;</span>
     </a>
 
-    <div class="stat-card">
-        <span class="stat-label"><?= e(t('dash_bkash_received')) ?></span>
-        <span class="stat-value paid"><?= e(format_money((float)$stats['bkash_received'])) ?></span>
-        <span class="text-muted text-sm"><?= e(t('pos_pm_bkash')) ?></span>
-    </div>
-
-    <div class="stat-card">
-        <span class="stat-label"><?= e(t('dash_nagad_received')) ?></span>
-        <span class="stat-value paid"><?= e(format_money((float)$stats['nagad_received'])) ?></span>
-        <span class="text-muted text-sm"><?= e(t('pos_pm_nagad')) ?></span>
-    </div>
-
     <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none;">
         <span class="stat-label"><?= e(t('dash_credit_sales')) ?></span>
         <span class="stat-value due"><?= e(format_money((float)$stats['credit_sales_baki'])) ?></span>

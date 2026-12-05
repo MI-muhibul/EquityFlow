@@ -119,9 +119,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                 <a href="index.php?page=dashboard" class="nav-link<?= navClass('dashboard', $activePage) ?>"<?= navAria('dashboard', $activePage) ?>>
                     <?= e(t('nav_dashboard')) ?>
                 </a>
-                <a href="index.php?page=quick-sale" class="nav-link<?= navClass('quick-sale', $activePage) ?>"<?= navAria('quick-sale', $activePage) ?>>
-                    <?= e(t('nav_quick_sale')) ?>
-                </a>
                 <a href="index.php?page=customers" class="nav-link<?= navClass('customers', $activePage) ?>"<?= navAria('customers', $activePage) ?>>
                     <?= e(t('nav_customers')) ?>
                 </a>
@@ -163,7 +160,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                 <?php if ($isLoggedIn): ?>
                     <div class="mobile-only-nav">
                         <a href="index.php?page=dashboard" class="menu-item<?= navClass('dashboard', $activePage) ?>" role="menuitem"><span><?= e(t('nav_dashboard')) ?></span></a>
-                        <a href="index.php?page=quick-sale" class="menu-item<?= navClass('quick-sale', $activePage) ?>" role="menuitem"><span><?= e(t('nav_quick_sale')) ?></span></a>
                         <a href="index.php?page=customers" class="menu-item<?= navClass('customers', $activePage) ?>" role="menuitem"><span><?= e(t('nav_customers')) ?></span></a>
                         <a href="index.php?page=transactions" class="menu-item<?= navClass('transactions', $activePage) ?>" role="menuitem"><span><?= e(t('nav_transactions')) ?></span></a>
                         <a href="index.php?page=inventory" class="menu-item<?= navClass('inventory', $activePage) ?>" role="menuitem"><span><?= e(t('nav_inventory')) ?></span></a>
