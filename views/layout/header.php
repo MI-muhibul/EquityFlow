@@ -77,12 +77,12 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='sans-serif' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
     <title><?= $htmlTitle ?></title>
 
-    <!-- Bangla Google Fonts (Hind Siliguri) -->
+    <!-- Unified EN + BN Font Stack (Inter + Hind Siliguri) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
-    <link id="google-fonts-css" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" media="print">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+    <link id="google-fonts-css" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" media="print">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
 
     <!-- DESIGN.md Dual-Theme CSS -->
     <link rel="stylesheet" href="assets/css/style.min.css?v=<?= (int)@filemtime(__DIR__ . '/../../assets/css/style.min.css') ?>">

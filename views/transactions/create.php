@@ -144,7 +144,7 @@ declare(strict_types=1);
                    min="0"
                    placeholder="0.00"
                    class="form-control no-spin"
-                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 1.05rem; font-weight: 600;">
+                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 600;">
         </div>
 
         <!-- Credited Amount Box (Baki / Direct Amount) -->

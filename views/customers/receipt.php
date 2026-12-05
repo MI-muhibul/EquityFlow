@@ -133,7 +133,7 @@ declare(strict_types=1);
             <span style="font-size: 0.95rem; color: var(--text-secondary, #94a3b8); font-weight: 600;">
                 <?= e(t('receipt_balance_after')) ?>:
             </span>
-            <span style="font-size: 1.15rem; font-weight: 700; font-family: ui-monospace, SFMono-Regular, monospace; color: var(--text-primary, #f8fafc);">
+            <span style="font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary, #f8fafc);">
                 <?= e(format_money((float)$transaction['balance_after'])) ?>
             </span>
         </div>
