@@ -26,8 +26,8 @@ declare(strict_types=1);
                 <?= number_format($pagination['total']) ?> <?= e(t('nav_inventory')) ?>
             </p>
         </div>
-        <a href="index.php?page=inventory&amp;action=create" class="btn btn-primary">
-            + <?= e(t('btn_add_product')) ?>
+        <a href="index.php?page=purchases&amp;action=create" class="btn btn-primary">
+            + <?= e(t('pur_create')) ?>
         </a>
     </div>
 </div>
@@ -145,9 +145,9 @@ declare(strict_types=1);
             <?= $hasFilter ? e(t('filter_results')) . ': 0' : e(t('product_empty_list')) ?>
         </p>
         <?php if (!$hasFilter): ?>
-            <a href="index.php?page=inventory&amp;action=create"
+            <a href="index.php?page=purchases&amp;action=create"
                class="btn btn-primary" style="margin-top: 1rem;">
-                + <?= e(t('btn_add_product')) ?>
+                + <?= e(t('pur_create')) ?>
             </a>
         <?php endif; ?>
     </div>
