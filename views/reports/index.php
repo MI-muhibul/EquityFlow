@@ -53,7 +53,7 @@ $todayNetRevenue = (float)($todayStatement['net_sales'] ?? 0.0);
 $todayNetProfit  = (float)($todayStatement['net_profit'] ?? 0.0);
 $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
 ?>
-<div class="mb-2">
+<div style="margin-bottom: 1.5rem;">
     <button type="button"
             class="stat-card ef-clickable-card"
             data-open-dialog="daily-profit-report-dialog"
@@ -62,20 +62,20 @@ $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
             style="width: 100%; text-align: left;">
         <div class="d-flex flex-wrap justify-between align-center gap-1">
             <div>
-                <span class="stat-label">Daily Net Revenue</span>
+                <span class="stat-label"><?= e(t('rep_daily_net_revenue')) ?></span>
                 <span class="stat-value" style="color: var(--brand-emerald, #047857); display: block; margin-top: .2rem;">
                     <?= e(format_money($todayNetRevenue)) ?>
                 </span>
             </div>
             <div style="text-align: right;">
-                <span class="stat-label" style="display: block;">Net Profit</span>
+                <span class="stat-label" style="display: block;"><?= e(t('dash_net_profit')) ?></span>
                 <span class="stat-value <?= $todayProfitClass ?>" style="font-size: 1.25rem; display: block; margin-top: .2rem;">
                     <?= e(format_money($todayNetProfit)) ?>
                 </span>
             </div>
         </div>
         <span class="ef-card-hint text-muted text-sm" style="margin-top: .5rem; display: inline-flex; align-items: center; gap: .35rem;">
-            Click to view full daily report &rarr;
+            <?= e(t('rep_click_full_daily')) ?>
         </span>
     </button>
 </div>

@@ -547,6 +547,8 @@ return [
     'cb_entry_saved'                  => 'Cash book entry recorded.',
     'cb_entries_list'                 => 'Today Cash Refunds & Withdrawals',
     'rep_profit_statement'            => 'Business Profit & Performance Report',
+    'rep_daily_net_revenue'           => 'Daily Net Revenue',
+    'rep_click_full_daily'            => 'Click to view full daily report →',
     'rep_daily'                       => 'Daily',
     'rep_weekly'                      => 'Weekly',
     'rep_monthly'                     => 'Monthly',

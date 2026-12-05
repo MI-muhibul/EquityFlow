@@ -1996,4 +1996,12 @@ button.ef-clickable-card .ef-card-hint {
     color: #34D399;
 }
 
+/* Disable letter-spacing for Bangla text so Bengali glyphs & matras never split */
+html[lang="bn"] .stat-label,
+html[lang="bn"] .ef-card-hint,
+html[lang="bn"] .table th,
+html[lang="bn"] .ef-dialog .stat-label {
+    letter-spacing: normal;
+}
+
 
