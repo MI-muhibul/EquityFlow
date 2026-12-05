@@ -254,7 +254,149 @@ require_once __DIR__ . '/../layout/header.php';
             padding: 1.75rem 1.35rem;
         }
     }
+
+    /* Top-right floating hamburger button & popover menu */
+    .ledger-corner-btn {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        z-index: 50;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--la-surface, #FFFFFF);
+        color: var(--la-text, #1C1917);
+        border: 1px solid var(--la-border, #E7E5E4);
+        box-shadow: 0 4px 14px rgba(28, 25, 23, 0.08);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        cursor: pointer;
+        transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .ledger-corner-btn:hover,
+    .ledger-corner-btn:focus-visible {
+        border-color: #047857;
+        outline: none;
+    }
+
+    .ledger-corner-menu {
+        position: fixed;
+        inset: auto;
+        top: 4.15rem;
+        right: 1rem;
+        margin: 0;
+        min-width: 210px;
+        padding: 0.5rem;
+        border-radius: 14px;
+        background: #FFFFFF;
+        color: #1C1917;
+        border: 1px solid #E7E5E4;
+        box-shadow: 0 16px 36px rgba(28, 25, 23, 0.14);
+    }
+
+    html[data-theme="dark"] .ledger-corner-btn {
+        background: #1A202C;
+        color: #F8FAFC;
+        border-color: rgba(248, 250, 252, 0.14);
+    }
+
+    html[data-theme="dark"] .ledger-corner-menu {
+        background: #1A202C;
+        color: #F8FAFC;
+        border-color: rgba(248, 250, 252, 0.14);
+    }
+
+    .ledger-corner-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #78716C;
+        padding: 0.35rem 0.65rem;
+    }
+
+    .ledger-corner-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.55rem 0.65rem;
+        border-radius: 9px;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+        text-align: left;
+    }
+
+    .ledger-corner-item:hover {
+        background: rgba(4, 120, 87, 0.08);
+        color: #047857;
+    }
+
+    html[data-theme="dark"] .ledger-corner-item:hover {
+        background: rgba(52, 211, 153, 0.12);
+        color: #34D399;
+    }
+
+    .ledger-corner-item.active {
+        font-weight: 700;
+        color: #047857;
+    }
+
+    html[data-theme="dark"] .ledger-corner-item.active {
+        color: #34D399;
+    }
+
+    .ledger-corner-divider {
+        height: 1px;
+        background: #E7E5E4;
+        margin: 0.35rem 0;
+    }
+
+    html[data-theme="dark"] .ledger-corner-divider {
+        background: rgba(248, 250, 252, 0.12);
+    }
 </style>
+
+<!-- Top-Right Corner Hamburger Menu (Theme & Language) -->
+<button type="button"
+        class="ledger-corner-btn"
+        popovertarget="auth-corner-menu"
+        popovertargetaction="toggle"
+        aria-label="<?= e(t('nav_menu_label')) ?>">
+    <span aria-hidden="true">&#9776;</span>
+</button>
+<div id="auth-corner-menu" popover class="ledger-corner-menu" role="menu" aria-label="<?= e(t('nav_menu_label')) ?>">
+    <div class="ledger-corner-label">&#127760; <?= e(t('language_menu_label')) ?></div>
+    <a href="index.php?page=signup&amp;lang=bn" class="ledger-corner-item<?= $currentLang === 'bn' ? ' active' : '' ?>" role="menuitem">
+        <span>বাংলা</span>
+        <?php if ($currentLang === 'bn'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
+    </a>
+    <a href="index.php?page=signup&amp;lang=en" class="ledger-corner-item<?= $currentLang === 'en' ? ' active' : '' ?>" role="menuitem">
+        <span>English</span>
+        <?php if ($currentLang === 'en'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
+    </a>
+    <div class="ledger-corner-divider" role="separator"></div>
+    <button type="button"
+            class="ledger-corner-item"
+            data-theme-toggle
+            aria-pressed="<?= $currentTheme === 'dark' ? 'true' : 'false' ?>"
+            role="menuitem">
+        <span data-theme-label data-light-label="<?= e(t('theme_light')) ?>" data-dark-label="<?= e(t('theme_dark')) ?>">
+            <?= $currentTheme === 'dark' ? e(t('theme_light')) : e(t('theme_dark')) ?>
+        </span>
+        <span data-theme-icon aria-hidden="true"><?= $currentTheme === 'dark' ? '☀️' : '🌙' ?></span>
+    </button>
+</div>
 
 <section class="ledger-auth-shell" aria-label="<?= e(t('sign_up')) ?>">
     <div class="ledger-auth-card">

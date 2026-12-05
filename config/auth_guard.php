@@ -23,9 +23,8 @@ function require_login(): void {
     $now = time();
     $timeout = defined('SESSION_TIMEOUT') ? SESSION_TIMEOUT : 1800; // 30 minutes in seconds
 
-    // 1. Check if user is not logged in
+    // 1. Check if user is not logged in (redirect silently without false login error)
     if (empty($_SESSION['user_id'])) {
-        flash_set('error', t('error_invalid_login'));
         header('Location: index.php?page=login');
         exit;
     }
