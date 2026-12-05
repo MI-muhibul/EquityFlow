@@ -1,8 +1,13 @@
 -- =============================================================================
 -- EquityFlow - Database Schema (Multi-Tenant / Scoped per Shop Owner)
 -- Project: Digital Khata Ledger for Small Retail Shops in Bangladesh
--- Engine: MySQL / MariaDB (InnoDB, utf8mb4)
+-- Engine: MySQL / MariaDB / TiDB (InnoDB, utf8mb4)
 -- =============================================================================
+
+CREATE DATABASE IF NOT EXISTS `equityflow`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+USE `equityflow`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
