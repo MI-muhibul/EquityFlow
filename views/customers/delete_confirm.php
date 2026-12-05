@@ -84,8 +84,7 @@ $bal = (float)$customer['balance'];
 
         <p class="text-muted text-sm" style="margin-bottom: 1.5rem;">
             <!-- Explain what the user must do first -->
-            To delete this customer, all outstanding dues must be cleared first.
-            Record a payment transaction to bring the balance to ৳0.00.
+            <?= e(t('customer_delete_due_instructions')) ?>
         </p>
 
         <div class="d-flex gap-1 flex-wrap">
@@ -111,8 +110,7 @@ $bal = (float)$customer['balance'];
         </div>
 
         <p class="text-muted text-sm" style="margin-bottom: 1.5rem;">
-            This action <strong>cannot be undone</strong>. All transaction history
-            for this customer will also be permanently removed (cascading delete).
+            <?= e(t('customer_delete_permanent_warning')) ?>
         </p>
 
         <!-- POST form — zero JS, CSRF protected -->

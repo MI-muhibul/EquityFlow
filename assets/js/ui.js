@@ -61,6 +61,18 @@
       });
     }
 
+    var menuThemeLink = document.getElementById('theme-toggle-menu');
+    if (menuThemeLink) {
+      menuThemeLink.addEventListener('click', function () {
+        var next = menuThemeLink.getAttribute('data-theme-choice');
+        if (next !== 'light' && next !== 'dark') return;
+        try {
+          localStorage.setItem(STORAGE_KEY, next);
+        } catch (_) {}
+        applyTheme(next);
+      });
+    }
+
     window.addEventListener('storage', function (e) {
       if (e.key === STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
         applyTheme(e.newValue);

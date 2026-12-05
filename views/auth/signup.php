@@ -6,7 +6,7 @@ declare(strict_types=1);
  * -----------------------------------------------------------------------------
  * Shop Owner Registration View.
  * - Dark high-contrast auth card layout
- * - Zero JavaScript, 100% semantic HTML5 & CSS3
+ * - Semantic HTML5 and CSS3 with shared progressive enhancement
  * - CSRF defense token
  * - Server-side validation with input retention on errors
  * - Server-side Google OAuth 2.0 CTA button
@@ -75,7 +75,7 @@ require_once __DIR__ . '/../layout/header.php';
                        data-error="signup-name-error"
                        value="<?= e($old['name'] ?? '') ?>">
                 <div id="signup-name-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Please enter your full name.
+                    <span aria-hidden="true">⚠️</span> <?= e(t('validation_name_required')) ?>
                 </div>
             </div>
 
@@ -97,7 +97,7 @@ require_once __DIR__ . '/../layout/header.php';
                        data-error="signup-email-error"
                        value="<?= e($old['email'] ?? '') ?>">
                 <div id="signup-email-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Enter a valid email address (e.g. you@example.com).
+                    <span aria-hidden="true">⚠️</span> <?= e(t('error_invalid_email')) ?>
                 </div>
             </div>
 
@@ -116,7 +116,7 @@ require_once __DIR__ . '/../layout/header.php';
                        data-error="signup-shop-error"
                        value="<?= e($old['shop_name'] ?? '') ?>">
                 <div id="signup-shop-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Please enter your shop name.
+                    <span aria-hidden="true">⚠️</span> <?= e(t('validation_shop_required')) ?>
                 </div>
             </div>
 
@@ -135,7 +135,7 @@ require_once __DIR__ . '/../layout/header.php';
                        autocomplete="new-password"
                        data-error="signup-password-error">
                 <div id="signup-password-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Password must be at least 8 characters.
+                    <span aria-hidden="true">⚠️</span> <?= e(t('min_8_chars_desc')) ?>
                 </div>
             </div>
 
@@ -153,7 +153,7 @@ require_once __DIR__ . '/../layout/header.php';
                        autocomplete="new-password"
                        data-error="signup-confirm-error">
                 <div id="signup-confirm-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Please confirm your password (at least 8 characters).
+                    <span aria-hidden="true">⚠️</span> <?= e(t('validation_confirm_password')) ?>
                 </div>
             </div>
 

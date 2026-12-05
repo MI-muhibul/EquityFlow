@@ -10,7 +10,9 @@ WORKDIR /var/www/html
 COPY . /var/www/html
 
 RUN printf '\n<Directory /var/www/html>\n    AllowOverride All\n    Require all granted\n</Directory>\n' >> /etc/apache2/apache2.conf \
-    && printf 'log_errors = On\nerror_log = /dev/stderr\n' > /usr/local/etc/php/conf.d/error-log.ini \
+    && printf 'expose_php = Off\nlog_errors = On\nerror_log = /dev/stderr\n' > /usr/local/etc/php/conf.d/error-log.ini \
+    && printf 'ServerTokens Prod\nServerSignature Off\n' > /etc/apache2/conf-available/zz-server-tokens.conf \
+    && a2enconf zz-server-tokens \
     && chown www-data:www-data /var/www/html/backups
 
 EXPOSE 10000

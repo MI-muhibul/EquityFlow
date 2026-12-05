@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+header_remove('X-Powered-By');
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');

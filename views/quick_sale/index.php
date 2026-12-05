@@ -93,7 +93,7 @@ require __DIR__ . '/../layout/header.php';
                                     <?= e((string)$prod['name']) ?>
                                 </div>
                                 <div class="text-muted" style="font-size: 0.8rem;">
-                                    <?= e(format_money((float)$prod['retail_price'])) ?> / <?= e((string)$prod['base_unit']) ?>
+                                    <?= e(format_money((float)$prod['retail_price'])) ?> / <?= e(t('unit_' . (string)$prod['base_unit'])) ?>
                                     &middot;
                                     <?php if ($inStock): ?>
                                         <span class="text-success"><?= e(t('stock')) ?>: <?= e(format_qty($stockVal)) ?></span>

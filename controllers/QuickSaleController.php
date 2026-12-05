@@ -316,7 +316,8 @@ class QuickSaleController
             header('Location: index.php?page=quick-sale&action=receipt&id=' . (int)$sale['sale_id']);
             exit;
         } catch (\Throwable $e) {
-            flash_set('danger', $e->getMessage());
+            error_log('EquityFlow Quick Sale Checkout Error: ' . $e->getMessage());
+            flash_set('danger', t('error_operation_failed'));
             $this->redirectToCounter();
         }
     }
@@ -395,7 +396,8 @@ class QuickSaleController
             $voided = QuickSale::voidSale($saleId, $userId, $reason);
             flash_set('success', sprintf(t('pos_sale_voided'), (string)$voided['receipt_no']));
         } catch (\Throwable $e) {
-            flash_set('danger', $e->getMessage());
+            error_log('EquityFlow Quick Sale Void Error: ' . $e->getMessage());
+            flash_set('danger', t('error_operation_failed'));
         }
 
         header('Location: index.php?page=quick-sale&action=receipt&id=' . $saleId);

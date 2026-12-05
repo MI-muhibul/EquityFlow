@@ -28,7 +28,7 @@ $pmLabels = [
                     <option value="">-- <?= e(t('select_product')) ?> --</option>
                     <?php foreach ($products as $p): ?>
                         <option value="<?= (int)$p['prod_id'] ?>">
-                            <?= e((string)$p['name']) ?> (<?= e((string)$p['base_unit']) ?> &middot; <?= e(format_qty((float)$p['stock'])) ?>)
+                            <?= e((string)$p['name']) ?> (<?= e(t('unit_' . (string)$p['base_unit'])) ?> &middot; <?= e(format_qty((float)$p['stock'])) ?>)
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -111,7 +111,7 @@ $pmLabels = [
                                     <strong><?= e($it['product_name']) ?></strong>
                                     <div class="text-muted" style="font-size: 0.78rem;">
                                         <?= e(format_qty((float)$it['input_qty'])) ?> <?= e($it['input_unit']) ?>
-                                        &times; <?= e((string)$it['conversion_factor']) ?> = <?= e(format_qty((float)$it['base_qty'])) ?> <?= e($it['base_unit']) ?>
+                                        &times; <?= e((string)$it['conversion_factor']) ?> = <?= e(format_qty((float)$it['base_qty'])) ?> <?= e(t('unit_' . (string)$it['base_unit'])) ?>
                                     </div>
                                 </td>
                                 <td class="text-right"><?= e(format_qty((float)$it['base_qty'])) ?></td>

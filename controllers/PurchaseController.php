@@ -161,7 +161,8 @@ class PurchaseController
                     header('Location: index.php?page=purchases&action=view&id=' . (int)$created['purchase_id']);
                     exit;
                 } catch (\Throwable $e) {
-                    flash_set('danger', $e->getMessage());
+                    error_log('EquityFlow Purchase Create Error: ' . $e->getMessage());
+                    flash_set('danger', t('error_operation_failed'));
                     header('Location: index.php?page=purchases&action=create');
                     exit;
                 }

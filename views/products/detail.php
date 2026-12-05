@@ -150,11 +150,11 @@ $isLoss      = (bool)$metrics['is_loss'];
                     📈 <?= e(t('product_trend_title')) ?>
                 </h2>
                 <span class="text-muted text-sm font-mono">
-                    <?= count($profitTrendPoints) ?> sales
+                    <?= e(sprintf(t('product_sales_count'), count($profitTrendPoints))) ?>
                 </span>
             </div>
             <p class="text-muted text-sm" style="margin-bottom: 1.25rem;">
-                Historical profit generated across credit sale item records (<code>sale_items</code>).
+                <?= e(t('product_history_description')) ?>
             </p>
 
             <!-- Sparkline Container with Accessibility -->
@@ -165,16 +165,16 @@ $isLoss      = (bool)$metrics['is_loss'];
                     'stroke'      => $isLoss ? '#ef4444' : '#10b981',
                     'strokeWidth' => 2.5,
                     'unit'        => '৳',
-                    'title'       => $product['name'] . ' Profit Trend across ' . count($profitTrendPoints) . ' transactions',
+                    'title'       => t('product_trend_title'),
                 ]) ?>
             </div>
         </div>
 
         <?php if (!empty($profitTrendPoints)): ?>
             <div class="d-flex justify-between text-muted text-sm font-mono" style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color, #2a3754);">
-                <span>First: <?= e(format_money($profitTrendPoints[0])) ?></span>
-                <span>Max: <?= e(format_money(max($profitTrendPoints))) ?></span>
-                <span>Latest: <strong><?= e(format_money(end($profitTrendPoints))) ?></strong></span>
+                <span><?= e(t('product_first')) ?>: <?= e(format_money($profitTrendPoints[0])) ?></span>
+                <span><?= e(t('product_max')) ?>: <?= e(format_money(max($profitTrendPoints))) ?></span>
+                <span><?= e(t('product_latest')) ?>: <strong><?= e(format_money(end($profitTrendPoints))) ?></strong></span>
             </div>
         <?php endif; ?>
     </div>
@@ -250,40 +250,40 @@ $isLoss      = (bool)$metrics['is_loss'];
                 📦 <?= e(t('inv_movements_title')) ?>
             </h2>
             <p class="text-muted text-sm" style="margin-top: 0.2rem;">
-                <?= !empty($product['sku']) ? 'SKU: ' . e($product['sku']) . ' &bull; ' : '' ?>
-                <?= !empty($product['barcode']) ? 'Barcode: ' . e($product['barcode']) . ' &bull; ' : '' ?>
-                Unit: <?= e(ucfirst((string)($product['base_unit'] ?? 'piece'))) ?>
+                <?= !empty($product['sku']) ? e(t('product_sku')) . ': ' . e($product['sku']) . ' &bull; ' : '' ?>
+                <?= !empty($product['barcode']) ? e(t('product_barcode')) . ': ' . e($product['barcode']) . ' &bull; ' : '' ?>
+                <?= e(t('product_unit')) ?>: <?= e(t('unit_' . (string)($product['base_unit'] ?? 'piece'))) ?>
             </p>
         </div>
         <?php if (isset($reconcile)): ?>
             <span class="badge <?= $reconcile['balanced'] ? 'badge-green' : 'badge-red' ?>">
-                <?= $reconcile['balanced'] ? '✓ Ledger Balanced' : '✕ Mismatch (' . e($reconcile['stored_stock']) . ' vs ' . e($reconcile['ledger_stock']) . ')' ?>
+                <?= $reconcile['balanced'] ? '✓ ' . e(t('stock_ledger_balanced')) : '✕ ' . sprintf(e(t('stock_ledger_mismatch')), e($reconcile['stored_stock']), e($reconcile['ledger_stock'])) ?>
             </span>
         <?php endif; ?>
     </div>
 
     <?php if (empty($movements)): ?>
         <div style="padding: 2rem; text-align: center;" class="text-muted text-sm">
-            No stock movements recorded yet.
+            <?= e(t('stock_movements_empty')) ?>
         </div>
     <?php else: ?>
         <div class="table-wrap" style="margin-bottom: 0; border: none; border-radius: 0;">
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Date</th>
-                        <th>Type</th>
-                        <th style="text-align: right;">Change</th>
-                        <th style="text-align: right;">Balance</th>
-                        <th>Batch / Expiry</th>
-                        <th>Reason</th>
+                        <th><?= e(t('date')) ?></th>
+                        <th><?= e(t('type')) ?></th>
+                        <th style="text-align: right;"><?= e(t('stock_movement_change')) ?></th>
+                        <th style="text-align: right;"><?= e(t('stock_balance_label')) ?></th>
+                        <th><?= e(t('stock_batch_expiry')) ?></th>
+                        <th><?= e(t('reason')) ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($movements as $m): ?>
                         <tr>
                             <td class="text-muted text-sm"><?= e(date('d M Y, h:i A', strtotime((string)$m['created_at']))) ?></td>
-                            <td><span class="badge badge-neutral"><?= e(ucfirst((string)$m['movement_type'])) ?></span></td>
+                            <td><span class="badge badge-neutral"><?= e(t('stock_movement_' . strtolower((string)$m['movement_type']))) ?></span></td>
                             <td style="text-align: right;" class="font-mono <?= (float)$m['qty_change'] >= 0 ? 'td-paid' : 'td-due' ?>">
                                 <?= (float)$m['qty_change'] >= 0 ? '+' : '' ?><?= e(format_qty((float)$m['qty_change'])) ?>
                             </td>

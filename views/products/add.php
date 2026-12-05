@@ -43,7 +43,7 @@ declare(strict_types=1);
                    name="name"
                    id="name"
                    required
-                   placeholder="e.g. চিনি ১ কেজি (Sugar 1kg)"
+                   placeholder="<?= e(t('placeholder_product_name')) ?>"
                    class="form-control"
                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
         </div>
@@ -62,7 +62,7 @@ declare(strict_types=1);
                 <label class="form-label" for="base_unit"><?= e(t('inv_base_unit')) ?></label>
                 <select name="base_unit" id="base_unit" class="form-control">
                     <?php foreach (Product::SUPPORTED_UNITS as $u): ?>
-                        <option value="<?= e($u) ?>"><?= e(ucfirst($u)) ?></option>
+                        <option value="<?= e($u) ?>"><?= e(t('unit_' . $u)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * -----------------------------------------------------------------------------
  * Shop Owner Sign In View.
  * - Dark high-contrast auth card layout
- * - Zero JavaScript, 100% semantic HTML5 & CSS3
+ * - Semantic HTML5 and CSS3 with shared progressive enhancement
  * - CSRF defense token
  * - Generic translated error messaging (never discloses which field was wrong)
  * - Server-side Google OAuth 2.0 CTA button
@@ -77,7 +77,7 @@ require_once __DIR__ . '/../layout/header.php';
                        data-error="login-email-error"
                        value="<?= e($email ?? '') ?>">
                 <div id="login-email-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Enter a valid email address (e.g. you@example.com).
+                    <span aria-hidden="true">⚠️</span> <?= e(t('error_invalid_email')) ?>
                 </div>
             </div>
 
@@ -94,7 +94,7 @@ require_once __DIR__ . '/../layout/header.php';
                        autocomplete="current-password"
                        data-error="login-password-error">
                 <div id="login-password-error" class="error-msg">
-                    <span role="img" aria-label="Error">⚠️</span> Please enter your password.
+                    <span aria-hidden="true">⚠️</span> <?= e(t('validation_password_required')) ?>
                 </div>
             </div>
 

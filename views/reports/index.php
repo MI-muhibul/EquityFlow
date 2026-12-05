@@ -130,7 +130,7 @@ $breakdownItems = [
                         <?php foreach ($productPerf['best_selling'] as $bp): ?>
                             <tr>
                                 <td><?= e((string)$bp['name']) ?></td>
-                                <td class="text-right"><?= e(format_qty((float)$bp['qty_sold'])) ?> <?= e((string)$bp['base_unit']) ?></td>
+                                <td class="text-right"><?= e(format_qty((float)$bp['qty_sold'])) ?> <?= e(t('unit_' . (string)$bp['base_unit'])) ?></td>
                                 <td class="text-right"><?= e(format_money((float)$bp['sales_revenue'])) ?></td>
                             </tr>
                         <?php endforeach; ?>

@@ -68,7 +68,7 @@ declare(strict_types=1);
                 <select name="base_unit" id="base_unit" class="form-control">
                     <?php $curUnit = (string)($product['base_unit'] ?? 'piece'); ?>
                     <?php foreach (Product::SUPPORTED_UNITS as $u): ?>
-                        <option value="<?= e($u) ?>" <?= $curUnit === $u ? 'selected' : '' ?>><?= e(ucfirst($u)) ?></option>
+                        <option value="<?= e($u) ?>" <?= $curUnit === $u ? 'selected' : '' ?>><?= e(t('unit_' . $u)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>

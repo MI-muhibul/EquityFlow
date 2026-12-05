@@ -12,10 +12,10 @@ declare(strict_types=1);
  *       - Guest users: Home, Sign In, Sign Up, language toggle.
  *       - Logged-in shop owners: Dashboard, Customers, Transactions, Inventory,
  *         Reports, Settings, Profile, Sign Out, language toggle.
- *   • Accessible high-contrast dark theme, active page highlighting.
+ *   • Accessible theme and language controls, active page highlighting.
  *   • Opening <main class="main-wrap"> and flash_show() notification area.
  * -----------------------------------------------------------------------
- * Rules: Zero JavaScript, all labels via t(), dynamic values via e().
+ * Rules: All labels via t(), dynamic values via e().
  */
 
 require_once __DIR__ . '/../../config/constants.php';
@@ -70,7 +70,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <script src="assets/js/theme-init.js"></script>
-    <meta name="description" content="EquityFlow — Multi-tenant retail ledger, POS, inventory, and cash book management for grocery shops.">
+    <meta name="description" content="<?= e(t('meta_description')) ?>">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='sans-serif' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
     <title><?= $htmlTitle ?></title>
 
@@ -86,7 +86,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <script src="assets/js/ui.js" defer></script>
 </head>
 <body>
-<a href="#main-content" class="skip-link">Skip to main content</a>
+<a href="#main-content" class="skip-link"><?= e(t('skip_to_main_content')) ?></a>
 
 <!-- ===== Sticky Header ===== -->
 <header class="app-header" role="banner">
@@ -102,7 +102,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
         </a>
 
         <!-- Main Navigation -->
-        <nav class="app-nav" aria-label="<?= e(t('app_name')) ?> Navigation">
+        <nav class="app-nav" aria-label="<?= e(t('nav_aria_label')) ?>">
             <?php if (!$isLoggedIn): ?>
                 <!-- Guests: Home, Sign In, Sign Up -->
                 <a href="index.php?page=home" class="nav-link<?= navClass('home', $activePage) ?>"<?= navAria('home', $activePage) ?>>
@@ -149,19 +149,10 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
             <?php endif; ?>
         </nav>
 
-        <!-- Top-Right Controls (Theme Toggle + Native Popover Menu) -->
+        <!-- Top-Right Controls (Native Popover Menu) -->
         <div class="header-actions">
-            <button
-                type="button"
-                id="theme-toggle"
-                class="theme-toggle-btn"
-                aria-label="<?= e($currentTheme === 'dark' ? t('theme_light') : t('theme_dark')) ?>"
-                aria-pressed="<?= $currentTheme === 'dark' ? 'true' : 'false' ?>"
-            >
-                <span data-theme-icon aria-hidden="true"><?= $currentTheme === 'dark' ? '☀️' : '🌙' ?></span>
-            </button>
             <div class="hamburger-dropdown">
-                <button type="button" class="hamburger-btn" popovertarget="nav-menu" aria-label="Menu">
+                <button type="button" class="hamburger-btn" popovertarget="nav-menu" aria-controls="nav-menu" aria-label="<?= e(t('menu_label')) ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                     <line x1="3" y1="6" x2="21" y2="6"></line>
                     <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -185,7 +176,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                     </div>
                 <?php endif; ?>
                 <div class="menu-section-label">
-                    &#127760; <?= $currentLang === 'en' ? 'Language (English)' : 'ভাষা (বাংলা)' ?>
+                    &#127760; <?= e(t('language_menu_label')) ?>
                 </div>
                 <a href="index.php?lang=bn" class="menu-item<?= $currentLang === 'bn' ? ' active' : '' ?>" role="menuitem">
                     <span>বাংলা</span>
@@ -196,7 +187,9 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                     <?php if ($currentLang === 'en'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
                 </a>
                 <div class="menu-divider" role="separator"></div>
-                <a href="index.php?theme=<?= $currentTheme === 'dark' ? 'light' : 'dark' ?>" class="menu-item" role="menuitem">
+                <?php $nextTheme = $currentTheme === 'dark' ? 'light' : 'dark'; ?>
+                <?php $themeQuery = $_GET; $themeQuery['theme'] = $nextTheme; ?>
+                <a href="index.php?<?= e(http_build_query($themeQuery)) ?>" id="theme-toggle-menu" data-theme-choice="<?= e($nextTheme) ?>" class="menu-item" role="menuitem">
                     <span><?= $currentTheme === 'dark' ? '☀️ ' . e(t('theme_light')) : '🌙 ' . e(t('theme_dark')) ?></span>
                 </a>
 

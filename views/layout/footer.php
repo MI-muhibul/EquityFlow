@@ -6,11 +6,9 @@ declare(strict_types=1);
  * -----------------------------------------------------------------------
  * Shared page bottom footer — rendered at the end of every view.
  *
- * Provides:
- *   • Semantic <footer> with copyright, app tagline, and tech stack details.
- *   • Closes </main>, </body>, and </html>.
+ * Provides a semantic, localized footer and closes the document.
  * -----------------------------------------------------------------------
- * Rules: Zero JavaScript, strings from lang files via t(), e() on all output.
+ * Rules: Strings from lang files via t(), e() on all output.
  */
 
 if (!function_exists('t')) {
@@ -34,10 +32,6 @@ if (!function_exists('e')) {
             &mdash; <?= e(t('app_tagline')) ?>
         </div>
 
-        <!-- Right: technology & privacy badge -->
-        <div class="text-muted text-sm">
-            PHP 8 &bull; MySQL &bull; HTML5 &bull; CSS3 (No JavaScript)
-        </div>
     </div>
 </footer>
 

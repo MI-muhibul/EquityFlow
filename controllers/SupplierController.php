@@ -91,7 +91,8 @@ class SupplierController
                 header('Location: index.php?page=suppliers&action=view&id=' . $newId);
                 exit;
             } catch (\Throwable $e) {
-                flash_set('danger', $e->getMessage());
+                error_log('EquityFlow Supplier Create Error: ' . $e->getMessage());
+                flash_set('danger', t('error_operation_failed'));
                 $supplier = compact('name', 'phone', 'address', 'notes');
             }
         }
@@ -129,7 +130,8 @@ class SupplierController
                 header('Location: index.php?page=suppliers&action=view&id=' . $supplierId);
                 exit;
             } catch (\Throwable $e) {
-                flash_set('danger', $e->getMessage());
+                error_log('EquityFlow Supplier Update Error: ' . $e->getMessage());
+                flash_set('danger', t('error_operation_failed'));
             }
         }
 
@@ -193,7 +195,8 @@ class SupplierController
             );
             flash_set('success', t('sup_payment_recorded'));
         } catch (\Throwable $e) {
-            flash_set('danger', $e->getMessage());
+            error_log('EquityFlow Supplier Payment Error: ' . $e->getMessage());
+            flash_set('danger', t('error_operation_failed'));
         }
 
         header('Location: index.php?page=suppliers&action=view&id=' . $supplierId);

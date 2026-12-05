@@ -9,7 +9,7 @@ declare(strict_types=1);
  * - Quick calls-to-action: Sign In, Sign Up, and Continue with Google
  * - Direct language switcher toggle
  * - Feature overview of the digital Khata ledger
- * - Zero JavaScript, 100% semantic HTML5 & responsive CSS3
+ * - Semantic HTML5 and responsive CSS3 with shared progressive enhancement
  * -----------------------------------------------------------------------------
  */
 
@@ -62,12 +62,12 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
 
         <!-- Trust Signals -->
         <p class="text-muted text-sm" style="margin-bottom: 1rem;">
-            &#10003; No credit card required &bull; &#10003; Bangla &amp; English &bull; &#10003; Daily SQL &amp; CSV backups
+            &#10003; <?= e(t('home_trust_no_card')) ?> &bull; &#10003; <?= e(t('home_trust_languages')) ?> &bull; &#10003; <?= e(t('home_trust_backups')) ?>
         </p>
 
         <!-- Language Switcher Notice -->
         <div class="text-muted text-sm">
-            <span>🌐 ভাষা পরিবর্তন / Switch Language: </span>
+            <span>🌐 <?= e(t('home_switch_language')) ?>: </span>
             <a href="index.php?lang=<?= e($toggleLang) ?>" style="color: var(--clr-blue); text-decoration: underline; font-weight: 600;">
                 <?= e(t('toggle_language')) ?>
             </a>
@@ -77,9 +77,9 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
 </section>
 
 <!-- ===== Core Feature Grid ===== -->
-<section aria-label="Core Features" style="margin-bottom: 2.5rem;">
+<section aria-label="<?= e(t('home_features_heading')) ?>" style="margin-bottom: 2.5rem;">
     <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; text-align: center; color: var(--text-high);">
-        <?= e(t('app_name')) ?> &mdash; সুবিশাল সুবিধাসমূহ / Key Capabilities
+        <?= e(t('app_name')) ?> &mdash; <?= e(t('home_features_heading')) ?>
     </h2>
 
     <div class="grid-stats">
@@ -87,10 +87,10 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
         <div class="stat-card">
             <span style="font-size: 1.75rem; margin-bottom: 0.5rem;" aria-hidden="true">📖</span>
             <strong style="font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--text-high);">
-                <?= e(t('nav_customers')) ?> ও বাকির খাতা
+                <?= e(t('home_customer_feature_title')) ?>
             </strong>
             <p class="text-muted text-sm">
-                গ্রাহক প্রতি বাকির হিসাব, বাকি সীমা (Credit Limit) এবং হালনাগাদ ব্যালেন্স সংরক্ষণ।
+                <?= e(t('home_customer_feature_desc')) ?>
             </p>
         </div>
 
@@ -98,10 +98,10 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
         <div class="stat-card">
             <span style="font-size: 1.75rem; margin-bottom: 0.5rem;" aria-hidden="true">💳</span>
             <strong style="font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--text-high);">
-                <?= e(t('nav_transactions')) ?> ও পরিশোধ
+                <?= e(t('home_transaction_feature_title')) ?>
             </strong>
             <p class="text-muted text-sm">
-                বাকিতে বিক্রয় ও কিস্তিতে টাকা আদায়ের স্বয়ংক্রিয় লেজার জমার হিসাব।
+                <?= e(t('home_transaction_feature_desc')) ?>
             </p>
         </div>
 
@@ -109,10 +109,10 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
         <div class="stat-card">
             <span style="font-size: 1.75rem; margin-bottom: 0.5rem;" aria-hidden="true">📦</span>
             <strong style="font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--text-high);">
-                <?= e(t('nav_inventory')) ?> ও স্টক সতর্কতা
+                <?= e(t('home_inventory_feature_title')) ?>
             </strong>
             <p class="text-muted text-sm">
-                ক্রয় ও বিক্রয় মূল্য সহ পণ্যের মজুত ও লো-স্টক অ্যালার্ট পর্যবেক্ষণ।
+                <?= e(t('home_inventory_feature_desc')) ?>
             </p>
         </div>
 
@@ -120,56 +120,56 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
         <div class="stat-card">
             <span style="font-size: 1.75rem; margin-bottom: 0.5rem;" aria-hidden="true">🛡️</span>
             <strong style="font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--text-high);">
-                নিরাপদ ও নির্ভরযোগ্য
+                <?= e(t('home_security_feature_title')) ?>
             </strong>
             <p class="text-muted text-sm">
-                গুগল সাইন-ইন, ডেডিকেটেড ডাটাবেস আইসোলেশন ও কোনো ধরনের ট্র্যাকিং স্ক্রিপ্ট ব্যতিরেকে নির্ভরযোগ্য গতি।
+                <?= e(t('home_security_feature_desc')) ?>
             </p>
         </div>
     </div>
 </section>
 
 <!-- ===== How It Works (3 Simple Steps) ===== -->
-<section aria-label="How It Works" style="margin-bottom: 2.5rem;">
+<section aria-label="<?= e(t('home_steps_heading')) ?>" style="margin-bottom: 2.5rem;">
     <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; text-align: center; color: var(--text-primary);">
-        How It Works / কীভাবে কাজ করে
+        <?= e(t('home_steps_heading')) ?>
     </h2>
     <div class="steps-grid">
         <div class="card" style="padding: 1.25rem;">
-            <div class="text-muted text-sm" style="font-weight: 700; margin-bottom: 0.35rem;">STEP 1</div>
-            <strong style="display: block; margin-bottom: 0.35rem;">Add Products &amp; Customers</strong>
-            <p class="text-muted text-sm" style="margin: 0;">Set retail prices, purchase costs, units, and customer credit limits in minutes.</p>
+            <div class="text-muted text-sm" style="font-weight: 700; margin-bottom: 0.35rem;"><?= e(t('home_step_one')) ?></div>
+            <strong style="display: block; margin-bottom: 0.35rem;"><?= e(t('home_step_one_title')) ?></strong>
+            <p class="text-muted text-sm" style="margin: 0;"><?= e(t('home_step_one_desc')) ?></p>
         </div>
         <div class="card" style="padding: 1.25rem;">
-            <div class="text-muted text-sm" style="font-weight: 700; margin-bottom: 0.35rem;">STEP 2</div>
-            <strong style="display: block; margin-bottom: 0.35rem;">Record Sales, Baki &amp; Expenses</strong>
-            <p class="text-muted text-sm" style="margin: 0;">Use Quick Sale at the counter for Cash, bKash, Nagad, or Baki with instant receipts.</p>
+            <div class="text-muted text-sm" style="font-weight: 700; margin-bottom: 0.35rem;"><?= e(t('home_step_two')) ?></div>
+            <strong style="display: block; margin-bottom: 0.35rem;"><?= e(t('home_step_two_title')) ?></strong>
+            <p class="text-muted text-sm" style="margin: 0;"><?= e(t('home_step_two_desc')) ?></p>
         </div>
         <div class="card" style="padding: 1.25rem;">
-            <div class="text-muted text-sm" style="font-weight: 700; margin-bottom: 0.35rem;">STEP 3</div>
-            <strong style="display: block; margin-bottom: 0.35rem;">Track Daily Cash &amp; Net Profit</strong>
-            <p class="text-muted text-sm" style="margin: 0;">Close your Cash Book every night and export Bangla-safe CSV reports anytime.</p>
+            <div class="text-muted text-sm" style="font-weight: 700; margin-bottom: 0.35rem;"><?= e(t('home_step_three')) ?></div>
+            <strong style="display: block; margin-bottom: 0.35rem;"><?= e(t('home_step_three_title')) ?></strong>
+            <p class="text-muted text-sm" style="margin: 0;"><?= e(t('home_step_three_desc')) ?></p>
         </div>
     </div>
 </section>
 
 <!-- ===== FAQ Accordion (Native Exclusive <details name="faq">) ===== -->
-<section aria-label="Frequently Asked Questions" style="margin-bottom: 2.5rem;">
+<section aria-label="<?= e(t('home_faq_heading')) ?>" style="margin-bottom: 2.5rem;">
     <h2 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 1.25rem; text-align: center; color: var(--text-primary);">
-        Frequently Asked Questions / সাধারণ প্রশ্ন
+        <?= e(t('home_faq_heading')) ?>
     </h2>
     <div class="faq-list" style="max-width: 760px; margin: 0 auto;">
         <details class="faq-item" name="faq">
-            <summary>Can I record both Cash/bKash/Nagad and Customer Baki sales?</summary>
-            <p>Yes. Quick Sale supports Cash, bKash, Nagad, Bank, and Baki, keeping your physical Cash Book separate from mobile payments and credit balances.</p>
+            <summary><?= e(t('home_faq_sale_question')) ?></summary>
+            <p><?= e(t('home_faq_sale_answer')) ?></p>
         </details>
         <details class="faq-item" name="faq">
-            <summary>Can I export or back up my shop data?</summary>
-            <p>Yes. Download a complete multi-tenant SQL backup from Settings or export Daily/Weekly/Monthly profit reports as UTF-8 CSV files.</p>
+            <summary><?= e(t('home_faq_backup_question')) ?></summary>
+            <p><?= e(t('home_faq_backup_answer')) ?></p>
         </details>
         <details class="faq-item" name="faq">
-            <summary>Is my shop data private from other shop owners?</summary>
-            <p>Yes. Every record, receipt, report, and backup is strictly isolated to your authenticated shop account.</p>
+            <summary><?= e(t('home_faq_privacy_question')) ?></summary>
+            <p><?= e(t('home_faq_privacy_answer')) ?></p>
         </details>
     </div>
 </section>

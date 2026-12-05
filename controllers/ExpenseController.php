@@ -72,7 +72,8 @@ class ExpenseController
             Expense::create($userId, $category, $amount, $expenseDate, $description, $paymentMethod);
             flash_set('success', t('exp_created'));
         } catch (\Throwable $e) {
-            flash_set('danger', $e->getMessage());
+            error_log('EquityFlow Expense Create Error: ' . $e->getMessage());
+            flash_set('danger', t('error_operation_failed'));
         }
 
         header('Location: index.php?page=expenses');

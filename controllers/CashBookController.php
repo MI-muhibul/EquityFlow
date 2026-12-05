@@ -65,7 +65,8 @@ class CashBookController
             CashBook::setOpeningCash($userId, $date, $amount, $note);
             flash_set('success', t('cb_opening_saved'));
         } catch (\Throwable $e) {
-            flash_set('danger', $e->getMessage());
+            error_log('EquityFlow Cash Book Opening Error: ' . $e->getMessage());
+            flash_set('danger', t('error_operation_failed'));
         }
 
         header('Location: index.php?page=cash-book&date=' . urlencode($date));
@@ -95,7 +96,8 @@ class CashBookController
             CashBook::recordEntry($userId, $date, $entryType, $amount, $note);
             flash_set('success', t('cb_entry_saved'));
         } catch (\Throwable $e) {
-            flash_set('danger', $e->getMessage());
+            error_log('EquityFlow Cash Book Entry Error: ' . $e->getMessage());
+            flash_set('danger', t('error_operation_failed'));
         }
 
         header('Location: index.php?page=cash-book&date=' . urlencode($date));
