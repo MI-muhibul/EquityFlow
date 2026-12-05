@@ -164,8 +164,31 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
             <?php endif; ?>
         </nav>
 
-        <!-- Top-Right Controls (Native Popover Menu) -->
+        <!-- Top-Right Controls (Quick Toggles + Native Popover Menu) -->
         <div class="header-actions">
+            <?php
+            $langSwitchTarget = $currentLang === 'bn' ? 'en' : 'bn';
+            $langSwitchLabel  = $currentLang === 'bn' ? 'EN' : 'বাংলা';
+            $langQuery        = $_GET;
+            $langQuery['lang'] = $langSwitchTarget;
+            $nextTheme        = $currentTheme === 'dark' ? 'light' : 'dark';
+            $themeQuery       = $_GET;
+            $themeQuery['theme'] = $nextTheme;
+            ?>
+            <a href="index.php?<?= e(http_build_query($langQuery)) ?>"
+               class="header-action-pill header-desktop-only"
+               title="<?= e(t('language_menu_label')) ?>"
+               aria-label="<?= e(t('language_menu_label')) ?>">
+                <?= e($langSwitchLabel) ?>
+            </a>
+            <a href="index.php?<?= e(http_build_query($themeQuery)) ?>"
+               id="header-theme-toggle"
+               data-theme-choice="<?= e($nextTheme) ?>"
+               class="header-action-pill header-desktop-only"
+               title="<?= $currentTheme === 'dark' ? e(t('theme_light')) : e(t('theme_dark')) ?>"
+               aria-label="<?= $currentTheme === 'dark' ? e(t('theme_light')) : e(t('theme_dark')) ?>">
+                <span aria-hidden="true"><?= $currentTheme === 'dark' ? '☀️' : '🌙' ?></span>
+            </a>
             <div class="hamburger-dropdown">
                 <button type="button" class="hamburger-btn" popovertarget="nav-menu" aria-controls="nav-menu" aria-label="<?= e(t('menu_label')) ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
@@ -175,8 +198,12 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                 </svg>
             </button>
             <div id="nav-menu" class="hamburger-menu" popover role="menu">
-                <?php if ($isLoggedIn): ?>
-                    <div class="mobile-only-nav">
+                <div class="mobile-only-nav">
+                    <?php if (!$isLoggedIn): ?>
+                        <a href="index.php?page=home" class="menu-item<?= navClass('home', $activePage) ?>" role="menuitem"><span><?= e(t('home')) ?></span></a>
+                        <a href="index.php?page=auth&amp;action=login" class="menu-item<?= navClass('login', $activePage) ?>" role="menuitem"><span><?= e(t('sign_in')) ?></span></a>
+                        <a href="index.php?page=auth&amp;action=signup" class="menu-item<?= navClass('signup', $activePage) ?>" role="menuitem"><span><?= e(t('sign_up')) ?></span></a>
+                    <?php else: ?>
                         <a href="index.php?page=dashboard" class="menu-item<?= navClass('dashboard', $activePage) ?>" role="menuitem"><span><?= e(t('nav_dashboard')) ?></span></a>
                         <a href="index.php?page=transactions" class="menu-item<?= navClass('transactions', $activePage) ?>" role="menuitem"><span><?= e(t('nav_transactions')) ?></span></a>
                         <a href="index.php?page=inventory" class="menu-item<?= navClass('inventory', $activePage) ?>" role="menuitem"><span><?= e(t('nav_inventory')) ?></span></a>
@@ -184,9 +211,9 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                         <a href="index.php?page=expenses" class="menu-item<?= navClass('expenses', $activePage) ?>" role="menuitem"><span><?= e(t('nav_expenses')) ?></span></a>
                         <a href="index.php?page=cash-book" class="menu-item<?= navClass('cash-book', $activePage) ?>" role="menuitem"><span><?= e(t('nav_cash_book')) ?></span></a>
                         <a href="index.php?page=reports" class="menu-item<?= navClass('reports', $activePage) ?>" role="menuitem"><span><?= e(t('nav_reports')) ?></span></a>
-                        <div class="menu-divider" role="separator"></div>
-                    </div>
-                <?php endif; ?>
+                    <?php endif; ?>
+                    <div class="menu-divider" role="separator"></div>
+                </div>
                 <div class="menu-section-label">
                     &#127760; <?= e(t('language_menu_label')) ?>
                 </div>
@@ -199,8 +226,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                     <?php if ($currentLang === 'en'): ?><span aria-hidden="true">&#10003;</span><?php endif; ?>
                 </a>
                 <div class="menu-divider" role="separator"></div>
-                <?php $nextTheme = $currentTheme === 'dark' ? 'light' : 'dark'; ?>
-                <?php $themeQuery = $_GET; $themeQuery['theme'] = $nextTheme; ?>
                 <a href="index.php?<?= e(http_build_query($themeQuery)) ?>" id="theme-toggle-menu" data-theme-choice="<?= e($nextTheme) ?>" class="menu-item" role="menuitem">
                     <span><?= $currentTheme === 'dark' ? '☀️ ' . e(t('theme_light')) : '🌙 ' . e(t('theme_dark')) ?></span>
                 </a>
