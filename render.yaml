@@ -2,6 +2,7 @@ services:
   - type: web
     name: equityflow-web
     runtime: docker
+    plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /
