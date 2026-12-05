@@ -2339,4 +2339,135 @@ html[data-theme="dark"] .btn-google {
     color: #1C1917;
 }
 
+/* Page 1: Auth alert centering & Google button border/width */
+body:has(.ledger-auth-shell) .flash-container {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto 1rem;
+}
+
+.ledger-auth-card .btn-google {
+    width: 100%;
+    box-shadow: none !important;
+}
+
+.auth-footer a {
+    color: #047857;
+}
+
+html[data-theme="dark"] .auth-footer a {
+    color: #34D399;
+}
+
+/* Page 2: Equal-height KPI Grid (20px gap) & Crisp Badge Borders */
+.grid-stats {
+    gap: 20px;
+}
+
+.stat-card {
+    height: 100%;
+}
+
+.badge {
+    border: 1px solid transparent;
+}
+
+.badge-neutral {
+    border-color: var(--border-strong);
+}
+
+.badge-success {
+    border-color: var(--clr-green-border);
+}
+
+.badge-danger {
+    border-color: var(--clr-red-border);
+}
+
+.badge-warning {
+    border-color: var(--clr-amber-border);
+}
+
+/* Page 3, 4 & 5: Filter Bar Baseline Alignment & Card Padding */
+.card {
+    padding: 20px 24px;
+}
+
+.filter-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-card);
+}
+
+.filter-actions .btn,
+.btn-clear-filter {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 1rem;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.btn-clear-filter {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+}
+
+/* Page 6: Non-overlapping Responsive Bar Breakdown (Bangla & English safe) */
+.ef-bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+}
+
+.ef-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.ef-bar-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.ef-bar-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.ef-bar-value {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.ef-bar-track {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+}
+
+.ef-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    min-width: 0;
+    transition: width 0.25s ease;
+}
+
 

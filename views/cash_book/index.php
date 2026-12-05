@@ -8,8 +8,8 @@
     <search>
     <form method="get" action="index.php" class="d-flex gap-1 align-center">
         <input type="hidden" name="page" value="cash-book">
-        <input type="date" name="date" value="<?= e($summary['business_date']) ?>" class="form-control" aria-label="<?= e(t('date')) ?>">
-        <button type="submit" class="btn btn-secondary btn-sm"><?= e(t('pos_search_btn')) ?></button>
+        <input type="date" name="date" value="<?= e($summary['business_date']) ?>" class="form-control" style="width: auto;" aria-label="<?= e(t('date')) ?>">
+        <button type="submit" class="btn btn-secondary"><?= e(t('pos_search_btn')) ?></button>
     </form>
     </search>
 </div>
@@ -44,7 +44,7 @@
                     <td>- <?= e(t('cb_withdrawals')) ?></td>
                     <td class="text-right text-danger">- <?= e(format_money($summary['cash_withdrawals'])) ?></td>
                 </tr>
-                <tr style="font-size: 1.15rem; border-top: 2px solid rgba(255,255,255,0.2);">
+                <tr style="font-size: 1.15rem; border-top: 2px solid var(--border-strong);">
                     <td><strong><?= e(t('cb_closing_cash')) ?></strong></td>
                     <td class="text-right"><strong class="text-primary"><?= e(format_money($summary['closing_cash'])) ?></strong></td>
                 </tr>
@@ -60,7 +60,7 @@
                 <?= csrf_field() ?>
                 <input type="hidden" name="business_date" value="<?= e($summary['business_date']) ?>">
                 <input type="number" name="opening_cash" value="<?= e(number_format($summary['opening_cash'], 2, '.', '')) ?>" min="0" step="0.01" class="form-control" style="flex: 1; min-width: 140px;" aria-label="<?= e(t('cb_opening_cash')) ?>" required>
-                <button type="submit" class="btn btn-primary btn-sm"><?= e(t('btn_save')) ?></button>
+                <button type="submit" class="btn btn-primary"><?= e(t('btn_save')) ?></button>
             </form>
         </div>
 

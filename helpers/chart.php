@@ -40,7 +40,6 @@ function render_bar_breakdown(array $items, array $options = []): string
     $unit   = (string)($options['unit'] ?? (defined('APP_CURRENCY') ? APP_CURRENCY : '৳'));
     $title  = (string)($options['title'] ?? 'Financial Breakdown Chart');
 
-    // Filter valid positive amounts for scaling
     $amounts = [];
     foreach ($items as $k => $item) {
         $amounts[$k] = max(0.0, (float)($item['amount'] ?? 0.0));
@@ -51,58 +50,27 @@ function render_bar_breakdown(array $items, array $options = []): string
         $maxAmount = 1.0; // avoid division by zero
     }
 
-    $rowHeight = 36;
-    $paddingTop = 16;
-    $paddingBottom = 16;
-    $labelWidth = 160;
-    $valueWidth = 140;
-    $barMaxWidth = $width - $labelWidth - $valueWidth - 24;
-
-    $rowCount = count($items);
-    $totalHeight = $paddingTop + ($rowCount * $rowHeight) + $paddingBottom;
-
     $safeTitle = htmlspecialchars($title, ENT_QUOTES, 'UTF-8');
+    $html = "<div class=\"ef-bar-list\" role=\"region\" aria-label=\"{$safeTitle}\">\n";
 
-    $svg = "<svg viewBox=\"0 0 {$width} {$totalHeight}\" width=\"100%\" height=\"{$totalHeight}\" "
-         . "role=\"img\" aria-label=\"{$safeTitle}\" style=\"display: block; overflow: visible;\">\n";
-    $svg .= "  <title>{$safeTitle}</title>\n";
-
-    $y = $paddingTop;
     foreach ($items as $key => $item) {
-        $label = htmlspecialchars((string)($item['label'] ?? $key), ENT_QUOTES, 'UTF-8');
-        $color = htmlspecialchars((string)($item['color'] ?? '#3b82f6'), ENT_QUOTES, 'UTF-8');
-        $amount = (float)($item['amount'] ?? 0.0);
-        $ratio = max(0.0, $amount) / $maxAmount;
-        $barWidth = max(4.0, round($ratio * $barMaxWidth, 1));
-        $formattedAmount = format_money($amount);
+        $label           = htmlspecialchars((string)($item['label'] ?? $key), ENT_QUOTES, 'UTF-8');
+        $color           = htmlspecialchars((string)($item['color'] ?? '#047857'), ENT_QUOTES, 'UTF-8');
+        $amount          = (float)($item['amount'] ?? 0.0);
+        $pct             = $amount > 0 ? max(1.5, min(100.0, round(($amount / $maxAmount) * 100.0, 2))) : 0.0;
+        $formattedAmount = htmlspecialchars(format_money($amount), ENT_QUOTES, 'UTF-8');
 
-        $barY = $y + 8;
-        $textY = $y + 20;
-
-        // Label text (left-aligned)
-        $svg .= "  <text x=\"0\" y=\"{$textY}\" fill=\"#94a3b8\" font-size=\"13\" "
-             . "font-family=\"-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif\">{$label}</text>\n";
-
-        // Background track
-        $trackX = $labelWidth;
-        $svg .= "  <rect x=\"{$trackX}\" y=\"{$barY}\" width=\"{$barMaxWidth}\" height=\"16\" "
-             . "rx=\"8\" fill=\"#1e293b\" />\n";
-
-        // Progress bar
-        $svg .= "  <rect x=\"{$trackX}\" y=\"{$barY}\" width=\"{$barWidth}\" height=\"16\" "
-             . "rx=\"8\" fill=\"{$color}\">\n";
-        $svg .= "    <title>{$label}: {$formattedAmount}</title>\n";
-        $svg .= "  </rect>\n";
-
-        // Value text (right-aligned)
-        $valX = $trackX + $barMaxWidth + 12;
-        $svg .= "  <text x=\"{$valX}\" y=\"{$textY}\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"bold\" "
-             . "font-family=\"ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace\">{$formattedAmount}</text>\n";
-
-        $y += $rowHeight;
+        $html .= "  <div class=\"ef-bar-row\">\n";
+        $html .= "    <div class=\"ef-bar-meta\">\n";
+        $html .= "      <span class=\"ef-bar-label\">{$label}</span>\n";
+        $html .= "      <span class=\"ef-bar-value font-mono\">{$formattedAmount}</span>\n";
+        $html .= "    </div>\n";
+        $html .= "    <div class=\"ef-bar-track\">\n";
+        $html .= "      <div class=\"ef-bar-fill\" style=\"width: {$pct}%; background-color: {$color};\" title=\"{$label}: {$formattedAmount}\"></div>\n";
+        $html .= "    </div>\n";
+        $html .= "  </div>\n";
     }
 
-    $svg .= "</svg>\n";
-
-    return $svg;
+    $html .= "</div>\n";
+    return $html;
 }

@@ -549,6 +549,7 @@ return [
     'rep_profit_statement'            => 'Business Profit & Performance Report',
     'rep_daily_net_revenue'           => 'Daily Net Revenue',
     'rep_click_full_daily'            => 'Click to view full daily report →',
+    'report_sale_items'               => 'Sale Items',
     'rep_daily'                       => 'Daily',
     'rep_weekly'                      => 'Weekly',
     'rep_monthly'                     => 'Monthly',

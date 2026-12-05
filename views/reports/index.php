@@ -149,7 +149,7 @@ $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
         <span class="stat-label"><?= e(t('report_net_profit')) ?></span>
         <span class="stat-value total"><?= e(format_money((float)$summary['estimated_profit'])) ?></span>
         <span class="text-muted text-sm" style="margin-top: .25rem; display: block;">
-            <?= e(t('label_category')) ?>: Sale Items
+            <?= e(t('label_category')) ?>: <?= e(t('report_sale_items')) ?>
         </span>
     </div>
 

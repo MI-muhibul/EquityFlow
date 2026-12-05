@@ -96,7 +96,7 @@ declare(strict_types=1);
         </div>
 
         <div class="filter-actions">
-            <button type="submit" class="btn btn-primary" style="height:2.1rem; padding:.4rem .9rem; font-size:.88rem;">
+            <button type="submit" class="btn btn-primary">
                 <?= e(t('filter_btn_apply')) ?>
             </button>
             <a href="index.php?page=transactions" class="btn-clear-filter">

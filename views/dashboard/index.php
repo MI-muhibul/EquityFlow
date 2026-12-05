@@ -105,7 +105,7 @@ declare(strict_types=1);
 
 <!-- ===== Low / Out of Stock Attention Panel ===== -->
 <section class="card" style="padding: 0; overflow: hidden; margin-bottom: 1.5rem;">
-    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color, #2a3754);" class="d-flex justify-between align-center">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-subtle);" class="d-flex justify-between align-center">
         <div>
             <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0; color: #fbbf24;">
                 ⚠️ <?= e(t('dashboard_low_stock_panel')) ?>
@@ -185,7 +185,7 @@ declare(strict_types=1);
 
 <!-- ===== Recent Customer Transactions ===== -->
 <section class="card" style="padding: 0; overflow: hidden;">
-    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-color, #2a3754);" class="d-flex justify-between align-center">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-subtle);" class="d-flex justify-between align-center">
         <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0;">
             🕒 <?= e(t('dash_recent_transactions')) ?>
         </h2>

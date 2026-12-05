@@ -550,6 +550,7 @@ return [
     'rep_profit_statement'            => 'ব্যবসায়িক লাভ ও পারফরম্যান্স রিপোর্ট',
     'rep_daily_net_revenue'           => 'দৈনিক নিট আয়',
     'rep_click_full_daily'            => 'সম্পূর্ণ দৈনিক রিপোর্ট দেখতে ক্লিক করুন →',
+    'report_sale_items'               => 'বিক্রিত পণ্য',
     'rep_daily'                       => 'দৈনিক',
     'rep_weekly'                      => 'সাপ্তাহিক',
     'rep_monthly'                     => 'মাসিক',
