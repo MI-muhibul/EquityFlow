@@ -58,6 +58,9 @@ class ReportController
     public function exportCsv(): void
     {
         $userId     = current_user_id() ?? (int)$_SESSION['user_id'];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $periodType = input_string($_GET, 'period', 20) ?? 'daily';
         $refDate    = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
         $csv        = Report::exportFinancialCsv($userId, $periodType, $refDate);
@@ -104,6 +107,9 @@ class ReportController
     public function profitModal(): void
     {
         $userId     = current_user_id() ?? (int)$_SESSION['user_id'];
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $periodType = input_string($_GET, 'period', 20) ?? 'daily';
         $refDate    = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
 

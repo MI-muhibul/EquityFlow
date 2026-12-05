@@ -78,6 +78,9 @@ class PurchaseController
     public function searchProducts(): void
     {
         $userId = current_user_id();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $q      = trim((string)($_GET['q'] ?? ''));
         $pdo    = Database::getConnection();
 
@@ -108,6 +111,9 @@ class PurchaseController
     public function searchSuppliers(): void
     {
         $userId = current_user_id();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
         $q      = trim((string)($_GET['q'] ?? ''));
         $pdo    = Database::getConnection();
 
