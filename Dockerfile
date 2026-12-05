@@ -1,0 +1,17 @@
+FROM php:8.3-apache
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates libcurl4-openssl-dev \
+    && docker-php-ext-install curl pdo_mysql \
+    && a2enmod rewrite \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /var/www/html
+COPY . /var/www/html
+
+RUN printf '\n<Directory /var/www/html>\n    AllowOverride All\n    Require all granted\n</Directory>\n' >> /etc/apache2/apache2.conf \
+    && chown www-data:www-data /var/www/html/backups
+
+EXPOSE 10000
+
+CMD ["sh", "-c", "sed -ri \"s/Listen [0-9]+/Listen ${PORT:-10000}/\" /etc/apache2/ports.conf && sed -ri \"s/:80>/:${PORT:-10000}>/\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]

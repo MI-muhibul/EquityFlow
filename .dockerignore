@@ -1,0 +1,7 @@
+.env*
+.git
+.vscode
+.idea
+tests
+backups/*.sql
+AI_LOG.md

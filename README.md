@@ -284,6 +284,31 @@ Through rigorous QA testing, the following architectural and environment constra
    php tests/test_security_and_backup.php
    ```
 
+### TiDB Cloud + Render
+
+This repository includes a Dockerfile for deploying the PHP/Apache app as a Render Web Service.
+
+1. In TiDB Cloud's SQL Editor, create an application database:
+   ```sql
+   CREATE DATABASE equityflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+   Run `database/schema.sql` against this new database once. It drops and recreates several tables, so do not rerun it on a database containing data. Do not import `database/seed.sql` in production; it contains a publicly documented demo login.
+2. Push the repository to GitHub, then in Render choose **New → Web Service**, connect the repository, and select **Docker** as the runtime. Render will build the included `Dockerfile`.
+3. In the Render service's **Environment** settings, add:
+   - `APP_ENV` = `production`
+   - `APP_URL` = the Render service's HTTPS URL
+   - `DB_HOST` = the TiDB Cloud host
+   - `DB_PORT` = `4000`
+   - `DB_NAME` = `equityflow`
+   - `DB_USER` and `DB_PASS` = the TiDB credentials (store the password only in Render's environment settings)
+   - `DB_CHARSET` = `utf8mb4`
+   - `DB_SSL` = `true`
+   - `DB_SSL_CA` = `/etc/ssl/certs/ca-certificates.crt`
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` if Google sign-in is enabled. Set `APP_URL` to the base HTTPS URL without a trailing slash. Set `GOOGLE_REDIRECT_URI` to `https://<your-render-service>.onrender.com/index.php?page=google-callback` and add that exact URI to the Google OAuth client.
+4. Deploy the service and open its HTTPS URL. Create your own account; do not use demo credentials.
+
+Rotate any TiDB password that has been displayed or shared, then use the replacement in both your local `.env` and Render. Never commit `.env`. Render's container filesystem is ephemeral, so download generated backups and store them outside the service.
+
 ## Out of Scope and Future Plans
 
 **Not in v1.0:** Online mobile payment APIs (bKash / Nagad merchant gateway), native Android/iOS mobile apps, automated SMS/WhatsApp gateways, receipt OCR/voice input.
