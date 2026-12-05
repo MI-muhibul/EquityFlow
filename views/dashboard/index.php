@@ -45,9 +45,6 @@ declare(strict_types=1);
             <a href="index.php?page=customers&amp;action=create" class="btn btn-secondary btn-sm">
                 + <?= e(t('btn_add_customer')) ?>
             </a>
-            <a href="index.php?page=inventory&amp;action=create" class="btn btn-ghost btn-sm">
-                + <?= e(t('btn_add_product')) ?>
-            </a>
         </div>
     </div>
 </div>
