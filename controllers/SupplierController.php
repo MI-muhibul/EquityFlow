@@ -15,6 +15,7 @@ require_once __DIR__ . '/../config/csrf.php';
 require_once __DIR__ . '/../helpers/format.php';
 require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/../models/Supplier.php';
+require_once __DIR__ . '/../models/Product.php';
 
 class SupplierController
 {
@@ -62,6 +63,13 @@ class SupplierController
         ];
 
         $result     = Supplier::paginate($userId, $filters, $page, 20);
+        $suppliers  = Supplier::all($userId);
+        $products   = Product::all($userId);
+        $draft      = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        $draftTotal = 0.0;
+        foreach ($draft['items'] as $it) {
+            $draftTotal = round($draftTotal + (float)$it['line_total'], 2);
+        }
         $activePage = 'suppliers';
         $pageTitle  = t('sup_title');
         require __DIR__ . '/../views/suppliers/index.php';

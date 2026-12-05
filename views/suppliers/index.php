@@ -3,8 +3,7 @@
 <div class="d-flex justify-between align-center flex-wrap gap-1 mb-2">
     <h1 class="mb-0"><?= e(t('sup_title')) ?></h1>
     <div class="d-flex flex-wrap align-center gap-1">
-        <a href="index.php?page=purchases" class="btn btn-ghost btn-sm"><?= e(t('nav_purchases')) ?> &rarr;</a>
-        <a href="index.php?page=purchases&amp;action=create" class="btn btn-secondary btn-sm">+ <?= e(t('pur_create')) ?></a>
+        <button type="button" class="btn btn-secondary btn-sm" data-open-dialog="new-purchase-dialog">+ <?= e(t('pur_create')) ?></button>
         <a href="index.php?page=suppliers&amp;action=create" class="btn btn-primary btn-sm">+ <?= e(t('sup_add')) ?></a>
     </div>
 </div>
@@ -61,5 +60,17 @@
         </div>
     <?php endif; ?>
 </div>
+
+<dialog id="new-purchase-dialog" class="ef-dialog ef-dialog-lg" aria-labelledby="np-dialog-title">
+    <div class="ef-dialog-header">
+        <h2 id="np-dialog-title" style="font-size: 1.25rem; font-weight: 700; margin: 0;">
+            + <?= e(t('pur_create')) ?>
+        </h2>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="new-purchase-dialog" aria-label="<?= e(t('btn_cancel')) ?>">
+            &#x2715;
+        </button>
+    </div>
+    <?php require __DIR__ . '/../partials/purchase_form.php'; ?>
+</dialog>
 
 <?php require __DIR__ . '/../layout/footer.php'; ?>

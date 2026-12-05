@@ -33,6 +33,7 @@ require_once __DIR__ . '/../config/auth_guard.php';
 require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../helpers/format.php';
 require_once __DIR__ . '/../models/Product.php';
+require_once __DIR__ . '/../models/Supplier.php';
 require_once __DIR__ . '/../models/Report.php';
 require_once __DIR__ . '/../models/Expense.php';
 require_once __DIR__ . '/../models/CashBook.php';
@@ -97,6 +98,14 @@ class DashboardController {
         );
         $stmtRecentTxns->execute([':uid' => $userId]);
         $recentTransactions = $stmtRecentTxns->fetchAll();
+
+        $suppliers  = Supplier::all($userId);
+        $products   = Product::all($userId);
+        $draft      = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        $draftTotal = 0.0;
+        foreach ($draft['items'] as $it) {
+            $draftTotal = round($draftTotal + (float)$it['line_total'], 2);
+        }
 
         // Page title and active navigation slug
         $pageTitle  = t('nav_dashboard');
