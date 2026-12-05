@@ -198,7 +198,7 @@ class SettingController
     }
 
     /**
-     * Create and immediately stream a backup (safe for Vercel ephemeral /tmp).
+     * Create and immediately stream a backup (safe for ephemeral /tmp storage).
      */
     public function backupDownload(): void
     {

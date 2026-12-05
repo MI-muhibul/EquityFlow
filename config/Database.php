@@ -12,6 +12,7 @@ declare(strict_types=1);
 class Database {
     // Holds the singleton PDO instance
     private static ?PDO $instance = null;
+    private static int $lastUsedAt = 0;
 
     // Private constructor prevents direct instantiation
     private function __construct() {}
@@ -31,6 +32,15 @@ class Database {
      * @throws PDOException When connection cannot be established
      */
     public static function getConnection(): PDO {
+        if (self::$instance !== null && (time() - self::$lastUsedAt) >= 10) {
+            try {
+                self::$instance->query('SELECT 1');
+            } catch (PDOException $e) {
+                error_log('EquityFlow DB reconnect after idle timeout: ' . $e->getMessage());
+                self::$instance = null;
+            }
+        }
+
         if (self::$instance === null) {
             // Load .env + constants (env.php guards against double-loading)
             // constants.php also loads config/config.php as legacy fallback
@@ -52,6 +62,7 @@ class Database {
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // Throw exceptions on errors
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,        // Return rows as associative arrays
                 PDO::ATTR_EMULATE_PREPARES   => false,                  // Native prepared statements only
+                PDO::ATTR_TIMEOUT            => 5,
             ];
 
             // Enable TLS/SSL for remote cloud MySQL (e.g. TiDB Cloud, Aiven, RDS)
@@ -60,9 +71,25 @@ class Database {
                 if (defined('DB_SSL_CA') && DB_SSL_CA !== '') {
                     $caCandidates[] = DB_SSL_CA;
                 }
+                if (function_exists('openssl_get_cert_locations')) {
+                    $certLocs = openssl_get_cert_locations();
+                    if (!empty($certLocs['default_cert_file'])) {
+                        $caCandidates[] = $certLocs['default_cert_file'];
+                    }
+                }
                 $caCandidates[] = '/etc/ssl/certs/ca-certificates.crt';
+                $caCandidates[] = '/etc/ssl/certs/ca-bundle.crt';
                 $caCandidates[] = '/etc/pki/tls/certs/ca-bundle.crt';
                 $caCandidates[] = '/etc/ssl/cert.pem';
+                foreach (['curl.cainfo', 'openssl.cafile'] as $iniKey) {
+                    $iniVal = ini_get($iniKey);
+                    if (is_string($iniVal) && trim($iniVal) !== '') {
+                        $caCandidates[] = trim($iniVal);
+                    }
+                }
+                $caCandidates[] = dirname(PHP_BINARY) . DIRECTORY_SEPARATOR . 'extras' . DIRECTORY_SEPARATOR . 'ssl' . DIRECTORY_SEPARATOR . 'cacert.pem';
+                $caCandidates[] = 'C:/xampp/apache/bin/curl-ca-bundle.crt';
+                $caCandidates[] = 'C:/xampp/php/extras/ssl/cacert.pem';
 
                 $caPath = '';
                 foreach ($caCandidates as $candidate) {
@@ -82,12 +109,101 @@ class Database {
                 }
             }
 
-            // Establish connection
-            self::$instance = new PDO($dsn, $user, $pass, $options);
+            // Establish connection (auto-create cloud database if 1049 Unknown database)
+            try {
+                self::$instance = new PDO($dsn, $user, $pass, $options);
+            } catch (PDOException $e) {
+                $isUnknownDb = str_contains($e->getMessage(), '1049') || str_contains(strtolower($e->getMessage()), 'unknown database');
+                if ($isUnknownDb && defined('DB_SSL') && DB_SSL === true && preg_match('/^[a-zA-Z0-9_]+$/', $dbname)) {
+                    $bootstrapDsn = "mysql:host={$host};port={$port};charset={$charset}";
+                    $tmpPdo = new PDO($bootstrapDsn, $user, $pass, $options);
+                    $tmpPdo->exec("CREATE DATABASE IF NOT EXISTS `{$dbname}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                    $tmpPdo = null;
+                    self::$instance = new PDO($dsn, $user, $pass, $options);
+                } else {
+                    throw $e;
+                }
+            }
             self::$instance->exec("SET time_zone = '+06:00'");
+
+            if (defined('DB_SSL') && DB_SSL === true) {
+                self::ensureSchema(self::$instance);
+            }
         }
 
+        self::$lastUsedAt = time();
         return self::$instance;
+    }
+
+    /**
+     * Lightweight connectivity check for /health endpoint.
+     */
+    public static function ping(): bool {
+        try {
+            $pdo = self::getConnection();
+            $pdo->query('SELECT 1');
+            return true;
+        } catch (Throwable $e) {
+            error_log('EquityFlow DB health ping failed: ' . $e->getMessage());
+            self::$instance = null;
+            return false;
+        }
+    }
+
+    /**
+     * Auto-create database tables on an empty remote/cloud MySQL instance (e.g. TiDB Cloud).
+     */
+    private static function ensureSchema(PDO $pdo): void {
+        $exists = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
+        if ($exists) {
+            return;
+        }
+
+        $schemaPath = dirname(__DIR__) . '/database/schema.sql';
+        if (!is_file($schemaPath) || !is_readable($schemaPath)) {
+            error_log('EquityFlow schema bootstrap: database/schema.sql not found or unreadable');
+            return;
+        }
+
+        $sql = file_get_contents($schemaPath);
+        if ($sql === false) {
+            error_log('EquityFlow schema bootstrap: failed to read database/schema.sql');
+            return;
+        }
+
+        // Strip single-line SQL comments
+        $lines = preg_split('/\r?\n/', $sql);
+        $cleanLines = [];
+        foreach ($lines as $line) {
+            if (preg_match('/^\s*--/', $line)) {
+                continue;
+            }
+            $cleanLines[] = $line;
+        }
+        $cleanSql = implode("\n", $cleanLines);
+
+        $statements = preg_split('/;\s*(\r?\n|$)/', $cleanSql);
+        if (!is_array($statements)) {
+            return;
+        }
+
+        foreach ($statements as $stmt) {
+            $stmt = trim($stmt);
+            if ($stmt === '') {
+                continue;
+            }
+            if (preg_match('/^DROP\s+TABLE\b/i', $stmt)) {
+                continue;
+            }
+            $stmt = preg_replace('/^CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS\b)/i', 'CREATE TABLE IF NOT EXISTS ', $stmt);
+            try {
+                $pdo->exec($stmt);
+            } catch (PDOException $e) {
+                error_log('EquityFlow schema bootstrap: ' . $e->getMessage());
+            }
+        }
+
+        error_log('EquityFlow schema bootstrap: completed');
     }
 
     /**

@@ -189,6 +189,17 @@ class AuthController {
     }
 
     /**
+     * Detect HTTPS including reverse-proxy headers (e.g. Render load balancer).
+     */
+    private static function isHttpsRequest(): bool {
+        $forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ($forwardedProto === 'https')
+            || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on')
+            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+    }
+
+    /**
      * Render the Sign Up form.
      * Redirects authenticated shop owners to dashboard.
      *
@@ -422,9 +433,7 @@ class AuthController {
         $_SESSION['oauth_state'] = $state;
         $expires = time() + 600;
         $sig = hash_hmac('sha256', $state . '|' . $expires, $clientSecret);
-        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
-            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+        $isSecure = self::isHttpsRequest();
         setcookie('ef_oauth_state', $state . '.' . $expires . '.' . $sig, [
             'expires'  => $expires,
             'path'     => '/',
@@ -483,9 +492,7 @@ class AuthController {
         unset($_SESSION['oauth_state']); // One-time use
 
         $cookieRaw = (string)($_COOKIE['ef_oauth_state'] ?? '');
-        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
-            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+        $isSecure = self::isHttpsRequest();
         if ($cookieRaw !== '') {
             setcookie('ef_oauth_state', '', [
                 'expires'  => time() - 3600,
@@ -612,10 +619,10 @@ class AuthController {
             exit;
         }
 
-        $googleId  = trim((string)($payload['sub'] ?? ''));
-        $email     = strtolower(trim((string)($payload['email'] ?? '')));
-        $name      = trim((string)($payload['name'] ?? ''));
-        $avatarUrl = !empty($payload['picture']) ? trim((string)$payload['picture']) : null;
+        $googleId  = mb_substr(trim((string)($payload['sub'] ?? '')), 0, 191);
+        $email     = mb_substr(strtolower(trim((string)($payload['email'] ?? ''))), 0, 191);
+        $name      = mb_substr(trim((string)($payload['name'] ?? '')), 0, 100);
+        $avatarUrl = !empty($payload['picture']) ? mb_substr(trim((string)$payload['picture']), 0, 255) : null;
 
         if ($googleId === '' || $email === '') {
             error_log('EquityFlow Google OAuth: Google profile missing sub or email.');
@@ -645,9 +652,10 @@ class AuthController {
             //    c) Else create new user (password_hash NULL, auth_provider 'google', name & avatar from Google)
             //       No extra email verification step
             if (!$user) {
-                $shopName  = ($name !== '' ? $name : 'Shop') . ' স্টোর';
+                $baseName  = $name !== '' ? $name : explode('@', $email)[0];
+                $shopName  = mb_substr($baseName . ' স্টোর', 0, 150);
                 $newUserId = User::createFromGoogle([
-                    'name'       => $name !== '' ? $name : explode('@', $email)[0],
+                    'name'       => mb_substr($baseName, 0, 100),
                     'email'      => $email,
                     'google_id'  => $googleId,
                     'avatar_url' => $avatarUrl,
@@ -665,8 +673,8 @@ class AuthController {
 
             // Update last_login timestamp
             User::touchLastLogin((int)$user['user_id']);
-        } catch (PDOException $e) {
-            error_log('EquityFlow Google OAuth database error: ' . $e->getMessage());
+        } catch (Throwable $e) {
+            error_log('EquityFlow Google OAuth provisioning failed: ' . get_class($e) . ': ' . $e->getMessage());
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
             exit;

@@ -49,7 +49,7 @@ class Backup
     ];
 
     /**
-     * Whether backups are stored in ephemeral OS temp storage (e.g. Vercel /tmp).
+     * Whether backups are stored in ephemeral OS temp storage (e.g. container /tmp).
      */
     public static function isEphemeralStorage(): bool
     {
@@ -67,7 +67,7 @@ class Backup
             return $localDir;
         }
 
-        // Fallback to system temp dir on read-only serverless hosts (e.g. Vercel)
+        // Fallback to system temp dir on read-only or ephemeral container hosts
         $tmpDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'equityflow_backups';
         if (!is_dir($tmpDir)) {
             @mkdir($tmpDir, 0750, true);

@@ -2,8 +2,9 @@
 # EquityFlow — Git Ignore Rules
 # =============================================================================
 
-# .env contains real credentials — NEVER commit it
+# .env and Vercel local files contain real credentials — NEVER commit them
 .env
+.vercel/
 
 # Local database config (legacy, superseded by .env)
 config/config.php

@@ -273,7 +273,7 @@ Through rigorous QA testing, the following architectural and environment constra
 1. **Database Setup:** Import `database/schema.sql` (or run `database/migrations/002_*.sql` through `008_*.sql` sequentially on an existing database).
 2. **Environment Config:** Copy `.env.example` to `.env` and configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `APP_ENV=production`, and Google OAuth credentials (optional).
 3. **Apache / XAMPP:** Ensure `mod_rewrite` is enabled so `.htaccess` blocks `.env`, `.git`, `backups/`, and internal PHP directories.
-4. **Vercel Serverless:** Deploy with `vercel.json` (`vercel-php@0.9.0`). Configure environment variables in Vercel Project Settings. Use **Settings -> Download (.sql)** for instant backup streaming (since `/tmp` is ephemeral on serverless hosts).
+4. **Render Deployment (Docker + TiDB Cloud):** Deploy with `render.yaml` and `Dockerfile`. Configure environment variables (`APP_URL`, `DB_*`, `GOOGLE_*`) in the Render Dashboard. Use **Settings -> Download (.sql)** for instant backup streaming on ephemeral container filesystems.
 5. **Run Regression Suite:**
    ```bash
    php tests/test_financial_correctness.php

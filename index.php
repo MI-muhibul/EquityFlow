@@ -88,6 +88,22 @@ $routeWhitelist = [
 
 // Determine the requested page from GET parameter (default: 'dashboard')
 $requestedPage = isset($_GET['page']) && is_string($_GET['page']) ? trim($_GET['page']) : 'dashboard';
+if ($requestedPage === '' && isset($_SERVER['REQUEST_URI']) && parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/health') {
+    $requestedPage = 'health';
+}
+
+// Lightweight /health endpoint for Render health checks & TiDB Cloud ping
+if ($requestedPage === 'health' || (isset($_SERVER['REQUEST_URI']) && parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/health')) {
+    require_once __DIR__ . '/config/Database.php';
+    header('Content-Type: application/json; charset=utf-8');
+    $dbOk = Database::ping();
+    http_response_code($dbOk ? 200 : 503);
+    echo json_encode([
+        'status' => $dbOk ? 'ok' : 'error',
+        'db'     => $dbOk ? 'ok' : 'unreachable',
+    ]);
+    exit;
+}
 
 // -----------------------------------------------------------------------------
 // 3. Fallback View Function (Dark, High-Contrast, Zero JavaScript)

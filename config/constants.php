@@ -25,7 +25,7 @@ require_once __DIR__ . '/env.php';
 $envMap = [
     'APP_NAME'             => getenv('APP_NAME'),
     'APP_ENV'              => getenv('APP_ENV'),
-    'APP_URL'              => getenv('APP_URL'),
+    'APP_URL'              => getenv('APP_URL') ?: getenv('BASE_URL'),
     'DB_HOST'              => getenv('DB_HOST'),
     'DB_PORT'              => getenv('DB_PORT'),
     'DB_NAME'              => getenv('DB_NAME'),
@@ -117,12 +117,11 @@ if (!defined('APP_ENV')) {
     define('APP_ENV', 'local');
 }
 if (!defined('APP_URL')) {
-    $vercelHost = trim((string)(getenv('VERCEL_PROJECT_PRODUCTION_URL') ?: getenv('VERCEL_URL') ?: ''));
-    if ($vercelHost !== '') {
-        $vercelHost = preg_replace('#^https?://#i', '', $vercelHost);
-        define('APP_URL', 'https://' . rtrim((string)$vercelHost, '/'));
+    $renderUrl = trim((string)(getenv('RENDER_EXTERNAL_URL') ?: ''));
+    if ($renderUrl !== '') {
+        define('APP_URL', rtrim($renderUrl, '/'));
     } else {
-        define('APP_URL', 'http://localhost');
+        define('APP_URL', 'http://localhost:8000');
     }
 }
 
@@ -132,6 +131,9 @@ if (!defined('APP_CURRENCY')) {
 }
 
 // ─── Database Credentials ─────────────────────────────────────────────────────
+if (APP_ENV === 'production' && (!defined('DB_HOST') || !defined('DB_NAME') || !defined('DB_USER'))) {
+    error_log('EquityFlow startup configuration error: missing required database environment variables (DB_HOST, DB_NAME, DB_USER).');
+}
 if (!defined('DB_HOST')) {
     define('DB_HOST', 'localhost');
 }

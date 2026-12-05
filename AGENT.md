@@ -17,8 +17,7 @@ This document describes the architecture, conventions, security invariants, fina
 
 ```text
 EquityFlow/
-├── api/                     # Vercel PHP serverless entrypoints (api/index.php)
-├── assets/css/style.css     # Glassmorphism dark theme, backdrop blur, animations, print CSS
+├── assets/css/style.css     # Dual-theme Light & Dark CSS, responsive layout, print CSS
 ├── backups/                 # Local user-scoped .sql dumps (.htaccess protected)
 ├── config/
 │   ├── auth_guard.php       # require_login(), redirect_if_logged_in(), secure_logout()
@@ -45,8 +44,9 @@ EquityFlow/
 ├── models/                  # Backup, Customer, Product, Report, Setting, Transaction, User
 ├── tests/                   # CLI-only test scripts + .htaccess ("Require all denied")
 ├── views/                   # Server-rendered PHP templates (layout/header.php has top-right hamburger menu)
-├── index.php                # Front controller, security headers, route whitelist
-└── vercel.json              # Vercel deployment config (vercel-php@0.9.0)
+├── index.php                # Front controller, security headers, /health check, route whitelist
+├── Dockerfile               # Render PHP 8.3 + Apache container (binds 0.0.0.0:$PORT)
+└── render.yaml              # Render deployment blueprint (Docker + TiDB Cloud env vars)
 ```
 
 ---

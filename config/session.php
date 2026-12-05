@@ -27,9 +27,11 @@ function init_secure_session(): void {
         return;
     }
 
-    // Detect if current connection is over HTTPS (including reverse proxies like Vercel)
+    // Detect if current connection is over HTTPS (including reverse proxies like Render)
+    $forwardedProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
     $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || ($forwardedProto === 'https')
+        || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on')
         || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
 
     // Set hardened cookie configuration
