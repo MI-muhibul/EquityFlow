@@ -1,7 +1,12 @@
 .env*
 .git
+.gemini
 .vscode
 .idea
+node_modules
 tests
+docs
 backups/*.sql
-AI_LOG.md
+*.log
+*.zip
+*.md

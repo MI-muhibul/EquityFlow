@@ -85,8 +85,8 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"></noscript>
 
     <!-- DESIGN.md Dual-Theme CSS -->
-    <link rel="stylesheet" href="assets/css/style.css?v=<?= (int)@filemtime(__DIR__ . '/../../assets/css/style.css') ?>">
-    <script src="assets/js/ui.js?v=<?= (int)@filemtime(__DIR__ . '/../../assets/js/ui.js') ?>" defer></script>
+    <link rel="stylesheet" href="assets/css/style.min.css?v=<?= (int)@filemtime(__DIR__ . '/../../assets/css/style.min.css') ?>">
+    <script src="assets/js/ui.min.js?v=<?= (int)@filemtime(__DIR__ . '/../../assets/js/ui.min.js') ?>" defer></script>
     <script type="speculationrules">
     {
       "prefetch": [

@@ -22,7 +22,7 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^(\.git|config|database|models|controllers|views|tests|backups|docs|helpers|lang)/ - [F,L]
-    RewriteRule ^health$ index.php?page=health [QSA,L]
+    RewriteRule ^health$ health.php [L]
 </IfModule>
 
 Options -Indexes
