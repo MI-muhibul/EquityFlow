@@ -1868,3 +1868,94 @@ dialog.ef-dialog::backdrop {
     border-bottom: 1px solid var(--border-subtle);
 }
 
+/* Purchase Form: Product Mode Toggle & Live Autocomplete */
+.ef-mode-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.ef-mode-check {
+    flex: 1 1 140px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 10px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.ef-mode-check input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #047857;
+    cursor: pointer;
+}
+
+.ef-mode-check:has(input:checked) {
+    border-color: #047857;
+    background: rgba(4, 120, 87, 0.08);
+    color: #047857;
+}
+
+html[data-theme="dark"] .ef-mode-check:has(input:checked) {
+    border-color: #34D399;
+    background: rgba(52, 211, 153, 0.12);
+    color: #34D399;
+}
+
+.ef-ac-wrap {
+    position: relative;
+}
+
+.ef-ac-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 40;
+    max-height: 220px;
+    overflow-y: auto;
+    background: var(--bg-surface, #FFFFFF);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: var(--shadow-pop);
+    padding: 0.3rem;
+}
+
+.ef-ac-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ef-ac-item:hover,
+.ef-ac-item.is-active {
+    background: #047857;
+    color: #FFFFFF;
+}
+
+.ef-ac-empty {
+    padding: 0.55rem 0.7rem;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+

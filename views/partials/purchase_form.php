@@ -8,29 +8,87 @@ $pmLabels = [
     'bank'  => t('pm_bank'),
     'other' => t('pos_pm_other'),
 ];
-$suppliers  = $suppliers ?? [];
-$products   = $products ?? [];
-$draft      = $draft ?? ['items' => []];
-$draftTotal = $draftTotal ?? 0.0;
+$suppliers        = $suppliers ?? [];
+$products         = $products ?? [];
+$draft            = $draft ?? ['items' => []];
+$draftTotal       = $draftTotal ?? 0.0;
+$draftSupId       = (int)($draft['supplier_id'] ?? 0);
+$draftSupName     = (string)($draft['supplier_name'] ?? '');
 ?>
 <div class="grid-2" style="align-items: start; gap: 1.25rem;">
-    <!-- Left: Add Product Line (with unit conversion & batch/expiry) -->
+    <!-- Left: Add Product Line (Existing/New toggle + Live Autocomplete) -->
     <div class="card">
         <h3 class="mb-2"><?= e(t('pur_add_item')) ?></h3>
-        <form method="post" action="index.php?page=purchases&amp;action=create">
+        <form method="post" action="index.php?page=purchases&amp;action=create" data-purchase-item-form>
             <?= csrf_field() ?>
             <input type="hidden" name="form_action" value="add_item">
+            <input type="hidden" name="product_mode" value="existing" data-product-mode-input>
 
+            <!-- Product Type Selection (Mutually Exclusive Checkboxes) -->
             <div class="form-group mb-1">
-                <label for="pur_prod" class="form-label"><?= e(t('product_name')) ?> *</label>
-                <select id="pur_prod" name="prod_id" class="form-control" required>
-                    <option value="">-- <?= e(t('select_product')) ?> --</option>
-                    <?php foreach ($products as $p): ?>
-                        <option value="<?= (int)$p['prod_id'] ?>">
-                            <?= e((string)$p['name']) ?> (<?= e(t('unit_' . (string)$p['base_unit'])) ?> &middot; <?= e(format_qty((float)$p['stock'])) ?>)
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <span class="form-label" style="display:block; margin-bottom: 0.4rem;">Product Type *</span>
+                <div class="ef-mode-toggle" role="group" aria-label="Product Type">
+                    <label class="ef-mode-check">
+                        <input type="checkbox" data-product-mode-checkbox="existing" checked>
+                        <span>Existing Product</span>
+                    </label>
+                    <label class="ef-mode-check">
+                        <input type="checkbox" data-product-mode-checkbox="new">
+                        <span>New Product</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Existing Product Searchable Autocomplete -->
+            <div class="form-group mb-1" data-product-existing-wrap>
+                <label for="pur_prod_search" class="form-label"><?= e(t('product_name')) ?> *</label>
+                <div class="ef-ac-wrap" data-ac-root="products">
+                    <input type="text"
+                           id="pur_prod_search"
+                           class="form-control"
+                           placeholder="Search product name..."
+                           autocomplete="off"
+                           required
+                           data-ac-input="products"
+                           role="combobox"
+                           aria-autocomplete="list"
+                           aria-expanded="false">
+                    <input type="hidden" name="prod_id" value="" data-ac-hidden="products">
+                    <div class="ef-ac-list" role="listbox" hidden data-ac-list="products"></div>
+                </div>
+            </div>
+
+            <!-- New Product Name Input (Hidden by default) -->
+            <div class="form-group mb-1" data-product-new-wrap hidden>
+                <label for="pur_new_prod" class="form-label">New Product Name *</label>
+                <input type="text"
+                       id="pur_new_prod"
+                       name="new_product_name"
+                       class="form-control"
+                       maxlength="150"
+                       placeholder="Enter new product name"
+                       data-new-product-input>
+            </div>
+
+            <!-- Supplier Name Tracking (Searchable Autocomplete) -->
+            <div class="form-group mb-1">
+                <label for="pur_sup_draft_search" class="form-label"><?= e(t('sup_supplier')) ?></label>
+                <div class="ef-ac-wrap" data-ac-root="suppliers">
+                    <input type="text"
+                           id="pur_sup_draft_search"
+                           name="supplier_name"
+                           class="form-control"
+                           value="<?= e($draftSupName) ?>"
+                           placeholder="Search supplier name..."
+                           autocomplete="off"
+                           data-ac-input="suppliers"
+                           data-ac-sync-target="save"
+                           role="combobox"
+                           aria-autocomplete="list"
+                           aria-expanded="false">
+                    <input type="hidden" name="supplier_id" value="<?= $draftSupId > 0 ? $draftSupId : '' ?>" data-ac-hidden="suppliers">
+                    <div class="ef-ac-list" role="listbox" hidden data-ac-list="suppliers"></div>
+                </div>
             </div>
 
             <div class="grid-2" style="gap: 0.75rem;">
@@ -141,12 +199,23 @@ $draftTotal = $draftTotal ?? 0.0;
 
                 <div class="form-group mb-1">
                     <label for="pur_sup" class="form-label"><?= e(t('sup_supplier')) ?> *</label>
-                    <select id="pur_sup" name="supplier_id" class="form-control" required>
-                        <option value="">-- <?= e(t('sup_choose')) ?> --</option>
-                        <?php foreach ($suppliers as $s): ?>
-                            <option value="<?= (int)$s['supplier_id'] ?>"><?= e((string)$s['name']) ?> (<?= e((string)$s['phone']) ?>)</option>
-                        <?php endforeach; ?>
-                    </select>
+                    <div class="ef-ac-wrap" data-ac-root="suppliers">
+                        <input type="text"
+                               id="pur_sup"
+                               name="supplier_name"
+                               class="form-control"
+                               value="<?= e($draftSupName) ?>"
+                               placeholder="<?= e(t('sup_choose')) ?>"
+                               autocomplete="off"
+                               required
+                               data-ac-input="suppliers"
+                               data-ac-save-supplier
+                               role="combobox"
+                               aria-autocomplete="list"
+                               aria-expanded="false">
+                        <input type="hidden" name="supplier_id" value="<?= $draftSupId > 0 ? $draftSupId : '' ?>" data-ac-hidden="suppliers">
+                        <div class="ef-ac-list" role="listbox" hidden data-ac-list="suppliers"></div>
+                    </div>
                 </div>
 
                 <div class="grid-2" style="gap: 0.75rem;">

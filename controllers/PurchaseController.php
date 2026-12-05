@@ -26,6 +26,12 @@ class PurchaseController
         $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
+            case 'search_products':
+                $this->searchProducts();
+                break;
+            case 'search_suppliers':
+                $this->searchSuppliers();
+                break;
             case 'create':
                 $this->create();
                 break;
@@ -61,6 +67,75 @@ class PurchaseController
         return $_SESSION['purchase_draft'][$userId];
     }
 
+    private function jsonResponse(array $data, int $status = 200): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function searchProducts(): void
+    {
+        $userId = current_user_id();
+        $q      = trim((string)($_GET['q'] ?? ''));
+        $pdo    = Database::getConnection();
+
+        if ($q !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+            $stmt = $pdo->prepare(
+                "SELECT prod_id, name, base_unit, stock, cost_price
+                 FROM products
+                 WHERE user_id = :uid AND name LIKE :q
+                 ORDER BY name ASC
+                 LIMIT 12"
+            );
+            $stmt->execute([':uid' => $userId, ':q' => '%' . $escaped . '%']);
+        } else {
+            $stmt = $pdo->prepare(
+                "SELECT prod_id, name, base_unit, stock, cost_price
+                 FROM products
+                 WHERE user_id = :uid
+                 ORDER BY name ASC
+                 LIMIT 12"
+            );
+            $stmt->execute([':uid' => $userId]);
+        }
+
+        $this->jsonResponse(['items' => $stmt->fetchAll()]);
+    }
+
+    public function searchSuppliers(): void
+    {
+        $userId = current_user_id();
+        $q      = trim((string)($_GET['q'] ?? ''));
+        $pdo    = Database::getConnection();
+
+        if ($q !== '') {
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+            $stmt = $pdo->prepare(
+                "SELECT supplier_id, name, phone
+                 FROM suppliers
+                 WHERE user_id = :uid AND (name LIKE :q1 OR phone LIKE :q2)
+                 ORDER BY name ASC
+                 LIMIT 12"
+            );
+            $like = '%' . $escaped . '%';
+            $stmt->execute([':uid' => $userId, ':q1' => $like, ':q2' => $like]);
+        } else {
+            $stmt = $pdo->prepare(
+                "SELECT supplier_id, name, phone
+                 FROM suppliers
+                 WHERE user_id = :uid
+                 ORDER BY name ASC
+                 LIMIT 12"
+            );
+            $stmt->execute([':uid' => $userId]);
+        }
+
+        $this->jsonResponse(['items' => $stmt->fetchAll()]);
+    }
+
     public function index(): void
     {
         $userId = current_user_id();
@@ -91,15 +166,56 @@ class PurchaseController
             $formAction = input_string($_POST, 'form_action', 40) ?? 'add_item';
 
             if ($formAction === 'add_item') {
-                $prodId     = input_int($_POST, 'prod_id', 1) ?? 0;
-                $inputQty   = input_decimal($_POST, 'input_qty', 0.01, 9999999999.99) ?? 0.0;
-                $inputUnit  = input_string($_POST, 'input_unit', 30) ?? 'piece';
-                $convFactor = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
-                $unitCost   = input_decimal($_POST, 'unit_cost', 0.0, 9999999999.99) ?? 0.0;
-                $batchNo    = input_string($_POST, 'batch_no', 60) ?? '';
-                $expiryDate = input_string($_POST, 'expiry_date', 20) ?? '';
+                $productMode = input_string($_POST, 'product_mode', 20) ?? 'existing';
+                $prodId      = input_int($_POST, 'prod_id', 1) ?? 0;
+                $newProdName = input_string($_POST, 'new_product_name', 150, true) ?? '';
+                $inputQty    = input_decimal($_POST, 'input_qty', 0.01, 9999999999.99) ?? 0.0;
+                $inputUnit   = input_string($_POST, 'input_unit', 30) ?? 'piece';
+                $convFactor  = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
+                $unitCost    = input_decimal($_POST, 'unit_cost', 0.0, 9999999999.99) ?? 0.0;
+                $batchNo     = input_string($_POST, 'batch_no', 60) ?? '';
+                $expiryDate  = input_string($_POST, 'expiry_date', 20) ?? '';
 
-                $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+                // Persist selected/typed supplier in draft
+                $draftSupId   = input_int($_POST, 'supplier_id', 1) ?? 0;
+                $draftSupName = input_string($_POST, 'supplier_name', 120, true) ?? '';
+                if ($draftSupId > 0 || $draftSupName !== '') {
+                    $draft['supplier_id']   = $draftSupId;
+                    $draft['supplier_name'] = $draftSupName;
+                }
+
+                $prod = null;
+                if ($productMode === 'new') {
+                    if ($newProdName === '') {
+                        flash_set('danger', t('error_required_field'));
+                        header('Location: index.php?page=purchases&action=create');
+                        exit;
+                    }
+                    $pdo = Database::getConnection();
+                    $dupStmt = $pdo->prepare('SELECT prod_id FROM products WHERE user_id = ? AND LOWER(name) = LOWER(?) LIMIT 1');
+                    $dupStmt->execute([$userId, $newProdName]);
+                    $existingId = (int)$dupStmt->fetchColumn();
+                    if ($existingId > 0) {
+                        $prodId = $existingId;
+                    } else {
+                        $prodId = Product::create(
+                            $userId,
+                            $newProdName,
+                            'General',
+                            $unitCost,
+                            $unitCost,
+                            0.0,
+                            5.0,
+                            null,
+                            null,
+                            $inputUnit,
+                            10.0
+                        );
+                    }
+                    $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+                } else {
+                    $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+                }
                 if (!$prod) {
                     flash_set('danger', t('error_product_not_found'));
                 } elseif ($inputQty <= 0 || $convFactor <= 0 || $unitCost < 0) {
@@ -142,6 +258,7 @@ class PurchaseController
 
             if ($formAction === 'save_purchase') {
                 $supplierId    = input_int($_POST, 'supplier_id', 1) ?? 0;
+                $supplierName  = input_string($_POST, 'supplier_name', 120, true) ?? '';
                 $invoiceNo     = input_string($_POST, 'invoice_no', 50) ?? '';
                 $purchaseDate  = input_string($_POST, 'purchase_date', 20) ?? date('Y-m-d');
                 $paidAmount    = input_decimal($_POST, 'paid_amount', 0.0) ?? 0.0;
@@ -149,6 +266,15 @@ class PurchaseController
                 $note          = input_string($_POST, 'note', 255) ?? '';
 
                 try {
+                    if ($supplierId <= 0 && $supplierName !== '') {
+                        $pdo = Database::getConnection();
+                        $supStmt = $pdo->prepare('SELECT supplier_id FROM suppliers WHERE user_id = ? AND LOWER(name) = LOWER(?) LIMIT 1');
+                        $supStmt->execute([$userId, $supplierName]);
+                        $foundSupId = (int)$supStmt->fetchColumn();
+                        $supplierId = $foundSupId > 0
+                            ? $foundSupId
+                            : Supplier::create($userId, $supplierName, 'N/A', '', 'Added via New Purchase');
+                    }
                     $created = Purchase::create($userId, $supplierId, $draft['items'], [
                         'invoice_no'     => $invoiceNo,
                         'purchase_date'  => $purchaseDate,
@@ -157,6 +283,7 @@ class PurchaseController
                         'note'           => $note,
                     ]);
                     $draft['items'] = [];
+                    unset($draft['supplier_id'], $draft['supplier_name']);
                     flash_set('success', sprintf(t('pur_created'), (string)$created['invoice_no']));
                     header('Location: index.php?page=purchases&action=view&id=' . (int)$created['purchase_id']);
                     exit;
