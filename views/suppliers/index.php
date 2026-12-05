@@ -2,7 +2,8 @@
 
 <div class="d-flex justify-between align-center flex-wrap gap-1 mb-2">
     <h1 class="mb-0"><?= e(t('sup_title')) ?></h1>
-    <div class="d-flex gap-1">
+    <div class="d-flex flex-wrap align-center gap-1">
+        <a href="index.php?page=purchases" class="btn btn-ghost btn-sm"><?= e(t('nav_purchases')) ?> &rarr;</a>
         <a href="index.php?page=purchases&amp;action=create" class="btn btn-secondary btn-sm">+ <?= e(t('pur_create')) ?></a>
         <a href="index.php?page=suppliers&amp;action=create" class="btn btn-primary btn-sm">+ <?= e(t('sup_add')) ?></a>
     </div>

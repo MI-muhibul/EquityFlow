@@ -50,6 +50,9 @@ if (!function_exists('navClass')) {
         if ($slug === 'inventory' && in_array($active, ['inventory', 'products'], true)) {
             return ' active';
         }
+        if ($slug === 'suppliers' && in_array($active, ['suppliers', 'purchases'], true)) {
+            return ' active';
+        }
         if ($slug === 'auth' && in_array($active, ['login', 'signin', 'signup', 'register'], true)) {
             return ' active';
         }
@@ -149,9 +152,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                 <a href="index.php?page=suppliers" class="nav-link<?= navClass('suppliers', $activePage) ?>"<?= navAria('suppliers', $activePage) ?>>
                     <?= e(t('nav_suppliers')) ?>
                 </a>
-                <a href="index.php?page=purchases" class="nav-link<?= navClass('purchases', $activePage) ?>"<?= navAria('purchases', $activePage) ?>>
-                    <?= e(t('nav_purchases')) ?>
-                </a>
                 <a href="index.php?page=expenses" class="nav-link<?= navClass('expenses', $activePage) ?>"<?= navAria('expenses', $activePage) ?>>
                     <?= e(t('nav_expenses')) ?>
                 </a>
@@ -181,7 +181,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                         <a href="index.php?page=transactions" class="menu-item<?= navClass('transactions', $activePage) ?>" role="menuitem"><span><?= e(t('nav_transactions')) ?></span></a>
                         <a href="index.php?page=inventory" class="menu-item<?= navClass('inventory', $activePage) ?>" role="menuitem"><span><?= e(t('nav_inventory')) ?></span></a>
                         <a href="index.php?page=suppliers" class="menu-item<?= navClass('suppliers', $activePage) ?>" role="menuitem"><span><?= e(t('nav_suppliers')) ?></span></a>
-                        <a href="index.php?page=purchases" class="menu-item<?= navClass('purchases', $activePage) ?>" role="menuitem"><span><?= e(t('nav_purchases')) ?></span></a>
                         <a href="index.php?page=expenses" class="menu-item<?= navClass('expenses', $activePage) ?>" role="menuitem"><span><?= e(t('nav_expenses')) ?></span></a>
                         <a href="index.php?page=cash-book" class="menu-item<?= navClass('cash-book', $activePage) ?>" role="menuitem"><span><?= e(t('nav_cash_book')) ?></span></a>
                         <a href="index.php?page=reports" class="menu-item<?= navClass('reports', $activePage) ?>" role="menuitem"><span><?= e(t('nav_reports')) ?></span></a>
