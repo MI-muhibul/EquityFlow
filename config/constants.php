@@ -181,3 +181,9 @@ if (!defined('GOOGLE_CLIENT_SECRET')) {
 if (!defined('GOOGLE_REDIRECT_URI')) {
     define('GOOGLE_REDIRECT_URI', rtrim((string)APP_URL, '/') . '/index.php?page=google-callback');
 }
+
+// ─── Application Timezone ─────────────────────────────────────────────────────
+if (!defined('APP_TIMEZONE')) {
+    define('APP_TIMEZONE', 'Asia/Dhaka');
+}
+date_default_timezone_set((string)APP_TIMEZONE);
