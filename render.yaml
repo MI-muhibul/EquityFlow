@@ -27,3 +27,9 @@ services:
         value: "true"
       - key: DB_SSL_CA
         value: /etc/ssl/certs/ca-certificates.crt
+      - key: GOOGLE_CLIENT_ID
+        value: 172179064057-9ql1a2fnno7du9bse1gvf2jmbugdumvv.apps.googleusercontent.com
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://equityflow-web.onrender.com/index.php?page=google-callback
