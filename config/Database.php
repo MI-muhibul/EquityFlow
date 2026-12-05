@@ -155,23 +155,38 @@ class Database {
      */
     private static function ensureSchema(PDO $pdo): void {
         $exists = $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
-        if ($exists) {
+        if (!$exists) {
+            self::execSqlFile($pdo, dirname(__DIR__) . '/database/schema.sql', true);
+            error_log('EquityFlow schema bootstrap: completed');
+        }
+
+        // Apply incremental migrations if newer columns (e.g. transactions.payment_method) are missing
+        $hasPaymentMethod = $pdo->query("SHOW COLUMNS FROM `transactions` LIKE 'payment_method'")->fetchColumn();
+        if (!$hasPaymentMethod) {
+            $migrations = glob(dirname(__DIR__) . '/database/migrations/*.sql') ?: [];
+            sort($migrations);
+            foreach ($migrations as $migFile) {
+                self::execSqlFile($pdo, $migFile, false);
+            }
+            error_log('EquityFlow schema migrations: completed');
+        }
+    }
+
+    /**
+     * Execute statements from a .sql file safely, ignoring duplicate column/index/table errors.
+     */
+    private static function execSqlFile(PDO $pdo, string $filePath, bool $skipDrops): void {
+        if (!is_file($filePath) || !is_readable($filePath)) {
+            error_log("EquityFlow SQL bootstrap: {$filePath} not found or unreadable");
             return;
         }
 
-        $schemaPath = dirname(__DIR__) . '/database/schema.sql';
-        if (!is_file($schemaPath) || !is_readable($schemaPath)) {
-            error_log('EquityFlow schema bootstrap: database/schema.sql not found or unreadable');
-            return;
-        }
-
-        $sql = file_get_contents($schemaPath);
+        $sql = file_get_contents($filePath);
         if ($sql === false) {
-            error_log('EquityFlow schema bootstrap: failed to read database/schema.sql');
+            error_log("EquityFlow SQL bootstrap: failed to read {$filePath}");
             return;
         }
 
-        // Strip single-line SQL comments
         $lines = preg_split('/\r?\n/', $sql);
         $cleanLines = [];
         foreach ($lines as $line) {
@@ -192,18 +207,19 @@ class Database {
             if ($stmt === '') {
                 continue;
             }
-            if (preg_match('/^DROP\s+TABLE\b/i', $stmt)) {
+            if ($skipDrops && preg_match('/^DROP\s+TABLE\b/i', $stmt)) {
                 continue;
             }
             $stmt = preg_replace('/^CREATE\s+TABLE\s+(?!IF\s+NOT\s+EXISTS\b)/i', 'CREATE TABLE IF NOT EXISTS ', $stmt);
             try {
                 $pdo->exec($stmt);
             } catch (PDOException $e) {
-                error_log('EquityFlow schema bootstrap: ' . $e->getMessage());
+                $msg = $e->getMessage();
+                if (!str_contains($msg, '1060') && !str_contains($msg, '1061') && !str_contains($msg, '1050')) {
+                    error_log('EquityFlow SQL bootstrap (' . basename($filePath) . '): ' . $msg);
+                }
             }
         }
-
-        error_log('EquityFlow schema bootstrap: completed');
     }
 
     /**
