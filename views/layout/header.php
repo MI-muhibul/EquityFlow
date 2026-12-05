@@ -44,7 +44,7 @@ if (!function_exists('navClass')) {
         if ($slug === $active) {
             return ' active';
         }
-        if ($slug === 'transactions' && in_array($active, ['transactions', 'ledger'], true)) {
+        if ($slug === 'transactions' && in_array($active, ['transactions', 'ledger', 'customers'], true)) {
             return ' active';
         }
         if ($slug === 'inventory' && in_array($active, ['inventory', 'products'], true)) {
@@ -140,9 +140,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                 <a href="index.php?page=dashboard" class="nav-link<?= navClass('dashboard', $activePage) ?>"<?= navAria('dashboard', $activePage) ?>>
                     <?= e(t('nav_dashboard')) ?>
                 </a>
-                <a href="index.php?page=customers" class="nav-link<?= navClass('customers', $activePage) ?>"<?= navAria('customers', $activePage) ?>>
-                    <?= e(t('nav_customers')) ?>
-                </a>
                 <a href="index.php?page=transactions" class="nav-link<?= navClass('transactions', $activePage) ?>"<?= navAria('transactions', $activePage) ?>>
                     <?= e(t('nav_transactions')) ?>
                 </a>
@@ -181,7 +178,6 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
                 <?php if ($isLoggedIn): ?>
                     <div class="mobile-only-nav">
                         <a href="index.php?page=dashboard" class="menu-item<?= navClass('dashboard', $activePage) ?>" role="menuitem"><span><?= e(t('nav_dashboard')) ?></span></a>
-                        <a href="index.php?page=customers" class="menu-item<?= navClass('customers', $activePage) ?>" role="menuitem"><span><?= e(t('nav_customers')) ?></span></a>
                         <a href="index.php?page=transactions" class="menu-item<?= navClass('transactions', $activePage) ?>" role="menuitem"><span><?= e(t('nav_transactions')) ?></span></a>
                         <a href="index.php?page=inventory" class="menu-item<?= navClass('inventory', $activePage) ?>" role="menuitem"><span><?= e(t('nav_inventory')) ?></span></a>
                         <a href="index.php?page=suppliers" class="menu-item<?= navClass('suppliers', $activePage) ?>" role="menuitem"><span><?= e(t('nav_suppliers')) ?></span></a>

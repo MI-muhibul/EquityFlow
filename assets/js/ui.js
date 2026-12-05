@@ -73,6 +73,29 @@
           localStorage.setItem(STORAGE_KEY, choice);
         } catch (_) {}
         applyTheme(choice);
+        return;
+      }
+
+      var openDlgBtn = e.target && e.target.closest ? e.target.closest('[data-open-dialog]') : null;
+      if (openDlgBtn) {
+        var dlg = document.getElementById(openDlgBtn.getAttribute('data-open-dialog'));
+        if (dlg && typeof dlg.showModal === 'function') {
+          dlg.showModal();
+        }
+        return;
+      }
+
+      var closeDlgBtn = e.target && e.target.closest ? e.target.closest('[data-close-dialog]') : null;
+      if (closeDlgBtn) {
+        var closeDlg = document.getElementById(closeDlgBtn.getAttribute('data-close-dialog'));
+        if (closeDlg && typeof closeDlg.close === 'function') {
+          closeDlg.close();
+        }
+        return;
+      }
+
+      if (e.target && e.target.tagName === 'DIALOG' && e.target.classList.contains('ef-dialog')) {
+        e.target.close();
       }
     });
 

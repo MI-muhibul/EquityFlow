@@ -27,9 +27,17 @@ declare(strict_types=1);
                 <?= number_format($pagination['total']) ?> <?= e(t('nav_transactions')) ?>
             </p>
         </div>
-        <a href="index.php?page=transactions&amp;action=create" class="btn btn-primary">
-            + <?= e(t('btn_new_transaction')) ?>
-        </a>
+        <div class="d-flex flex-wrap align-center gap-1">
+            <a href="index.php?page=customers" class="btn btn-ghost btn-sm">
+                <?= e(t('nav_customers')) ?> &rarr;
+            </a>
+            <button type="button" class="btn btn-secondary" data-open-dialog="new-customer-dialog">
+                + <?= e(t('btn_add_customer')) ?>
+            </button>
+            <a href="index.php?page=transactions&amp;action=create" class="btn btn-primary">
+                + <?= e(t('btn_new_transaction')) ?>
+            </a>
+        </div>
     </div>
 </div>
 
@@ -187,3 +195,103 @@ declare(strict_types=1);
         <?php include __DIR__ . '/../partials/pagination.php'; ?>
     </section>
 <?php endif; ?>
+
+<!-- ===== Native Modal Dialog: Register New Customer ===== -->
+<dialog id="new-customer-dialog" class="ef-dialog" aria-labelledby="nc-dialog-title">
+    <div class="ef-dialog-header">
+        <div>
+            <h2 id="nc-dialog-title" style="font-size: 1.25rem; font-weight: 700; margin: 0;">
+                + <?= e(t('customer_add_title')) ?>
+            </h2>
+            <p class="text-muted text-sm" style="margin: .2rem 0 0;">
+                <?= e(t('customer_title')) ?>
+            </p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="new-customer-dialog" aria-label="<?= e(t('btn_cancel')) ?>">
+            &#x2715;
+        </button>
+    </div>
+
+    <form method="POST" action="index.php?page=customers&amp;action=create">
+        <?= csrf_field() ?>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="modal_cust_name" class="form-label">
+                    <?= e(t('label_name')) ?> <span class="req" aria-hidden="true">*</span>
+                </label>
+                <input type="text"
+                       id="modal_cust_name"
+                       name="name"
+                       class="form-control"
+                       maxlength="100"
+                       required
+                       autocomplete="name"
+                       placeholder="<?= e(t('label_name')) ?>"
+                       data-error="modal_cust_name_err">
+                <div id="modal_cust_name_err" class="error-msg">
+                    <span aria-hidden="true">⚠️</span> <?= e(t('label_name')) ?> (<?= e(t('error_required_field')) ?>)
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="modal_cust_phone" class="form-label">
+                    <?= e(t('label_phone')) ?> <span class="req" aria-hidden="true">*</span>
+                </label>
+                <input type="tel"
+                       id="modal_cust_phone"
+                       name="phone"
+                       class="form-control font-mono"
+                       maxlength="11"
+                       minlength="11"
+                       pattern="01[3-9][0-9]{8}"
+                       required
+                       autocomplete="tel"
+                       inputmode="tel"
+                       placeholder="01XXXXXXXXX"
+                       data-error="modal_cust_phone_err">
+                <div id="modal_cust_phone_err" class="error-msg">
+                    <span aria-hidden="true">⚠️</span> <?= e(t('error_invalid_phone')) ?>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="modal_cust_address" class="form-label">
+                <?= e(t('label_address')) ?>
+            </label>
+            <textarea id="modal_cust_address"
+                      name="address"
+                      class="form-control"
+                      rows="2"
+                      maxlength="500"
+                      placeholder="<?= e(t('label_address')) ?>"></textarea>
+            <div class="form-hint"><?= e(t('label_address')) ?> (optional)</div>
+        </div>
+
+        <div class="form-group" style="max-width: 280px;">
+            <label for="modal_cust_limit" class="form-label">
+                <?= e(t('label_credit_limit')) ?>
+            </label>
+            <input type="number"
+                   id="modal_cust_limit"
+                   name="credit_limit"
+                   class="form-control font-mono"
+                   value="0"
+                   min="0"
+                   step="0.01"
+                   max="9999999.99"
+                   placeholder="0.00">
+            <div class="form-hint"><?= e(t('label_credit_limit')) ?> (<?= e(t('currency_symbol')) ?>) &mdash; 0 = no limit</div>
+        </div>
+
+        <div class="d-flex justify-between align-center" style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+            <button type="button" class="btn btn-ghost" data-close-dialog="new-customer-dialog">
+                &larr; <?= e(t('btn_cancel')) ?>
+            </button>
+            <button type="submit" class="btn btn-primary">
+                <?= e(t('btn_save')) ?> &rarr;
+            </button>
+        </div>
+    </form>
+</dialog>
