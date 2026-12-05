@@ -61,9 +61,9 @@ declare(strict_types=1);
     </a>
 
     <a href="index.php?page=cash-book" class="stat-card" style="text-decoration: none;">
-        <span class="stat-label"><?= e(t('dash_cash_received')) ?></span>
-        <span class="stat-value paid"><?= e(format_money((float)$stats['cash_received'])) ?></span>
-        <span class="text-muted text-sm"><?= e(t('nav_cash_book')) ?> (<?= e(format_money((float)$stats['closing_cash'])) ?>) &rarr;</span>
+        <span class="stat-label"><?= e(t('cb_closing_cash')) ?></span>
+        <span class="stat-value paid"><?= e(format_money((float)$stats['closing_cash'])) ?></span>
+        <span class="text-muted text-sm"><?= e(t('dash_cash_received')) ?> (<?= e(format_money((float)$stats['cash_received'])) ?>) &rarr;</span>
     </a>
 
     <a href="index.php?page=transactions" class="stat-card" style="text-decoration: none;">
