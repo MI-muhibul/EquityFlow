@@ -129,7 +129,13 @@ function flash_show(): void
         $icon = $icons[$t] ?? "\u{2139}";
 
         foreach ($messages as $msg) {
-            echo '  <div class="alert alert-' . e($t) . '" role="alert">' . "\n";
+            $isLoginSuccess = ($t === 'success') && (
+                (function_exists('t') && $msg === t('msg_login_success'))
+                || stripos((string)$msg, 'logged in') !== false
+                || str_contains((string)$msg, 'লগইন')
+            );
+            $autoAttr = $isLoginSuccess ? ' data-auto-dismiss="2000"' : '';
+            echo '  <div class="alert alert-' . e($t) . '" role="alert"' . $autoAttr . '>' . "\n";
             echo '    <span class="alert-icon" aria-hidden="true">' . e($icon) . '</span>' . "\n";
             echo '    <span class="alert-text">' . e($msg) . '</span>' . "\n";
             echo '  </div>' . "\n";

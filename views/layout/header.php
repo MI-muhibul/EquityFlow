@@ -117,11 +117,15 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <div class="header-inner">
 
         <!-- Brand / Logo -->
+        <?php
+        $brandTitle = ($isLoggedIn && !empty($_SESSION['shop_name']))
+            ? trim((string)$_SESSION['shop_name'])
+            : t('app_name');
+        ?>
         <a href="index.php?page=<?= $isLoggedIn ? 'dashboard' : 'home' ?>" class="brand">
             <div class="brand-mark" aria-hidden="true"><?= e(t('currency_symbol')) ?></div>
             <div class="brand-text">
-                <strong><?= e(t('app_name')) ?></strong>
-                <small><?= e(t('app_tagline')) ?></small>
+                <strong title="<?= e($brandTitle) ?>"><?= e($brandTitle) ?></strong>
             </div>
         </a>
 
@@ -164,31 +168,13 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
             <?php endif; ?>
         </nav>
 
-        <!-- Top-Right Controls (Quick Toggles + Native Popover Menu) -->
+        <!-- Top-Right Controls (Burger Menu Only; Language & Theme Inside Drawer) -->
         <div class="header-actions">
             <?php
-            $langSwitchTarget = $currentLang === 'bn' ? 'en' : 'bn';
-            $langSwitchLabel  = $currentLang === 'bn' ? 'EN' : 'বাংলা';
-            $langQuery        = $_GET;
-            $langQuery['lang'] = $langSwitchTarget;
-            $nextTheme        = $currentTheme === 'dark' ? 'light' : 'dark';
-            $themeQuery       = $_GET;
+            $nextTheme           = $currentTheme === 'dark' ? 'light' : 'dark';
+            $themeQuery          = $_GET;
             $themeQuery['theme'] = $nextTheme;
             ?>
-            <a href="index.php?<?= e(http_build_query($langQuery)) ?>"
-               class="header-action-pill header-desktop-only"
-               title="<?= e(t('language_menu_label')) ?>"
-               aria-label="<?= e(t('language_menu_label')) ?>">
-                <?= e($langSwitchLabel) ?>
-            </a>
-            <a href="index.php?<?= e(http_build_query($themeQuery)) ?>"
-               id="header-theme-toggle"
-               data-theme-choice="<?= e($nextTheme) ?>"
-               class="header-action-pill header-desktop-only"
-               title="<?= $currentTheme === 'dark' ? e(t('theme_light')) : e(t('theme_dark')) ?>"
-               aria-label="<?= $currentTheme === 'dark' ? e(t('theme_light')) : e(t('theme_dark')) ?>">
-                <span aria-hidden="true"><?= $currentTheme === 'dark' ? '☀️' : '🌙' ?></span>
-            </a>
             <div class="hamburger-dropdown">
                 <button type="button" class="hamburger-btn" popovertarget="nav-menu" aria-controls="nav-menu" aria-label="<?= e(t('menu_label')) ?>">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">

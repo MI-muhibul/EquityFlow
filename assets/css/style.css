@@ -2470,4 +2470,30 @@ html[data-theme="dark"] .auth-footer a {
     transition: width 0.25s ease;
 }
 
+/* Brand area: single-line truncated shop name beside logo, vertically centered */
+.app-header .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.app-header .brand-mark {
+    flex-shrink: 0;
+}
+
+.app-header .brand-text {
+    min-width: 0;
+}
+
+.app-header .brand-text strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+    font-size: 1.08rem;
+    line-height: 1.25;
+}
+
 
