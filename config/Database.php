@@ -69,7 +69,7 @@ class Database {
             }
             $initCmdConst = defined('PDO::MYSQL_ATTR_INIT_COMMAND') ? PDO::MYSQL_ATTR_INIT_COMMAND : null;
             if ($initCmdConst !== null) {
-                $options[$initCmdConst] = "SET time_zone = '+06:00'";
+                $options[$initCmdConst] = "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+06:00'";
             }
 
             // Enable TLS/SSL for remote cloud MySQL (e.g. TiDB Cloud, Aiven, RDS)
@@ -132,7 +132,7 @@ class Database {
                 }
             }
             if ($initCmdConst === null) {
-                self::$instance->exec("SET time_zone = '+06:00'");
+                self::$instance->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+06:00'");
             }
 
             if (defined('DB_SSL') && DB_SSL === true) {
