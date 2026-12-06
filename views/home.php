@@ -28,7 +28,7 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
         </div>
 
         <!-- Main Headline -->
-        <h1 style="font-size: 2.25rem; font-weight: 800; line-height: 1.3; margin-bottom: 1rem; color: var(--text-high);">
+        <h1 style="font-size: 2.25rem; font-weight: 600; line-height: 1.25; margin-bottom: 1rem; color: var(--text-high);">
             <?= e(t('home_hero_title')) ?>
         </h1>
 

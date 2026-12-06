@@ -107,7 +107,7 @@ declare(strict_types=1);
 <section class="card" style="padding: 0; overflow: hidden; margin-bottom: 1.5rem;">
     <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-subtle);" class="d-flex justify-between align-center">
         <div>
-            <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0; color: #fbbf24;">
+            <h2 style="font-size: 1.15rem; font-weight: 600; margin: 0; color: var(--status-warning);">
                 ⚠️ <?= e(t('dashboard_low_stock_panel')) ?>
             </h2>
             <p class="text-muted text-sm" style="margin-top: 0.2rem;">
@@ -153,7 +153,7 @@ declare(strict_types=1);
                                 <span class="badge badge-neutral"><?= e($p['category']) ?></span>
                             </td>
                             <td style="text-align: center;" class="font-mono">
-                                <strong style="color: <?= (float)$p['stock'] <= 0.0 ? '#ef4444' : '#fbbf24' ?>;">
+                                <strong style="color: <?= (float)$p['stock'] <= 0.0 ? 'var(--status-error)' : 'var(--status-warning)' ?>;">
                                     <?= e(format_qty((float)$p['stock'])) ?>
                                 </strong>
                             </td>
