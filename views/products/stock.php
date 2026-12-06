@@ -76,42 +76,42 @@ $badgeClass  = $statusInfo['badge_class'];
                 <?= e(t('label_stock_change')) ?> <span style="color: var(--accent-danger, #ef4444); font-weight: bold;">*</span>
             </label>
             <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="stock_action" value="set" checked required>
                     <div>
                         <strong><?= e(t('stock_action_set')) ?></strong>
                         <div class="text-muted text-sm"><?= e(t('stock_replace_current')) ?></div>
                     </div>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="stock_action" value="add" required>
                     <div>
                         <strong style="color: #34d399;"><?= e(t('stock_action_add')) ?></strong>
                         <div class="text-muted text-sm"><?= e(t('stock_add_arriving')) ?></div>
                     </div>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="stock_action" value="subtract" required>
                     <div>
                         <strong style="color: #f87171;"><?= e(t('stock_action_subtract')) ?></strong>
                         <div class="text-muted text-sm"><?= e(t('stock_remove_manual')) ?></div>
                     </div>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="stock_action" value="damaged" required>
                     <div>
                         <strong style="color: #fbbf24;"><?= e(t('stock_damaged_goods')) ?></strong>
                         <div class="text-muted text-sm"><?= e(t('stock_write_off_damaged')) ?></div>
                     </div>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="stock_action" value="expired" required>
                     <div>
                         <strong style="color: #fbbf24;"><?= e(t('stock_expired_goods')) ?></strong>
                         <div class="text-muted text-sm"><?= e(t('stock_write_off_expired')) ?></div>
                     </div>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="stock_action" value="returned" required>
                     <div>
                         <strong style="color: #38bdf8;"><?= e(t('stock_returned_goods')) ?></strong>
@@ -167,7 +167,7 @@ $badgeClass  = $statusInfo['badge_class'];
                    required
                    value="<?= e(format_qty((float)$product['stock'])) ?>"
                    class="form-control"
-                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 1.15rem; font-weight: 700;">
+                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input); font-variant-numeric: tabular-nums; font-size: 1.15rem; font-weight: 700;">
         </div>
 
         <!-- Actions -->

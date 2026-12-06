@@ -50,7 +50,7 @@ declare(strict_types=1);
                    required
                    value="<?= e($product['name']) ?>"
                    class="form-control"
-                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
+                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input);">
         </div>
 
         <!-- SKU, Barcode & Base Unit -->
@@ -86,7 +86,7 @@ declare(strict_types=1);
                     id="category_select"
                     required
                     class="form-control"
-                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
+                    style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input);">
                 <option value=""><?= e(t('select_category')) ?></option>
                 <?php foreach (Product::PREDEFINED_CATEGORIES as $cat): ?>
                     <option value="<?= e($cat) ?>" <?= ($product['category'] === $cat) ? 'selected' : '' ?>>
@@ -110,7 +110,7 @@ declare(strict_types=1);
                    value="<?= !$isPredefined ? e($product['category']) : '' ?>"
                    placeholder="<?= e(t('placeholder_other_cat')) ?>"
                    class="form-control"
-                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
+                   style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input);">
         </div>
 
         <!-- Prices Grid -->
@@ -127,7 +127,7 @@ declare(strict_types=1);
                        required
                        value="<?= e((string)$product['retail_price']) ?>"
                        class="form-control"
-                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
+                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input); font-variant-numeric: tabular-nums;">
             </div>
             <div class="form-group">
                 <label class="form-label" for="cost_price" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
@@ -141,7 +141,7 @@ declare(strict_types=1);
                        required
                        value="<?= e((string)$product['cost_price']) ?>"
                        class="form-control"
-                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
+                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input); font-variant-numeric: tabular-nums;">
             </div>
         </div>
 
@@ -159,7 +159,7 @@ declare(strict_types=1);
                        required
                        value="<?= e(format_qty((float)$product['stock'])) ?>"
                        class="form-control"
-                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
+                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input); font-variant-numeric: tabular-nums;">
             </div>
             <div class="form-group">
                 <label class="form-label" for="min_stock" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
@@ -173,7 +173,7 @@ declare(strict_types=1);
                        required
                        value="<?= e(format_qty((float)$product['min_stock'])) ?>"
                        class="form-control"
-                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace;">
+                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input); font-variant-numeric: tabular-nums;">
             </div>
         </div>
 

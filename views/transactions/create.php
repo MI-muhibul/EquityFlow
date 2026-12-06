@@ -43,7 +43,7 @@ declare(strict_types=1);
             <label class="form-label" for="cust_id" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">
                 <?= e(t('label_name')) ?> / <?= e(t('nav_customers')) ?> <span style="color: var(--accent-danger, #ef4444); font-weight: bold;">*</span>
             </label>
-            <select name="cust_id" id="cust_id" required class="form-control" style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
+            <select name="cust_id" id="cust_id" required class="form-control" style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input);">
                 <option value=""><?= e(t('txn_select_customer')) ?></option>
                 <?php foreach ($customers as $c): ?>
                     <?php
@@ -64,13 +64,13 @@ declare(strict_types=1);
                 <?= e(t('label_transaction_type')) ?> <span style="color: var(--accent-danger, #ef4444); font-weight: bold;" aria-hidden="true">*</span>
             </legend>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="type" value="credit" checked required>
                     <span style="font-weight: 600; color: #f87171;">
                         <?= e(t('btn_record_credit')) ?>
                     </span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1rem; border: 1px solid var(--border-color, #2a3754); border-radius: 6px; background-color: var(--bg-base, #0b0f19); cursor: pointer;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.85rem 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; background: var(--bg-elevated); cursor: pointer;">
                     <input type="radio" name="type" value="payment" required>
                     <span style="font-weight: 600; color: #34d399;">
                         <?= e(t('btn_record_payment')) ?>
@@ -80,7 +80,7 @@ declare(strict_types=1);
         </fieldset>
 
         <!-- ===== Fixed 5 Server-Rendered Product Rows (for Credit Sales) ===== -->
-        <div style="background-color: var(--bg-base, #0b0f19); border: 1px solid var(--border-color, #2a3754); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
+        <div style="background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
             <div style="margin-bottom: 1rem;">
                 <h3 style="font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--text-primary, #f8fafc);">
                     🛒 <?= e(t('txn_items_heading')) ?>
@@ -94,7 +94,7 @@ declare(strict_types=1);
                 <?php for ($i = 0; $i < 5; $i++): ?>
                     <div style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 0.75rem; align-items: center;">
                         <div>
-                            <select name="items[<?= $i ?>][prod_id]" class="form-control" style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-size: 0.9rem;">
+                            <select name="items[<?= $i ?>][prod_id]" class="form-control" style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-subtle); font-size: 0.9rem;">
                                 <option value=""><?= ($i + 1) ?>. <?= e(t('txn_select_product')) ?></option>
                                 <?php foreach ($products as $p): ?>
                                     <option value="<?= (int)$p['prod_id'] ?>">
@@ -110,7 +110,7 @@ declare(strict_types=1);
                                    step="0.01"
                                    placeholder="<?= e(t('txn_qty')) ?> (e.g. 2.50)"
                                    class="form-control no-spin"
-                                   style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.95rem; font-weight: 600;">
+                                   style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-subtle); font-variant-numeric: tabular-nums; font-size: 0.95rem; font-weight: 600;">
                         </div>
                     </div>
                 <?php endfor; ?>
@@ -122,7 +122,7 @@ declare(strict_types=1);
             <label for="payment_method" class="form-label" style="display: block; margin-bottom: 0.45rem; font-weight: 600;">
                 <?= e(t('pos_payment_method')) ?>
             </label>
-            <select id="payment_method" name="payment_method" class="form-control" style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);">
+            <select id="payment_method" name="payment_method" class="form-control" style="width: 100%; padding: 0.65rem 0.85rem; border-radius: 6px; background-color: #151d2e; color: var(--text-primary, #f8fafc); border: 1px solid var(--border-subtle);">
                 <option value=""><?= e(t('pm_auto')) ?></option>
                 <option value="cash"><?= e(t('pos_pm_cash')) ?></option>
                 <option value="bkash"><?= e(t('pos_pm_bkash')) ?></option>
@@ -160,7 +160,7 @@ declare(strict_types=1);
                        min="0"
                        placeholder="0.00"
                        class="form-control no-spin"
-                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 1.1rem; font-weight: 600;">
+                       style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input); font-variant-numeric: tabular-nums; font-size: 1.1rem; font-weight: 600;">
             </div>
             <p class="text-muted text-sm" style="margin-top: 0.35rem;">
                 <?= e(t('txn_credit_amount_help')) ?>
@@ -177,7 +177,7 @@ declare(strict_types=1);
                       rows="2"
                       placeholder="<?= e(t('label_note')) ?>"
                       class="form-control"
-                      style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background-color: var(--bg-base, #0b0f19); color: var(--text-primary, #f8fafc); border: 1px solid var(--border-color, #2a3754);"></textarea>
+                      style="width: 100%; padding: 0.75rem 1rem; border-radius: 6px; background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-input);"></textarea>
         </div>
 
         <!-- Form Actions -->

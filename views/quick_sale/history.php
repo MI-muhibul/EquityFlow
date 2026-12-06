@@ -9,6 +9,7 @@ $pmLabels = [
     'cash'  => t('pos_pm_cash'),
     'bkash' => t('pos_pm_bkash'),
     'nagad' => t('pos_pm_nagad'),
+    'bank'  => t('pm_bank'),
     'other' => t('pos_pm_other'),
     'baki'  => t('pos_pm_baki'),
 ];
