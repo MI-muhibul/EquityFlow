@@ -2606,4 +2606,34 @@ html[lang="bn"] .stat-label {
     line-height: 1.5;
 }
 
+/* Ensure native selects, options & placeholders strictly match Light/Dark themes */
+html[data-theme="light"] .form-control,
+html[data-theme="light"] input.form-control,
+html[data-theme="light"] select.form-control,
+html[data-theme="light"] textarea.form-control {
+    background-color: #FFFFFF;
+    color: #111827;
+    border-color: #CBD5E1;
+    color-scheme: light;
+}
+
+html[data-theme="light"] .form-control::placeholder {
+    color: #6B7280;
+}
+
+html[data-theme="light"] select option {
+    background-color: #FFFFFF;
+    color: #111827;
+}
+
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] select.form-control {
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] select option {
+    background-color: #232B38;
+    color: #F1F5F9;
+}
+
 
