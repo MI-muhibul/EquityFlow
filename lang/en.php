@@ -579,6 +579,7 @@ return [
     'btn_save'                        => 'Save',
     'error_csrf'                      => 'Security token mismatch. Please try again.',
     'error_product_not_found'         => 'Product not found.',
+    'error_product_duplicate_select_existing' => 'This product already exists. Please select Existing Product.',
     'error_invalid_number'            => 'Please enter a valid positive number.',
     'error_invalid_input'             => 'Invalid input provided.',
     'error_operation_failed'     => 'We could not complete that action. Check the information and try again.',

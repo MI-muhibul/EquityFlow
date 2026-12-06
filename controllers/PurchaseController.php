@@ -172,38 +172,83 @@ class PurchaseController
             $formAction = input_string($_POST, 'form_action', 40) ?? 'add_item';
 
             if ($formAction === 'add_item') {
-                $productMode = input_string($_POST, 'product_mode', 20) ?? 'existing';
-                $prodId      = input_int($_POST, 'prod_id', 1) ?? 0;
-                $newProdName = input_string($_POST, 'new_product_name', 150, true) ?? '';
-                $inputQty    = input_decimal($_POST, 'input_qty', 0.01, 9999999999.99) ?? 0.0;
-                $inputUnit   = input_string($_POST, 'input_unit', 30) ?? 'piece';
-                $convFactor  = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
-                $unitCost    = input_decimal($_POST, 'unit_cost', 0.0, 9999999999.99) ?? 0.0;
-                $batchNo     = input_string($_POST, 'batch_no', 60) ?? '';
-                $expiryDate  = input_string($_POST, 'expiry_date', 20) ?? '';
+                $productType       = input_string($_POST, 'product_type', 20) ?? '';
+                $prodId            = input_int($_POST, 'prod_id', 1) ?? 0;
+                $productSearchName = trim((string)(input_string($_POST, 'product_search_name', 150, true) ?? ''));
+                $newProdName       = trim((string)(input_string($_POST, 'new_product_name', 150, true) ?? ''));
+                $inputQty          = input_decimal($_POST, 'input_qty', 0.01, 9999999999.99) ?? 0.0;
+                $inputUnit         = input_string($_POST, 'input_unit', 30) ?? 'piece';
+                $convFactor        = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
+                $unitCost          = input_decimal($_POST, 'unit_cost', 0.0, 9999999999.99) ?? 0.0;
+                $batchNo           = input_string($_POST, 'batch_no', 60) ?? '';
+                $expiryDate        = input_string($_POST, 'expiry_date', 20) ?? '';
+
+                if (!in_array($productType, ['existing', 'new'], true)) {
+                    flash_set('error', t('error_invalid_input'));
+                    header('Location: index.php?page=purchases&action=create');
+                    exit;
+                }
 
                 // Persist selected/typed supplier in draft
                 $draftSupId   = input_int($_POST, 'supplier_id', 1) ?? 0;
-                $draftSupName = input_string($_POST, 'supplier_name', 120, true) ?? '';
+                $draftSupName = trim((string)(input_string($_POST, 'supplier_name', 120, true) ?? ''));
                 if ($draftSupId > 0 || $draftSupName !== '') {
                     $draft['supplier_id']   = $draftSupId;
                     $draft['supplier_name'] = $draftSupName;
                 }
 
+                if ($inputQty <= 0 || $convFactor <= 0 || $unitCost < 0) {
+                    flash_set('error', t('error_invalid_number'));
+                    header('Location: index.php?page=purchases&action=create');
+                    exit;
+                }
+
+                $pdo  = Database::getConnection();
                 $prod = null;
-                if ($productMode === 'new') {
+
+                if ($productType === 'new') {
                     if ($newProdName === '') {
-                        flash_set('danger', t('error_required_field'));
+                        flash_set('error', t('error_required_field'));
                         header('Location: index.php?page=purchases&action=create');
                         exit;
                     }
-                    $pdo = Database::getConnection();
-                    $dupStmt = $pdo->prepare('SELECT prod_id FROM products WHERE user_id = ? AND LOWER(name) = LOWER(?) LIMIT 1');
+
+                    $dupStmt = $pdo->prepare('SELECT prod_id FROM products WHERE user_id = ? AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1');
                     $dupStmt->execute([$userId, $newProdName]);
-                    $existingId = (int)$dupStmt->fetchColumn();
-                    if ($existingId > 0) {
-                        $prodId = $existingId;
-                    } else {
+                    if ((int)$dupStmt->fetchColumn() > 0) {
+                        flash_set('error', t('error_product_duplicate_select_existing'));
+                        header('Location: index.php?page=purchases&action=create');
+                        exit;
+                    }
+
+                    try {
+                        $pdo->beginTransaction();
+
+                        $resolvedSupId = 0;
+                        if ($draftSupId > 0) {
+                            $supChk = $pdo->prepare('SELECT supplier_id, name FROM suppliers WHERE supplier_id = ? AND user_id = ? LIMIT 1');
+                            $supChk->execute([$draftSupId, $userId]);
+                            $supRow = $supChk->fetch();
+                            if ($supRow) {
+                                $resolvedSupId          = (int)$supRow['supplier_id'];
+                                $draft['supplier_id']   = $resolvedSupId;
+                                $draft['supplier_name'] = (string)$supRow['name'];
+                            }
+                        } elseif ($draftSupName !== '') {
+                            $supMatch = $pdo->prepare('SELECT supplier_id, name FROM suppliers WHERE user_id = ? AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1');
+                            $supMatch->execute([$userId, $draftSupName]);
+                            $supRow = $supMatch->fetch();
+                            if ($supRow) {
+                                $resolvedSupId          = (int)$supRow['supplier_id'];
+                                $draft['supplier_id']   = $resolvedSupId;
+                                $draft['supplier_name'] = (string)$supRow['name'];
+                            } else {
+                                $resolvedSupId          = Supplier::create($userId, $draftSupName, 'N/A', '', 'Added via New Purchase');
+                                $draft['supplier_id']   = $resolvedSupId;
+                                $draft['supplier_name'] = $draftSupName;
+                            }
+                        }
+
                         $prodId = Product::create(
                             $userId,
                             $newProdName,
@@ -215,22 +260,41 @@ class PurchaseController
                             null,
                             null,
                             $inputUnit,
-                            10.0
+                            10.0,
+                            $resolvedSupId > 0 ? $resolvedSupId : null
                         );
+                        $pdo->commit();
+                        $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+                    } catch (\Throwable $e) {
+                        if ($pdo->inTransaction()) {
+                            $pdo->rollBack();
+                        }
+                        error_log('EquityFlow New Product in Purchase Error: ' . $e->getMessage());
+                        flash_set('error', t('error_operation_failed'));
+                        header('Location: index.php?page=purchases&action=create');
+                        exit;
                     }
-                    $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
                 } else {
-                    $prod = $prodId > 0 ? Product::findById($prodId, $userId) : null;
+                    if ($prodId > 0) {
+                        $prod = Product::findById($prodId, $userId);
+                    } elseif ($productSearchName !== '') {
+                        $findStmt = $pdo->prepare('SELECT prod_id FROM products WHERE user_id = ? AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1');
+                        $findStmt->execute([$userId, $productSearchName]);
+                        $foundId = (int)$findStmt->fetchColumn();
+                        if ($foundId > 0) {
+                            $prodId = $foundId;
+                            $prod   = Product::findById($prodId, $userId);
+                        }
+                    }
                 }
+
                 if (!$prod) {
-                    flash_set('danger', t('error_product_not_found'));
-                } elseif ($inputQty <= 0 || $convFactor <= 0 || $unitCost < 0) {
-                    flash_set('danger', t('error_invalid_number'));
+                    flash_set('error', t('error_product_not_found'));
                 } else {
                     $baseQty   = round($inputQty * $convFactor, 2);
                     $lineTotal = round($baseQty * $unitCost, 2);
                     $draft['items'][] = [
-                        'prod_id'           => $prodId,
+                        'prod_id'           => (int)$prod['prod_id'],
                         'product_name'      => (string)$prod['name'],
                         'base_unit'         => (string)$prod['base_unit'],
                         'input_qty'         => $inputQty,

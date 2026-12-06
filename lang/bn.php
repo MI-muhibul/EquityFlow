@@ -580,6 +580,7 @@ return [
     'btn_save'                        => 'সংরক্ষণ করুন',
     'error_csrf'                      => 'নিরাপত্তা টোকেন মেলেনি। অনুগ্রহ করে আবার চেষ্টা করুন।',
     'error_product_not_found'         => 'পণ্যটি পাওয়া যায়নি।',
+    'error_product_duplicate_select_existing' => 'এই পণ্যটি ইতিমধ্যেই আছে। অনুগ্রহ করে Existing Product নির্বাচন করুন।',
     'error_invalid_number'            => 'সঠিক ধনাত্মক সংখ্যা লিখুন।',
     'error_invalid_input'             => 'অবৈধ তথ্য প্রদান করা হয়েছে।',
     'error_operation_failed'     => 'কাজটি সম্পন্ন করা যায়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।',

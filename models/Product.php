@@ -410,12 +410,14 @@ class Product
         ?string $sku = null,
         ?string $barcode = null,
         string  $baseUnit = 'piece',
-        float   $reorderLevel = 10.0
+        float   $reorderLevel = 10.0,
+        ?int    $supplierId = null
     ): int {
         $pdo       = Database::getConnection();
         $unit      = in_array($baseUnit, self::SUPPORTED_UNITS, true) ? $baseUnit : 'piece';
         $skuClean  = ($sku !== null && trim($sku) !== '') ? trim($sku) : null;
         $barClean  = ($barcode !== null && trim($barcode) !== '') ? trim($barcode) : null;
+        $supClean  = ($supplierId !== null && $supplierId > 0) ? $supplierId : null;
 
         $ownTx = !$pdo->inTransaction();
         if ($ownTx) {
@@ -424,15 +426,16 @@ class Product
 
         try {
             $sql = 'INSERT INTO products (
-                        user_id, name, sku, barcode, category, base_unit,
+                        user_id, supplier_id, name, sku, barcode, category, base_unit,
                         retail_price, cost_price, stock, min_stock, reorder_level, created_at
                     ) VALUES (
-                        :uid, :name, :sku, :barcode, :category, :base_unit,
+                        :uid, :supplier_id, :name, :sku, :barcode, :category, :base_unit,
                         :retail_price, :cost_price, :stock, :min_stock, :reorder_level, NOW()
                     )';
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 ':uid'           => $userId,
+                ':supplier_id'   => $supClean,
                 ':name'          => trim($name),
                 ':sku'           => $skuClean,
                 ':barcode'       => $barClean,

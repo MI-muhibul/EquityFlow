@@ -22,18 +22,17 @@ $draftSupName     = (string)($draft['supplier_name'] ?? '');
         <form method="post" action="index.php?page=purchases&amp;action=create" data-purchase-item-form>
             <?= csrf_field() ?>
             <input type="hidden" name="form_action" value="add_item">
-            <input type="hidden" name="product_mode" value="existing" data-product-mode-input>
 
-            <!-- Product Type Selection (Mutually Exclusive Checkboxes) -->
+            <!-- Product Type Selection (Strictly Mutually Exclusive Radio Cards) -->
             <div class="form-group mb-1">
                 <span class="form-label" style="display:block; margin-bottom: 0.4rem;">Product Type *</span>
-                <div class="ef-mode-toggle" role="group" aria-label="Product Type">
+                <div class="ef-mode-toggle" role="radiogroup" aria-label="Product Type">
                     <label class="ef-mode-check">
-                        <input type="checkbox" data-product-mode-checkbox="existing" checked>
+                        <input type="radio" name="product_type" value="existing" data-product-mode-radio="existing" checked required>
                         <span>Existing Product</span>
                     </label>
                     <label class="ef-mode-check">
-                        <input type="checkbox" data-product-mode-checkbox="new">
+                        <input type="radio" name="product_type" value="new" data-product-mode-radio="new">
                         <span>New Product</span>
                     </label>
                 </div>
@@ -45,6 +44,7 @@ $draftSupName     = (string)($draft['supplier_name'] ?? '');
                 <div class="ef-ac-wrap" data-ac-root="products">
                     <input type="text"
                            id="pur_prod_search"
+                           name="product_search_name"
                            class="form-control"
                            placeholder="Search product name..."
                            autocomplete="off"

@@ -86,7 +86,9 @@ function flash_set(string $type, string $message): void
     $allowed = ['success', 'error', 'warning', 'info'];
     $type    = in_array($type, $allowed, true) ? $type : 'info';
 
-    $_SESSION['_flash'][$type][] = $message;
+    if (!in_array($message, $_SESSION['_flash'][$type] ?? [], true)) {
+        $_SESSION['_flash'][$type][] = $message;
+    }
 }
 
 /**
@@ -128,13 +130,19 @@ function flash_show(): void
         $t    = in_array($type, ['success', 'error', 'warning', 'info'], true) ? $type : 'info';
         $icon = $icons[$t] ?? "\u{2139}";
 
-        foreach ($messages as $msg) {
+        $uniqueMessages = array_values(array_unique(array_map('strval', $messages)));
+        foreach ($uniqueMessages as $msg) {
             $isLoginSuccess = ($t === 'success') && (
                 (function_exists('t') && $msg === t('msg_login_success'))
-                || stripos((string)$msg, 'logged in') !== false
-                || str_contains((string)$msg, 'লগইন')
+                || stripos($msg, 'logged in') !== false
+                || str_contains($msg, 'লগইন')
             );
-            $autoAttr = $isLoginSuccess ? ' data-auto-dismiss="2000"' : '';
+            $autoAttr = '';
+            if ($t === 'error') {
+                $autoAttr = ' data-auto-dismiss="2500"';
+            } elseif ($isLoginSuccess) {
+                $autoAttr = ' data-auto-dismiss="2000"';
+            }
             echo '  <div class="alert alert-' . e($t) . '" role="alert"' . $autoAttr . '>' . "\n";
             echo '    <span class="alert-icon" aria-hidden="true">' . e($icon) . '</span>' . "\n";
             echo '    <span class="alert-text">' . e($msg) . '</span>' . "\n";
