@@ -47,17 +47,30 @@ class DashboardController {
         require_login();
 
         $userId = (int)$_SESSION['user_id'];
+        $draft  = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        release_session_lock_for_get();
+
         $pdo = Database::getConnection();
         $todayDhaka = Expense::todayDhaka();
 
         // Today's full financial statement (Asia/Dhaka)
         $todayStmt = Report::getFinancialStatement($userId, $todayDhaka, $todayDhaka);
-        $cashBook  = CashBook::getDailySummary($userId, $todayDhaka);
+        $cashBook  = CashBook::getDailySummary($userId, $todayDhaka, false);
 
-        // Low-Stock & Out-of-Stock Items Count (scoped to user_id)
-        $stmtLowStockCount = $pdo->prepare('SELECT COUNT(*) FROM products WHERE user_id = :uid AND stock <= min_stock');
-        $stmtLowStockCount->execute(['uid' => $userId]);
-        $lowStockCount = (int)$stmtLowStockCount->fetchColumn();
+        // Fetch low-stock and out-of-stock items for the dashboard panel
+        $stmtLowStockItems = $pdo->prepare(
+            'SELECT * FROM products WHERE user_id = :uid AND stock <= min_stock ORDER BY stock ASC, name ASC LIMIT 10'
+        );
+        $stmtLowStockItems->execute(['uid' => $userId]);
+        $lowStockProducts = $stmtLowStockItems->fetchAll();
+
+        if (count($lowStockProducts) < 10) {
+            $lowStockCount = count($lowStockProducts);
+        } else {
+            $stmtLowStockCount = $pdo->prepare('SELECT COUNT(*) FROM products WHERE user_id = :uid AND stock <= min_stock');
+            $stmtLowStockCount->execute(['uid' => $userId]);
+            $lowStockCount = (int)$stmtLowStockCount->fetchColumn();
+        }
 
         $stats = [
             'today_total_sales' => $todayStmt['net_sales'],
@@ -73,13 +86,6 @@ class DashboardController {
             'closing_cash'      => $cashBook['closing_cash'],
             'low_stock'         => $lowStockCount,
         ];
-
-        // Fetch low-stock and out-of-stock items for the dashboard panel
-        $stmtLowStockItems = $pdo->prepare(
-            'SELECT * FROM products WHERE user_id = :uid AND stock <= min_stock ORDER BY stock ASC, name ASC LIMIT 10'
-        );
-        $stmtLowStockItems->execute(['uid' => $userId]);
-        $lowStockProducts = $stmtLowStockItems->fetchAll();
 
         foreach ($lowStockProducts as &$item) {
             $item['status_info'] = Product::computeStatus((float)$item['stock'], (float)$item['min_stock']);
@@ -99,9 +105,6 @@ class DashboardController {
         $stmtRecentTxns->execute([':uid' => $userId]);
         $recentTransactions = $stmtRecentTxns->fetchAll();
 
-        $suppliers  = Supplier::all($userId);
-        $products   = Product::all($userId);
-        $draft      = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
         $draftTotal = 0.0;
         foreach ($draft['items'] as $it) {
             $draftTotal = round($draftTotal + (float)$it['line_total'], 2);

@@ -89,7 +89,8 @@ class ReportController
             $trendStart   = (new \DateTimeImmutable($trendEnd, new \DateTimeZone('Asia/Dhaka')))->modify('-6 days')->format('Y-m-d');
             $profitTrends = Report::getProfitTrends($userId, $trendStart, $trendEnd);
         } else {
-            $profitTrends = Report::getProfitTrends($userId, $periodInfo['start_date'], $periodInfo['end_date']);
+            $singleDay    = ($periodInfo['start_date'] === $periodInfo['end_date']) ? $statement : null;
+            $profitTrends = Report::getProfitTrends($userId, $periodInfo['start_date'], $periodInfo['end_date'], $singleDay);
         }
 
         return [
@@ -135,6 +136,10 @@ class ReportController
     {
         $userId = current_user_id() ?? (int)$_SESSION['user_id'];
 
+        // Ensure completed monthly snapshots once per session before releasing the session lock
+        Report::ensureCompletedMonthlySnapshots($userId);
+        release_session_lock_for_get();
+
         // 1. Resolve selected Year and Month from GET params (defaults to current)
         $currentYear  = (int) date('Y');
         $currentMonth = (int) date('n');
@@ -151,8 +156,7 @@ class ReportController
         // 4. Fetch available years for selector dropdown scoped to userId
         $availableYears = Report::getAvailableYears($userId);
 
-        // 5. Auto-generate snapshots for any completed months (after month end) & fetch saved snapshots
-        Report::ensureCompletedMonthlySnapshots($userId);
+        // 5. Fetch saved monthly snapshots
         $pastReports = Report::getPastReports($userId);
 
         // 6. Daily / Weekly / Monthly Financial Statement (Asia/Dhaka)

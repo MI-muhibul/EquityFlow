@@ -32,6 +32,7 @@ class ExpenseController
     public function index(): void
     {
         $userId = current_user_id();
+        release_session_lock_for_get();
         $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
             'category' => input_string($_GET, 'category', 40) ?? '',

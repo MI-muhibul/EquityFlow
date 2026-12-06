@@ -93,17 +93,18 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
         {
           "where": {
             "and": [
-              { "href_matches": "/*\\?page=*" },
+              { "selector_matches": "nav.app-nav a[href*='?page=']" },
               { "not": { "href_matches": "*logout*" } },
+              { "not": { "href_matches": "*delete*" } },
+              { "not": { "href_matches": "*export*" } },
               { "not": { "href_matches": "*google-login*" } },
               { "not": { "href_matches": "*google-callback*" } },
               { "not": { "href_matches": "*action=*" } },
               { "not": { "href_matches": "*lang=*" } },
-              { "not": { "href_matches": "*theme=*" } },
-              { "not": { "href_matches": "*export=*" } }
+              { "not": { "href_matches": "*theme=*" } }
             ]
           },
-          "eagerness": "eager"
+          "eagerness": "moderate"
         }
       ]
     }

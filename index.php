@@ -9,6 +9,9 @@ header('X-XSS-Protection: 0');
 header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    header('Clear-Site-Data: "prefetchCache"');
+}
 if (
     (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')

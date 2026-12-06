@@ -92,13 +92,26 @@ function flash_set(string $type, string $message): void
 }
 
 /**
- * Check if any flash messages are pending in session.
+ * Move any queued flash messages out of $_SESSION into a request-local buffer
+ * so read-only GET requests can safely call session_write_close() early.
+ */
+function flash_prepare_for_readonly(): void
+{
+    if (!empty($_SESSION['_flash']) && is_array($_SESSION['_flash'])) {
+        $GLOBALS['_ef_flash_buffer'] = $_SESSION['_flash'];
+        unset($_SESSION['_flash']);
+    }
+}
+
+/**
+ * Check if any flash messages are pending in session or request-local buffer.
  *
  * @return bool
  */
 function flash_has(): bool
 {
-    return !empty($_SESSION['_flash']) && is_array($_SESSION['_flash']);
+    return (!empty($GLOBALS['_ef_flash_buffer']) && is_array($GLOBALS['_ef_flash_buffer']))
+        || (!empty($_SESSION['_flash']) && is_array($_SESSION['_flash']));
 }
 
 /**
@@ -111,9 +124,20 @@ function flash_show(): void
         return;
     }
 
-    // Grab and immediately clear session store so messages show only once
-    $all = $_SESSION['_flash'];
-    unset($_SESSION['_flash']);
+    // Grab and immediately clear both buffer and session store so messages show only once
+    $all = [];
+    if (!empty($GLOBALS['_ef_flash_buffer']) && is_array($GLOBALS['_ef_flash_buffer'])) {
+        $all = $GLOBALS['_ef_flash_buffer'];
+        unset($GLOBALS['_ef_flash_buffer']);
+    }
+    if (!empty($_SESSION['_flash']) && is_array($_SESSION['_flash'])) {
+        foreach ($_SESSION['_flash'] as $type => $messages) {
+            if (is_array($messages)) {
+                $all[$type] = array_merge($all[$type] ?? [], $messages);
+            }
+        }
+        unset($_SESSION['_flash']);
+    }
 
     $icons = [
         'success' => "\u{2713}",   // ✓

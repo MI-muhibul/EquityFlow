@@ -46,6 +46,22 @@ function require_login(): void {
 }
 
 /**
+ * Release the PHP session file lock as early as possible on read-only GET requests
+ * after auth, CSRF token initialization, and flash buffering are complete.
+ */
+function release_session_lock_for_get(): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && session_status() === PHP_SESSION_ACTIVE) {
+        if (function_exists('csrf_token')) {
+            csrf_token();
+        }
+        if (function_exists('flash_prepare_for_readonly')) {
+            flash_prepare_for_readonly();
+        }
+        session_write_close();
+    }
+}
+
+/**
  * Redirect logged-in shop owners away from guest pages (e.g. login, signup) to dashboard.
  */
 function redirect_if_logged_in(): void {

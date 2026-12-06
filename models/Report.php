@@ -58,55 +58,15 @@ class Report
         $dateEnd     = sprintf('%04d-%02d-%02d 23:59:59', $year, $month, $daysInMonth);
         $periodKey   = sprintf('%04d-%02d', $year, $month);
 
-        // 1. Main transaction aggregations joined through customers.user_id
-        $stmtAgg = $pdo->prepare(
-            "SELECT
-                COALESCE(SUM(CASE WHEN t.type = 'credit'  THEN t.amount ELSE 0 END), 0.00) AS total_credit,
-                COALESCE(SUM(CASE WHEN t.type = 'payment' THEN t.amount ELSE 0 END), 0.00) AS total_payments,
-                COUNT(*)                                                                    AS txn_count,
-                SUM(CASE WHEN t.type = 'credit'  THEN 1 ELSE 0 END)                          AS credit_count,
-                SUM(CASE WHEN t.type = 'payment' THEN 1 ELSE 0 END)                          AS payment_count
-             FROM transactions t
-             JOIN customers c ON t.cust_id = c.cust_id
-             WHERE c.user_id = :uid AND t.created_at BETWEEN :start AND :end"
-        );
-        $stmtAgg->execute([':uid' => $userId, ':start' => $dateStart, ':end' => $dateEnd]);
-        $agg = $stmtAgg->fetch();
-
-        $totalCredit   = round((float) ($agg['total_credit']   ?? 0), 2);
-        $totalPayments = round((float) ($agg['total_payments'] ?? 0), 2);
-        $txnCount      = (int) ($agg['txn_count']      ?? 0);
-        $creditCount   = (int) ($agg['credit_count']   ?? 0);
-        $paymentCount  = (int) ($agg['payment_count']  ?? 0);
-        $netChange     = round($totalPayments - $totalCredit, 2);
-
-        // 2. Estimated profit from sale_items joined through transactions and customers
-        $stmtProfit = $pdo->prepare(
-            "SELECT COALESCE(
-                SUM((si.unit_price - si.unit_cost) * si.qty),
-                0.00
-             ) AS estimated_profit
-             FROM sale_items si
-             JOIN transactions t ON si.txn_id = t.txn_id
-             JOIN customers c ON t.cust_id = c.cust_id
-             WHERE c.user_id = :uid
-               AND t.type = 'credit'
-               AND t.created_at BETWEEN :start AND :end"
-        );
-        $stmtProfit->execute([':uid' => $userId, ':start' => $dateStart, ':end' => $dateEnd]);
-        $estimatedProfit = round((float) $stmtProfit->fetchColumn(), 2);
-
-        // 3. Live total outstanding across current user's customers
-        $stmtOut = $pdo->prepare("SELECT COALESCE(SUM(balance), 0.00) FROM customers WHERE user_id = :uid AND balance > 0");
-        $stmtOut->execute([':uid' => $userId]);
-        $totalOutstanding = round((float) $stmtOut->fetchColumn(), 2);
-
-        // 4. Daily breakdown for charts, scoped to user
+        // 1. Combined daily breakdown + monthly transaction totals in a single round-trip
         $stmtDaily = $pdo->prepare(
             "SELECT
                 DATE(t.created_at) AS day,
                 SUM(CASE WHEN t.type = 'credit'  THEN t.amount ELSE 0 END) AS daily_credit,
-                SUM(CASE WHEN t.type = 'payment' THEN t.amount ELSE 0 END) AS daily_payment
+                SUM(CASE WHEN t.type = 'payment' THEN t.amount ELSE 0 END) AS daily_payment,
+                COUNT(*)                                                    AS daily_cnt,
+                SUM(CASE WHEN t.type = 'credit'  THEN 1 ELSE 0 END)         AS daily_credit_cnt,
+                SUM(CASE WHEN t.type = 'payment' THEN 1 ELSE 0 END)         AS daily_payment_cnt
              FROM transactions t
              JOIN customers c ON t.cust_id = c.cust_id
              WHERE c.user_id = :uid AND t.created_at BETWEEN :start AND :end
@@ -116,13 +76,53 @@ class Report
         $stmtDaily->execute([':uid' => $userId, ':start' => $dateStart, ':end' => $dateEnd]);
         $dailyRows = $stmtDaily->fetchAll();
 
-        $dailyCredits  = [];
-        $dailyPayments = [];
+        $totalCreditRaw   = 0.0;
+        $totalPaymentsRaw = 0.0;
+        $txnCount         = 0;
+        $creditCount      = 0;
+        $paymentCount     = 0;
+        $dailyCredits     = [];
+        $dailyPayments    = [];
         foreach ($dailyRows as $row) {
+            $dc = (float) $row['daily_credit'];
+            $dp = (float) $row['daily_payment'];
+            $totalCreditRaw   += $dc;
+            $totalPaymentsRaw += $dp;
+            $txnCount         += (int) $row['daily_cnt'];
+            $creditCount      += (int) $row['daily_credit_cnt'];
+            $paymentCount     += (int) $row['daily_payment_cnt'];
+
             $dayNum = (int) date('j', strtotime((string) $row['day']));
-            $dailyCredits[$dayNum]  = round((float) $row['daily_credit'], 2);
-            $dailyPayments[$dayNum] = round((float) $row['daily_payment'], 2);
+            $dailyCredits[$dayNum]  = round($dc, 2);
+            $dailyPayments[$dayNum] = round($dp, 2);
         }
+
+        $totalCredit   = round($totalCreditRaw, 2);
+        $totalPayments = round($totalPaymentsRaw, 2);
+        $netChange     = round($totalPayments - $totalCredit, 2);
+
+        // 2 & 3. Estimated profit + live total outstanding in a single round-trip
+        $stmtScalar = $pdo->prepare(
+            "SELECT
+                COALESCE((
+                    SELECT SUM((si.unit_price - si.unit_cost) * si.qty)
+                    FROM sale_items si
+                    JOIN transactions t ON si.txn_id = t.txn_id
+                    JOIN customers c ON t.cust_id = c.cust_id
+                    WHERE c.user_id = ?
+                      AND t.type = 'credit'
+                      AND t.created_at BETWEEN ? AND ?
+                ), 0.00) AS estimated_profit,
+                COALESCE((
+                    SELECT SUM(balance)
+                    FROM customers
+                    WHERE user_id = ? AND balance > 0
+                ), 0.00) AS total_outstanding"
+        );
+        $stmtScalar->execute([$userId, $dateStart, $dateEnd, $userId]);
+        $scalar = $stmtScalar->fetch() ?: [];
+        $estimatedProfit  = round((float) ($scalar['estimated_profit']  ?? 0), 2);
+        $totalOutstanding = round((float) ($scalar['total_outstanding'] ?? 0), 2);
 
         // 5. Month name string
         $monthNames = [
@@ -229,12 +229,16 @@ class Report
      */
     public static function ensureCompletedMonthlySnapshots(int $userId): void
     {
-        $pdo = Database::getConnection();
         $tz  = new \DateTimeZone('Asia/Dhaka');
         $now = new \DateTimeImmutable('now', $tz);
 
         $currentPeriodKey = $now->format('Y-m');
-        $lastCompleted    = $now->modify('first day of this month')->modify('-1 month');
+        if (isset($_SESSION['_snapshots_synced'][$userId]) && $_SESSION['_snapshots_synced'][$userId] === $currentPeriodKey) {
+            return;
+        }
+
+        $pdo           = Database::getConnection();
+        $lastCompleted = $now->modify('first day of this month')->modify('-1 month');
 
         // Clean up any premature snapshot for the current/future in-progress month
         $stmtClean = $pdo->prepare("DELETE FROM reports WHERE user_id = :uid AND period >= :cur");
@@ -254,6 +258,9 @@ class Report
             $dates['user_created'] ?? null,
         ]);
         if (empty($candidates)) {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['_snapshots_synced'][$userId] = $currentPeriodKey;
+            }
             return;
         }
 
@@ -268,6 +275,9 @@ class Report
             $cursor = $minFloor;
         }
         if ($cursor > $lastCompleted) {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['_snapshots_synced'][$userId] = $currentPeriodKey;
+            }
             return;
         }
 
@@ -281,6 +291,10 @@ class Report
                 self::getMonthlySummary($userId, (int)$cursor->format('Y'), (int)$cursor->format('n'));
             }
             $cursor = $cursor->modify('+1 month');
+        }
+
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_snapshots_synced'][$userId] = $currentPeriodKey;
         }
     }
 
@@ -394,104 +408,99 @@ class Report
         $startTs = $startDate . ' 00:00:00';
         $endTs   = $endDate . ' 23:59:59';
 
-        // 1. Quick Sales breakdown (completed vs voided)
-        $stmtQs = $pdo->prepare(
-            "SELECT
-                COALESCE(SUM(subtotal_amount), 0.00) AS gross_revenue,
-                COALESCE(SUM(CASE WHEN status = 'completed' THEN discount_amount ELSE 0 END), 0.00) AS discounts,
-                COALESCE(SUM(CASE WHEN status = 'voided' THEN subtotal_amount ELSE 0 END), 0.00) AS void_returns,
-                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'cash' THEN total_amount ELSE 0 END), 0.00) AS cash_sales,
-                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'bkash' THEN total_amount ELSE 0 END), 0.00) AS bkash_sales,
-                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'nagad' THEN total_amount ELSE 0 END), 0.00) AS nagad_sales,
-                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'bank' THEN total_amount ELSE 0 END), 0.00) AS bank_sales,
-                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'other' THEN total_amount ELSE 0 END), 0.00) AS other_sales,
-                COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'baki' THEN total_amount ELSE 0 END), 0.00) AS baki_sales
-             FROM quick_sales
-             WHERE user_id = :uid AND created_at BETWEEN :s AND :e"
+        // Consolidated single round-trip query for Quick Sales, Direct Credits, COGS/Expenses/Refunds/Outstanding, and Customer Collections
+        $stmtAll = $pdo->prepare(
+            "SELECT qs.*, dc.*, ag.*, pay.*
+             FROM (
+                 SELECT
+                     COALESCE(SUM(subtotal_amount), 0.00) AS gross_revenue,
+                     COALESCE(SUM(CASE WHEN status = 'completed' THEN discount_amount ELSE 0 END), 0.00) AS discounts,
+                     COALESCE(SUM(CASE WHEN status = 'voided' THEN subtotal_amount ELSE 0 END), 0.00) AS void_returns,
+                     COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'cash' THEN total_amount ELSE 0 END), 0.00) AS cash_sales,
+                     COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'bkash' THEN total_amount ELSE 0 END), 0.00) AS bkash_sales,
+                     COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'nagad' THEN total_amount ELSE 0 END), 0.00) AS nagad_sales,
+                     COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'bank' THEN total_amount ELSE 0 END), 0.00) AS bank_sales,
+                     COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'other' THEN total_amount ELSE 0 END), 0.00) AS other_sales,
+                     COALESCE(SUM(CASE WHEN status = 'completed' AND payment_method = 'baki' THEN total_amount ELSE 0 END), 0.00) AS baki_sales
+                 FROM quick_sales
+                 WHERE user_id = ? AND created_at BETWEEN ? AND ?
+             ) qs
+             CROSS JOIN (
+                 SELECT
+                     COALESCE(SUM(t.amount + t.discount_amount), 0.00) AS direct_gross,
+                     COALESCE(SUM(t.discount_amount), 0.00) AS direct_discount,
+                     COALESCE(SUM(t.amount), 0.00) AS direct_net
+                 FROM transactions t
+                 JOIN customers c ON t.cust_id = c.cust_id
+                 LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+                 WHERE c.user_id = ?
+                   AND t.type = 'credit'
+                   AND qs.sale_id IS NULL
+                   AND t.created_at BETWEEN ? AND ?
+             ) dc
+             CROSS JOIN (
+                 SELECT
+                     COALESCE((SELECT SUM(qsi.unit_cost * qsi.qty)
+                               FROM quick_sale_items qsi
+                               JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+                               WHERE qs.user_id = ? AND qs.status = 'completed' AND qs.created_at BETWEEN ? AND ?), 0.00) AS qs_cogs,
+                     COALESCE((SELECT SUM(si.unit_cost * si.qty)
+                               FROM sale_items si
+                               JOIN transactions t ON si.txn_id = t.txn_id
+                               JOIN customers c ON t.cust_id = c.cust_id
+                               LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+                               WHERE c.user_id = ? AND t.type = 'credit' AND qs.sale_id IS NULL AND t.created_at BETWEEN ? AND ?), 0.00) AS direct_cogs,
+                     COALESCE((SELECT SUM(amount) FROM expenses WHERE user_id = ? AND expense_date BETWEEN ? AND ?), 0.00) AS operating_expenses,
+                     COALESCE((SELECT SUM(amount) FROM cash_book_entries WHERE user_id = ? AND entry_type = 'refund' AND business_date BETWEEN ? AND ?), 0.00) AS cb_refunds,
+                     COALESCE((SELECT SUM(balance) FROM customers WHERE user_id = ? AND deleted_at IS NULL AND balance > 0), 0.00) AS total_outstanding
+             ) ag
+             CROSS JOIN (
+                 SELECT
+                     COALESCE(SUM(t.amount), 0.00) AS total_joma,
+                     COALESCE(SUM(CASE WHEN t.payment_method = 'cash' THEN t.amount ELSE 0 END), 0.00) AS cash_joma,
+                     COALESCE(SUM(CASE WHEN t.payment_method = 'bkash' THEN t.amount ELSE 0 END), 0.00) AS bkash_joma,
+                     COALESCE(SUM(CASE WHEN t.payment_method = 'nagad' THEN t.amount ELSE 0 END), 0.00) AS nagad_joma,
+                     COALESCE(SUM(CASE WHEN t.payment_method = 'bank' THEN t.amount ELSE 0 END), 0.00) AS bank_joma,
+                     COALESCE(SUM(CASE WHEN t.payment_method = 'other' THEN t.amount ELSE 0 END), 0.00) AS other_joma
+                 FROM transactions t
+                 JOIN customers c ON t.cust_id = c.cust_id
+                 WHERE c.user_id = ? AND t.type = 'payment'
+                   AND t.created_at BETWEEN ? AND ?
+             ) pay"
         );
-        $stmtQs->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
-        $qs = $stmtQs->fetch();
-
-        // 2. Direct credit transactions NOT linked to quick_sales (avoids double-counting baki POS sales)
-        $stmtDirectCredit = $pdo->prepare(
-            "SELECT
-                COALESCE(SUM(t.amount + t.discount_amount), 0.00) AS direct_gross,
-                COALESCE(SUM(t.discount_amount), 0.00) AS direct_discount,
-                COALESCE(SUM(t.amount), 0.00) AS direct_net
-             FROM transactions t
-             JOIN customers c ON t.cust_id = c.cust_id
-             LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
-             WHERE c.user_id = :uid
-               AND t.type = 'credit'
-               AND qs.sale_id IS NULL
-               AND t.created_at BETWEEN :s AND :e"
-        );
-        $stmtDirectCredit->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
-        $dc = $stmtDirectCredit->fetch();
-
-        // 3, 5, 6, 7. Batched scalar aggregates in a single round-trip (COGS, expenses, refunds, outstanding)
-        $stmtAgg = $pdo->prepare(
-            "SELECT
-                COALESCE((SELECT SUM(qsi.unit_cost * qsi.qty)
-                          FROM quick_sale_items qsi
-                          JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
-                          WHERE qs.user_id = ? AND qs.status = 'completed' AND qs.created_at BETWEEN ? AND ?), 0.00) AS qs_cogs,
-                COALESCE((SELECT SUM(si.unit_cost * si.qty)
-                          FROM sale_items si
-                          JOIN transactions t ON si.txn_id = t.txn_id
-                          JOIN customers c ON t.cust_id = c.cust_id
-                          LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
-                          WHERE c.user_id = ? AND t.type = 'credit' AND qs.sale_id IS NULL AND t.created_at BETWEEN ? AND ?), 0.00) AS direct_cogs,
-                COALESCE((SELECT SUM(amount) FROM expenses WHERE user_id = ? AND expense_date BETWEEN ? AND ?), 0.00) AS operating_expenses,
-                COALESCE((SELECT SUM(amount) FROM cash_book_entries WHERE user_id = ? AND entry_type = 'refund' AND business_date BETWEEN ? AND ?), 0.00) AS cb_refunds,
-                COALESCE((SELECT SUM(balance) FROM customers WHERE user_id = ? AND deleted_at IS NULL AND balance > 0), 0.00) AS total_outstanding"
-        );
-        $stmtAgg->execute([
+        $stmtAll->execute([
+            $userId, $startTs, $endTs,
+            $userId, $startTs, $endTs,
             $userId, $startTs, $endTs,
             $userId, $startTs, $endTs,
             $userId, $startDate, $endDate,
             $userId, $startDate, $endDate,
             $userId,
+            $userId, $startTs, $endTs,
         ]);
-        $agg = $stmtAgg->fetch() ?: [];
-        $qsCogs            = number_format((float)($agg['qs_cogs'] ?? 0.0), 2, '.', '');
-        $directCogs        = number_format((float)($agg['direct_cogs'] ?? 0.0), 2, '.', '');
-        $operatingExpenses = number_format((float)($agg['operating_expenses'] ?? 0.0), 2, '.', '');
-        $cbRefunds         = number_format((float)($agg['cb_refunds'] ?? 0.0), 2, '.', '');
-        $totalOutstanding  = number_format((float)($agg['total_outstanding'] ?? 0.0), 2, '.', '');
+        $row = $stmtAll->fetch() ?: [];
 
-        // 4. Customer collections (joma) by payment method
-        $stmtPay = $pdo->prepare(
-            "SELECT
-                COALESCE(SUM(t.amount), 0.00) AS total_joma,
-                COALESCE(SUM(CASE WHEN t.payment_method = 'cash' THEN t.amount ELSE 0 END), 0.00) AS cash_joma,
-                COALESCE(SUM(CASE WHEN t.payment_method = 'bkash' THEN t.amount ELSE 0 END), 0.00) AS bkash_joma,
-                COALESCE(SUM(CASE WHEN t.payment_method = 'nagad' THEN t.amount ELSE 0 END), 0.00) AS nagad_joma,
-                COALESCE(SUM(CASE WHEN t.payment_method = 'bank' THEN t.amount ELSE 0 END), 0.00) AS bank_joma,
-                COALESCE(SUM(CASE WHEN t.payment_method = 'other' THEN t.amount ELSE 0 END), 0.00) AS other_joma
-             FROM transactions t
-             JOIN customers c ON t.cust_id = c.cust_id
-             WHERE c.user_id = :uid AND t.type = 'payment'
-               AND t.created_at BETWEEN :s AND :e"
-        );
-        $stmtPay->execute([':uid' => $userId, ':s' => $startTs, ':e' => $endTs]);
-        $pay = $stmtPay->fetch();
+        $qsCogs            = number_format((float)($row['qs_cogs'] ?? 0.0), 2, '.', '');
+        $directCogs        = number_format((float)($row['direct_cogs'] ?? 0.0), 2, '.', '');
+        $operatingExpenses = number_format((float)($row['operating_expenses'] ?? 0.0), 2, '.', '');
+        $cbRefunds         = number_format((float)($row['cb_refunds'] ?? 0.0), 2, '.', '');
+        $totalOutstanding  = number_format((float)($row['total_outstanding'] ?? 0.0), 2, '.', '');
 
         // Accounting Profit Formula: Revenue - COGS - Discounts - Returns - Operating Expenses = Net Profit
-        $revenue   = bcadd(number_format((float)$qs['gross_revenue'], 2, '.', ''), number_format((float)$dc['direct_gross'], 2, '.', ''), 2);
+        $revenue   = bcadd(number_format((float)($row['gross_revenue'] ?? 0.0), 2, '.', ''), number_format((float)($row['direct_gross'] ?? 0.0), 2, '.', ''), 2);
         $cogs      = bcadd($qsCogs, $directCogs, 2);
-        $discounts = bcadd(number_format((float)$qs['discounts'], 2, '.', ''), number_format((float)$dc['direct_discount'], 2, '.', ''), 2);
-        $returns   = bcadd(number_format((float)$qs['void_returns'], 2, '.', ''), $cbRefunds, 2);
+        $discounts = bcadd(number_format((float)($row['discounts'] ?? 0.0), 2, '.', ''), number_format((float)($row['direct_discount'] ?? 0.0), 2, '.', ''), 2);
+        $returns   = bcadd(number_format((float)($row['void_returns'] ?? 0.0), 2, '.', ''), $cbRefunds, 2);
 
         $netSales    = bcsub(bcsub($revenue, $discounts, 2), $returns, 2);
         $grossProfit = bcsub($netSales, $cogs, 2);
         $netProfit   = bcsub($grossProfit, $operatingExpenses, 2);
 
-        $cashReceived  = bcadd(number_format((float)$qs['cash_sales'], 2, '.', ''), number_format((float)$pay['cash_joma'], 2, '.', ''), 2);
-        $bkashReceived = bcadd(number_format((float)$qs['bkash_sales'], 2, '.', ''), number_format((float)$pay['bkash_joma'], 2, '.', ''), 2);
-        $nagadReceived = bcadd(number_format((float)$qs['nagad_sales'], 2, '.', ''), number_format((float)$pay['nagad_joma'], 2, '.', ''), 2);
-        $bankReceived  = bcadd(number_format((float)$qs['bank_sales'], 2, '.', ''), number_format((float)$pay['bank_joma'], 2, '.', ''), 2);
-        $bakiSales     = bcadd(number_format((float)$qs['baki_sales'], 2, '.', ''), number_format((float)$dc['direct_net'], 2, '.', ''), 2);
+        $cashReceived  = bcadd(number_format((float)($row['cash_sales'] ?? 0.0), 2, '.', ''), number_format((float)($row['cash_joma'] ?? 0.0), 2, '.', ''), 2);
+        $bkashReceived = bcadd(number_format((float)($row['bkash_sales'] ?? 0.0), 2, '.', ''), number_format((float)($row['bkash_joma'] ?? 0.0), 2, '.', ''), 2);
+        $nagadReceived = bcadd(number_format((float)($row['nagad_sales'] ?? 0.0), 2, '.', ''), number_format((float)($row['nagad_joma'] ?? 0.0), 2, '.', ''), 2);
+        $bankReceived  = bcadd(number_format((float)($row['bank_sales'] ?? 0.0), 2, '.', ''), number_format((float)($row['bank_joma'] ?? 0.0), 2, '.', ''), 2);
+        $bakiSales     = bcadd(number_format((float)($row['baki_sales'] ?? 0.0), 2, '.', ''), number_format((float)($row['direct_net'] ?? 0.0), 2, '.', ''), 2);
 
         return [
             'start_date'         => $startDate,
@@ -509,7 +518,7 @@ class Report
             'nagad_received'     => (float)$nagadReceived,
             'bank_received'      => (float)$bankReceived,
             'credit_sales_baki'  => (float)$bakiSales,
-            'customer_joma'      => round((float)$pay['total_joma'], 2),
+            'customer_joma'      => round((float)($row['total_joma'] ?? 0.0), 2),
             'total_outstanding'  => (float)$totalOutstanding,
         ];
     }
@@ -565,23 +574,140 @@ class Report
     /**
      * Daily profit trend across a date range (Asia/Dhaka).
      */
-    public static function getProfitTrends(int $userId, string $startDate, string $endDate): array
+    public static function getProfitTrends(int $userId, string $startDate, string $endDate, ?array $singleDayStatement = null): array
     {
-        $tz    = new \DateTimeZone('Asia/Dhaka');
-        $cur   = new \DateTimeImmutable($startDate, $tz);
-        $endDt = new \DateTimeImmutable($endDate, $tz);
-
-        $trends = [];
-        while ($cur <= $endDt) {
-            $d = $cur->format('Y-m-d');
-            $stmt = self::getFinancialStatement($userId, $d, $d);
-            $trends[] = [
-                'date'         => $d,
+        if ($startDate === $endDate) {
+            $stmt = $singleDayStatement ?? self::getFinancialStatement($userId, $startDate, $startDate);
+            return [[
+                'date'         => $startDate,
                 'net_sales'    => $stmt['net_sales'],
                 'gross_profit' => $stmt['gross_profit'],
                 'expenses'     => $stmt['operating_expenses'],
                 'net_profit'   => $stmt['net_profit'],
-            ];
+            ]];
+        }
+
+        $pdo     = Database::getConnection();
+        $startTs = $startDate . ' 00:00:00';
+        $endTs   = $endDate . ' 23:59:59';
+
+        $stmt = $pdo->prepare(
+            "SELECT 'qs' AS src, DATE(created_at) AS d,
+                    COALESCE(SUM(subtotal_amount), 0.00) AS v1,
+                    COALESCE(SUM(CASE WHEN status = 'completed' THEN discount_amount ELSE 0 END), 0.00) AS v2,
+                    COALESCE(SUM(CASE WHEN status = 'voided' THEN subtotal_amount ELSE 0 END), 0.00) AS v3
+             FROM quick_sales
+             WHERE user_id = ? AND created_at BETWEEN ? AND ?
+             GROUP BY DATE(created_at)
+             UNION ALL
+             SELECT 'dc' AS src, DATE(t.created_at) AS d,
+                    COALESCE(SUM(t.amount + t.discount_amount), 0.00) AS v1,
+                    COALESCE(SUM(t.discount_amount), 0.00) AS v2,
+                    0.00 AS v3
+             FROM transactions t
+             JOIN customers c ON t.cust_id = c.cust_id
+             LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+             WHERE c.user_id = ? AND t.type = 'credit' AND qs.sale_id IS NULL AND t.created_at BETWEEN ? AND ?
+             GROUP BY DATE(t.created_at)
+             UNION ALL
+             SELECT 'qc' AS src, DATE(qs.created_at) AS d,
+                    COALESCE(SUM(qsi.unit_cost * qsi.qty), 0.00) AS v1,
+                    0.00 AS v2, 0.00 AS v3
+             FROM quick_sale_items qsi
+             JOIN quick_sales qs ON qsi.sale_id = qs.sale_id
+             WHERE qs.user_id = ? AND qs.status = 'completed' AND qs.created_at BETWEEN ? AND ?
+             GROUP BY DATE(qs.created_at)
+             UNION ALL
+             SELECT 'sc' AS src, DATE(t.created_at) AS d,
+                    COALESCE(SUM(si.unit_cost * si.qty), 0.00) AS v1,
+                    0.00 AS v2, 0.00 AS v3
+             FROM sale_items si
+             JOIN transactions t ON si.txn_id = t.txn_id
+             JOIN customers c ON t.cust_id = c.cust_id
+             LEFT JOIN quick_sales qs ON qs.linked_txn_id = t.txn_id
+             WHERE c.user_id = ? AND t.type = 'credit' AND qs.sale_id IS NULL AND t.created_at BETWEEN ? AND ?
+             GROUP BY DATE(t.created_at)
+             UNION ALL
+             SELECT 'ex' AS src, expense_date AS d,
+                    COALESCE(SUM(amount), 0.00) AS v1,
+                    0.00 AS v2, 0.00 AS v3
+             FROM expenses
+             WHERE user_id = ? AND expense_date BETWEEN ? AND ?
+             GROUP BY expense_date
+             UNION ALL
+             SELECT 'rf' AS src, business_date AS d,
+                    COALESCE(SUM(amount), 0.00) AS v1,
+                    0.00 AS v2, 0.00 AS v3
+             FROM cash_book_entries
+             WHERE user_id = ? AND entry_type = 'refund' AND business_date BETWEEN ? AND ?
+             GROUP BY business_date"
+        );
+        $stmt->execute([
+            $userId, $startTs, $endTs,
+            $userId, $startTs, $endTs,
+            $userId, $startTs, $endTs,
+            $userId, $startTs, $endTs,
+            $userId, $startDate, $endDate,
+            $userId, $startDate, $endDate,
+        ]);
+
+        $byDay = [];
+        foreach ($stmt->fetchAll() as $r) {
+            $day = (string)$r['d'];
+            $src = (string)$r['src'];
+            if (!isset($byDay[$day])) {
+                $byDay[$day] = [
+                    'rev' => '0.00', 'disc' => '0.00', 'ret' => '0.00',
+                    'cogs' => '0.00', 'exp' => '0.00',
+                ];
+            }
+            $v1 = number_format((float)$r['v1'], 2, '.', '');
+            $v2 = number_format((float)$r['v2'], 2, '.', '');
+            $v3 = number_format((float)$r['v3'], 2, '.', '');
+            if ($src === 'qs') {
+                $byDay[$day]['rev']  = bcadd($byDay[$day]['rev'], $v1, 2);
+                $byDay[$day]['disc'] = bcadd($byDay[$day]['disc'], $v2, 2);
+                $byDay[$day]['ret']  = bcadd($byDay[$day]['ret'], $v3, 2);
+            } elseif ($src === 'dc') {
+                $byDay[$day]['rev']  = bcadd($byDay[$day]['rev'], $v1, 2);
+                $byDay[$day]['disc'] = bcadd($byDay[$day]['disc'], $v2, 2);
+            } elseif ($src === 'qc' || $src === 'sc') {
+                $byDay[$day]['cogs'] = bcadd($byDay[$day]['cogs'], $v1, 2);
+            } elseif ($src === 'ex') {
+                $byDay[$day]['exp'] = bcadd($byDay[$day]['exp'], $v1, 2);
+            } elseif ($src === 'rf') {
+                $byDay[$day]['ret'] = bcadd($byDay[$day]['ret'], $v1, 2);
+            }
+        }
+
+        $tz     = new \DateTimeZone('Asia/Dhaka');
+        $cur    = new \DateTimeImmutable($startDate, $tz);
+        $endDt  = new \DateTimeImmutable($endDate, $tz);
+        $trends = [];
+
+        while ($cur <= $endDt) {
+            $d = $cur->format('Y-m-d');
+            if (isset($byDay[$d])) {
+                $m           = $byDay[$d];
+                $netSales    = bcsub(bcsub($m['rev'], $m['disc'], 2), $m['ret'], 2);
+                $grossProfit = bcsub($netSales, $m['cogs'], 2);
+                $netProfit   = bcsub($grossProfit, $m['exp'], 2);
+                $trends[] = [
+                    'date'         => $d,
+                    'net_sales'    => (float)$netSales,
+                    'gross_profit' => (float)$grossProfit,
+                    'expenses'     => (float)$m['exp'],
+                    'net_profit'   => (float)$netProfit,
+                ];
+            } else {
+                $trends[] = [
+                    'date'         => $d,
+                    'net_sales'    => 0.0,
+                    'gross_profit' => 0.0,
+                    'expenses'     => 0.0,
+                    'net_profit'   => 0.0,
+                ];
+            }
             $cur = $cur->modify('+1 day');
         }
 

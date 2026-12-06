@@ -145,6 +145,7 @@ class PurchaseController
     public function index(): void
     {
         $userId = current_user_id();
+        release_session_lock_for_get();
         $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
             'q'              => input_string($_GET, 'q', 100) ?? '',
@@ -160,9 +161,9 @@ class PurchaseController
     public function create(): void
     {
         $userId = current_user_id();
-        $draft  = &$this->getDraft($userId);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $draft = &$this->getDraft($userId);
             if (!csrf_verify($_POST['csrf_token'] ?? null)) {
                 flash_set('danger', t('error_csrf'));
                 header('Location: index.php?page=purchases&action=create');
@@ -366,8 +367,9 @@ class PurchaseController
             }
         }
 
-        $suppliers = Supplier::all($userId);
-        $products  = Product::all($userId);
+        $draft = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        release_session_lock_for_get();
+
         $draftTotal = 0.0;
         foreach ($draft['items'] as $it) {
             $draftTotal = round($draftTotal + (float)$it['line_total'], 2);
@@ -380,7 +382,8 @@ class PurchaseController
 
     public function view(): void
     {
-        $userId     = current_user_id();
+        $userId = current_user_id();
+        release_session_lock_for_get();
         $purchaseId = input_int($_GET, 'id', 1) ?? 0;
         $purchase   = $purchaseId > 0 ? Purchase::findById($purchaseId, $userId) : null;
         if (!$purchase) {

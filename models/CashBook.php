@@ -77,7 +77,7 @@ class CashBook
         return (int)$pdo->lastInsertId();
     }
 
-    public static function getDailySummary(int $userId, string $date = ''): array
+    public static function getDailySummary(int $userId, string $date = '', bool $includeEntries = true): array
     {
         $bDate = trim($date) !== '' ? trim($date) : self::todayDhaka();
         $start = $bDate . ' 00:00:00';
@@ -117,12 +117,16 @@ class CashBook
         $outflow     = bcadd(bcadd($cashExpenses, $refunds, 2), $withdrawals, 2);
         $closingCash = bcsub($inflow, $outflow, 2);
 
-        $stmtList = $pdo->prepare(
-            'SELECT * FROM cash_book_entries
-             WHERE user_id = :uid AND business_date = :bdate
-             ORDER BY entry_id DESC'
-        );
-        $stmtList->execute([':uid' => $userId, ':bdate' => $bDate]);
+        $entries = [];
+        if ($includeEntries) {
+            $stmtList = $pdo->prepare(
+                'SELECT * FROM cash_book_entries
+                 WHERE user_id = :uid AND business_date = :bdate
+                 ORDER BY entry_id DESC'
+            );
+            $stmtList->execute([':uid' => $userId, ':bdate' => $bDate]);
+            $entries = $stmtList->fetchAll();
+        }
 
         return [
             'business_date'          => $bDate,
@@ -133,7 +137,7 @@ class CashBook
             'refunds'                => (float)$refunds,
             'cash_withdrawals'       => (float)$withdrawals,
             'closing_cash'           => (float)$closingCash,
-            'entries'                => $stmtList->fetchAll(),
+            'entries'                => $entries,
         ];
     }
 }

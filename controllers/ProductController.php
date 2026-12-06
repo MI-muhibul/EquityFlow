@@ -82,6 +82,7 @@ class ProductController
     public function index(): void
     {
         $userId = current_user_id() ?? (int)$_SESSION['user_id'];
+        release_session_lock_for_get();
 
         // --- Collect filter values -------------------------------------------
         $filters = [
@@ -92,14 +93,14 @@ class ProductController
 
         $page = input_int($_GET, 'p', 1) ?? 1;
 
-        $result = Product::paginate($userId, $filters, $page, 20);
+        $valuation  = Product::getInventoryValuation($userId);
+        $result     = Product::paginate($userId, $filters, $page, 20, $valuation['total_skus']);
 
         $products   = $result['items'];
         $pagination = $result;
 
         // Category list for the filter dropdown scoped to current user
         $allCategories = Product::allCategories($userId);
-        $valuation     = Product::getInventoryValuation($userId);
         $expiryAlerts  = Product::getExpiryAlerts($userId, 30);
         $stockAlerts   = Product::getStockAlerts($userId);
 
@@ -117,6 +118,7 @@ class ProductController
     public function detail(): void
     {
         $userId = current_user_id() ?? (int)$_SESSION['user_id'];
+        release_session_lock_for_get();
         $id     = (int)($_GET['id'] ?? 0);
         $product = Product::findById($id, $userId);
 

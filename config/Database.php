@@ -61,7 +61,7 @@ class Database {
             $options = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // Throw exceptions on errors
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,        // Return rows as associative arrays
-                PDO::ATTR_EMULATE_PREPARES   => false,                  // Native prepared statements only
+                PDO::ATTR_EMULATE_PREPARES   => (defined('DB_SSL') && DB_SSL === true),
                 PDO::ATTR_TIMEOUT            => 5,
             ];
             if (PHP_SAPI !== 'cli') {

@@ -70,6 +70,7 @@ class TransactionController
     public function index(): void
     {
         $userId = current_user_id() ?? (int)$_SESSION['user_id'];
+        release_session_lock_for_get();
 
         // --- Collect filter values -------------------------------------------
         $custIdFilter = input_int($_GET, 'cust_id', 0) ?? 0;
@@ -219,7 +220,8 @@ class TransactionController
             }
         }
 
-        $formId     = form_id_create('txn_create');
+        $formId = form_id_create('txn_create');
+        release_session_lock_for_get();
         $customers  = Customer::all($userId);
         $products   = Product::all($userId);
         $pageTitle  = t('txn_new_title');

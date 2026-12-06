@@ -183,7 +183,7 @@ class Product
      * @param int   $perPage
      * @return array{items: array, total: int, page: int, per_page: int, total_pages: int}
      */
-    public static function paginate(int $userId, array $filters = [], int $page = 1, int $perPage = 20): array
+    public static function paginate(int $userId, array $filters = [], int $page = 1, int $perPage = 20, ?int $knownTotal = null): array
     {
         $pdo    = Database::getConnection();
         $page   = max(1, $page);
@@ -215,10 +215,14 @@ class Product
 
         $whereSQL = 'WHERE ' . implode(' AND ', $where);
 
-        // COUNT scoped to user_id
-        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM products {$whereSQL}");
-        $countStmt->execute($params);
-        $total = (int) $countStmt->fetchColumn();
+        // COUNT scoped to user_id (skip when caller already has unfiltered total_skus)
+        if ($knownTotal !== null && $name === '' && $category === '' && $status === '') {
+            $total = $knownTotal;
+        } else {
+            $countStmt = $pdo->prepare("SELECT COUNT(*) FROM products {$whereSQL}");
+            $countStmt->execute($params);
+            $total = (int) $countStmt->fetchColumn();
+        }
 
         // Page rows scoped to user_id
         $listStmt = $pdo->prepare(

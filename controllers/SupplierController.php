@@ -56,6 +56,9 @@ class SupplierController
     public function index(): void
     {
         $userId = current_user_id();
+        $draft  = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        release_session_lock_for_get();
+
         $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
             'q'        => input_string($_GET, 'q', 100) ?? '',
@@ -63,9 +66,6 @@ class SupplierController
         ];
 
         $result     = Supplier::paginate($userId, $filters, $page, 20);
-        $suppliers  = Supplier::all($userId);
-        $products   = Product::all($userId);
-        $draft      = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
         $draftTotal = 0.0;
         foreach ($draft['items'] as $it) {
             $draftTotal = round($draftTotal + (float)$it['line_total'], 2);
@@ -150,7 +150,8 @@ class SupplierController
 
     public function view(): void
     {
-        $userId     = current_user_id();
+        $userId = current_user_id();
+        release_session_lock_for_get();
         $supplierId = input_int($_GET, 'id', 1) ?? 0;
         $supplier   = $supplierId > 0 ? Supplier::findById($supplierId, $userId) : null;
         if (!$supplier) {
