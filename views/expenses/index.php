@@ -23,6 +23,7 @@ $pmLabels = [
         <h3 class="mb-2"><?= e(t('exp_add')) ?></h3>
         <form method="post" action="index.php?page=expenses&amp;action=create">
             <?= csrf_field() ?>
+            <input type="hidden" name="form_id" value="<?= e($expenseFormId ?? '') ?>">
             <div class="form-group mb-1">
                 <label for="exp_cat" class="form-label"><?= e(t('exp_category')) ?> *</label>
                 <select id="exp_cat" name="category" class="form-control" required>

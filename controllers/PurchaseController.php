@@ -331,6 +331,11 @@ class PurchaseController
             }
 
             if ($formAction === 'save_purchase') {
+                if (!form_id_consume($_POST['form_id'] ?? null, 'purchase_save')) {
+                    flash_set('danger', t('error_duplicate_submit'));
+                    header('Location: index.php?page=purchases&action=create');
+                    exit;
+                }
                 $supplierId    = input_int($_POST, 'supplier_id', 1) ?? 0;
                 $supplierName  = input_string($_POST, 'supplier_name', 120, true) ?? '';
                 $invoiceNo     = input_string($_POST, 'invoice_no', 50) ?? '';
@@ -370,7 +375,8 @@ class PurchaseController
             }
         }
 
-        $draft = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        $draft          = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        $purchaseFormId = form_id_create('purchase_save');
         release_session_lock_for_get();
 
         $draftTotal = 0.0;

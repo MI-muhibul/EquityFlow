@@ -31,7 +31,8 @@ class CashBookController
 
     public function index(): void
     {
-        $userId = current_user_id();
+        $userId      = current_user_id();
+        $entryFormId = form_id_create('cashbook_entry');
         release_session_lock_for_get();
         $date   = input_date($_GET, 'date') ?? CashBook::todayDhaka();
 
@@ -81,6 +82,12 @@ class CashBookController
         $date = input_string($_POST, 'business_date', 20) ?? CashBook::todayDhaka();
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
+            header('Location: index.php?page=cash-book&date=' . urlencode($date));
+            exit;
+        }
+
+        if (!form_id_consume($_POST['form_id'] ?? null, 'cashbook_entry')) {
+            flash_set('danger', t('error_duplicate_submit'));
             header('Location: index.php?page=cash-book&date=' . urlencode($date));
             exit;
         }

@@ -68,6 +68,7 @@
             <h3 class="mb-1"><?= e(t('cb_record_entry')) ?></h3>
             <form method="post" action="index.php?page=cash-book&amp;action=add_entry">
                 <?= csrf_field() ?>
+                <input type="hidden" name="form_id" value="<?= e($entryFormId ?? '') ?>">
                 <input type="hidden" name="business_date" value="<?= e($summary['business_date']) ?>">
                 <div class="grid-2" style="gap: 0.75rem;">
                     <div class="form-group mb-1">

@@ -195,6 +195,7 @@ $draftSupName     = (string)($draft['supplier_name'] ?? '');
 
             <form method="post" action="index.php?page=purchases&amp;action=create">
                 <?= csrf_field() ?>
+                <input type="hidden" name="form_id" value="<?= e($purchaseFormId ?? '') ?>">
                 <input type="hidden" name="form_action" value="save_purchase">
 
                 <div class="form-group mb-1">

@@ -55,8 +55,9 @@ class SupplierController
 
     public function index(): void
     {
-        $userId = current_user_id();
-        $draft  = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        $userId         = current_user_id();
+        $draft          = $_SESSION['purchase_draft'][$userId] ?? ['items' => []];
+        $purchaseFormId = form_id_create('purchase_save');
         release_session_lock_for_get();
 
         $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
@@ -150,7 +151,8 @@ class SupplierController
 
     public function view(): void
     {
-        $userId = current_user_id();
+        $userId    = current_user_id();
+        $payFormId = form_id_create('supplier_pay');
         release_session_lock_for_get();
         $supplierId = input_int($_GET, 'id', 1) ?? 0;
         $supplier   = $supplierId > 0 ? Supplier::findById($supplierId, $userId) : null;
@@ -178,6 +180,12 @@ class SupplierController
 
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
+            header('Location: index.php?page=suppliers&action=view&id=' . $supplierId);
+            exit;
+        }
+
+        if (!form_id_consume($_POST['form_id'] ?? null, 'supplier_pay')) {
+            flash_set('danger', t('error_duplicate_submit'));
             header('Location: index.php?page=suppliers&action=view&id=' . $supplierId);
             exit;
         }

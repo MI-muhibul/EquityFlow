@@ -37,6 +37,7 @@ $pmLabels = [
         <?php if ((float)$supplier['balance'] > 0): ?>
             <form method="post" action="index.php?page=suppliers&amp;action=pay">
                 <?= csrf_field() ?>
+                <input type="hidden" name="form_id" value="<?= e($payFormId ?? '') ?>">
                 <input type="hidden" name="supplier_id" value="<?= (int)$supplier['supplier_id'] ?>">
 
                 <div class="form-group mb-1">

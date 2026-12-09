@@ -31,7 +31,8 @@ class ExpenseController
 
     public function index(): void
     {
-        $userId = current_user_id();
+        $userId        = current_user_id();
+        $expenseFormId = form_id_create('expense_create');
         release_session_lock_for_get();
         $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
@@ -58,6 +59,12 @@ class ExpenseController
 
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             flash_set('danger', t('error_csrf'));
+            header('Location: index.php?page=expenses');
+            exit;
+        }
+
+        if (!form_id_consume($_POST['form_id'] ?? null, 'expense_create')) {
+            flash_set('danger', t('error_duplicate_submit'));
             header('Location: index.php?page=expenses');
             exit;
         }
