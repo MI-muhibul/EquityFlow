@@ -212,9 +212,19 @@
       }
     });
     document.addEventListener('change', function (e) { syncAria(e.target, true); }, true);
+    var firstInvalidQueued = false;
     document.addEventListener('invalid', function (e) {
-      announced.add(e.target);
-      syncAria(e.target, false);
+      var el = e.target;
+      announced.add(el);
+      syncAria(el, false);
+      if (el && el.form && el.form.hasAttribute('data-custom-validation')) {
+        e.preventDefault();
+        if (!firstInvalidQueued) {
+          firstInvalidQueued = true;
+          setTimeout(function () { firstInvalidQueued = false; }, 0);
+          if (typeof el.focus === 'function') el.focus();
+        }
+      }
     }, true);
     document.addEventListener('reset', function (e) {
       setTimeout(function () {

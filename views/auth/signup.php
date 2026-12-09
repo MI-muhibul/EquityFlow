@@ -437,7 +437,7 @@ require_once __DIR__ . '/../layout/header.php';
         <?php endif; ?>
 
         <!-- Sign Up Form -->
-        <form method="POST" action="index.php?page=signup">
+        <form method="POST" action="index.php?page=signup" data-custom-validation>
             <?= csrf_field() ?>
 
             <div class="form-group">
