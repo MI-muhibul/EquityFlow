@@ -372,10 +372,10 @@ require_once __DIR__ . '/../layout/header.php';
         class="ledger-corner-btn"
         popovertarget="auth-corner-menu"
         popovertargetaction="toggle"
-        aria-label="<?= e(t('nav_menu_label')) ?>">
+        aria-label="<?= e(t('menu_label')) ?>">
     <span aria-hidden="true">&#9776;</span>
 </button>
-<div id="auth-corner-menu" popover class="ledger-corner-menu" role="menu" aria-label="<?= e(t('nav_menu_label')) ?>">
+<div id="auth-corner-menu" popover class="ledger-corner-menu" role="menu" aria-label="<?= e(t('menu_label')) ?>">
     <div class="ledger-corner-label">&#127760; <?= e(t('language_menu_label')) ?></div>
     <a href="index.php?page=signup&amp;lang=bn" class="ledger-corner-item<?= $currentLang === 'bn' ? ' active' : '' ?>" role="menuitem">
         <span>বাংলা</span>
