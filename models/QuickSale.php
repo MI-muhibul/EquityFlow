@@ -590,15 +590,23 @@ class QuickSale
                 }
             }
 
-            // If this was a baki sale, record a reversing payment transaction on the customer's ledger
+            // If this was a baki sale, record a non-cash reversing payment transaction on the customer's ledger
             if ($sale['payment_method'] === 'baki' && !empty($sale['cust_id']) && bccomp((string)$sale['total_amount'], '0.00', 2) > 0) {
-                Transaction::record(
+                $txRes = Transaction::record(
                     (int)$sale['cust_id'],
                     $userId,
                     (float)$sale['total_amount'],
                     'payment',
-                    'Void Quick Sale ' . $sale['receipt_no'] . ': ' . $cleanReason
+                    'Void Quick Sale ' . $sale['receipt_no'] . ': ' . $cleanReason,
+                    [],
+                    false,
+                    0.0,
+                    'credit'
                 );
+                if (empty($txRes['success'])) {
+                    $errKey = (string)($txRes['error_key'] ?? 'error_operation_failed');
+                    throw new \RuntimeException('Baki void reversal failed: ' . $errKey);
+                }
             }
 
             $stmtUpd = $pdo->prepare(

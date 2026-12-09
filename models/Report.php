@@ -456,7 +456,7 @@ class Report
              ) ag
              CROSS JOIN (
                  SELECT
-                     COALESCE(SUM(t.amount), 0.00) AS total_joma,
+                     COALESCE(SUM(CASE WHEN t.payment_method != 'credit' THEN t.amount ELSE 0 END), 0.00) AS total_joma,
                      COALESCE(SUM(CASE WHEN t.payment_method = 'cash' THEN t.amount ELSE 0 END), 0.00) AS cash_joma,
                      COALESCE(SUM(CASE WHEN t.payment_method = 'bkash' THEN t.amount ELSE 0 END), 0.00) AS bkash_joma,
                      COALESCE(SUM(CASE WHEN t.payment_method = 'nagad' THEN t.amount ELSE 0 END), 0.00) AS nagad_joma,
