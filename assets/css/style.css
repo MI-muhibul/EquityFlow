@@ -1133,29 +1133,25 @@ textarea:focus {
     .btn,
     .page-link,
     .lang-btn,
-    .form-control,
+    .form-control:not(select),
     .nav-link,
     .brand,
     .hamburger-btn,
     .table td a,
-    input,
-    select {
+    input {
         min-height: 44px; /* touch target standard */
         display: inline-flex;
         align-items: center;
     }
 
-    .form-control,
+    .form-control:not(select),
     input {
         display: block;
         max-width: 100%;
     }
 
-    select,
-    select.form-control {
-        display: inline-block;
+    select {
         max-width: 100%;
-        white-space: nowrap;
     }
 
     .main-wrap,
