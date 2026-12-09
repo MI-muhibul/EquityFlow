@@ -111,8 +111,9 @@ class Database {
                     if (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
                         $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
                     }
-                } elseif (defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
-                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+                } else {
+                    error_log('EquityFlow DB TLS error: DB_SSL is enabled but no readable CA certificate bundle was found. Set DB_SSL_CA.');
+                    throw new RuntimeException('Database TLS verification failed: no readable CA certificate bundle found.');
                 }
             }
 
