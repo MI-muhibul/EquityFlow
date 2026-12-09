@@ -51,9 +51,10 @@ function input_string(array $src, string $key, int $max, bool $required = false)
  * @param string $key
  * @param float $min
  * @param float $max
+ * @param int $scale
  * @return float|null
  */
-function input_decimal(array $src, string $key, float $min = 0.0, float $max = 9999999999.99): ?float
+function input_decimal(array $src, string $key, float $min = 0.0, float $max = 9999999999.99, int $scale = 2): ?float
 {
     if (!array_key_exists($key, $src)) {
         return null;
@@ -73,7 +74,7 @@ function input_decimal(array $src, string $key, float $min = 0.0, float $max = 9
         return null;
     }
 
-    return round($val, 2);
+    return round($val, max(0, $scale));
 }
 
 /**

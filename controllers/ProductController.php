@@ -338,13 +338,16 @@ class ProductController
             $action        = input_string($_POST, 'stock_action', 20) ?? 'set';
             $quantity      = input_decimal($_POST, 'quantity', 0.0, 9999999999.99);
             $purchaseUnit  = input_string($_POST, 'purchase_unit', 20) ?? ($product['base_unit'] ?? 'piece');
-            $convFactor    = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
+            $convFactorRaw = input_string($_POST, 'conversion_factor', 30);
+            $convFactor    = ($convFactorRaw === '')
+                ? 1.0
+                : input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0, 4);
             $batchNo       = input_string($_POST, 'batch_no', 64);
             $expiryDate    = input_string($_POST, 'expiry_date', 20);
             $reason        = input_string($_POST, 'reason', 255);
             $allowNegative = !empty($_POST['allow_negative']);
 
-            if ($quantity === null) {
+            if ($quantity === null || $convFactor === null) {
                 flash_set('error', t('error_invalid_number'));
                 header("Location: index.php?page=inventory&action=stock&id={$id}");
                 exit;

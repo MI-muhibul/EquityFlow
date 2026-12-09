@@ -179,7 +179,10 @@ class PurchaseController
                 $newProdName       = trim((string)(input_string($_POST, 'new_product_name', 150, true) ?? ''));
                 $inputQty          = input_decimal($_POST, 'input_qty', 0.01, 9999999999.99) ?? 0.0;
                 $inputUnit         = input_string($_POST, 'input_unit', 30) ?? 'piece';
-                $convFactor        = input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0) ?? 1.0;
+                $convFactorRaw     = input_string($_POST, 'conversion_factor', 30);
+                $convFactor        = ($convFactorRaw === '')
+                    ? 1.0
+                    : input_decimal($_POST, 'conversion_factor', 0.0001, 100000.0, 4);
                 $unitCost          = input_decimal($_POST, 'unit_cost', 0.0, 9999999999.99) ?? 0.0;
                 $batchNo           = input_string($_POST, 'batch_no', 60) ?? '';
                 $expiryDate        = input_string($_POST, 'expiry_date', 20) ?? '';
@@ -198,7 +201,7 @@ class PurchaseController
                     $draft['supplier_name'] = $draftSupName;
                 }
 
-                if ($inputQty <= 0 || $convFactor <= 0 || $unitCost < 0) {
+                if ($inputQty <= 0 || $convFactor === null || $convFactor <= 0 || $unitCost < 0) {
                     flash_set('error', t('error_invalid_number'));
                     header('Location: index.php?page=purchases&action=create');
                     exit;
