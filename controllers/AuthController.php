@@ -406,6 +406,14 @@ class AuthController {
         exit;
     }
 
+    private static function base64UrlEncode(string $bin): string {
+        return rtrim(strtr(base64_encode($bin), '+/', '-_'), '=');
+    }
+
+    private static function oauthCookieKey(string $clientSecret): string {
+        return hash_hmac('sha256', 'equityflow-oauth-state-v1', $clientSecret, true);
+    }
+
     /**
      * Initiate Google OAuth 2.0 authorization code flow.
      * Route: ?page=google-login
@@ -430,13 +438,26 @@ class AuthController {
 
         $redirectUri = defined('GOOGLE_REDIRECT_URI') ? GOOGLE_REDIRECT_URI : '';
 
-        // Generate and persist random state token in session + signed HttpOnly cookie (survives serverless container hops)
-        $state = bin2hex(random_bytes(16));
-        $_SESSION['oauth_state'] = $state;
-        $expires = time() + 600;
-        $sig = hash_hmac('sha256', $state . '|' . $expires, $clientSecret);
+        // Generate and persist random state, OIDC nonce, and PKCE verifier in session + signed HttpOnly cookie
+        $state        = bin2hex(random_bytes(16));
+        $nonce        = bin2hex(random_bytes(16));
+        $codeVerifier = self::base64UrlEncode(random_bytes(32));
+        $codeChallenge = self::base64UrlEncode(hash('sha256', $codeVerifier, true));
+
+        $_SESSION['oauth_state']         = $state;
+        $_SESSION['oauth_nonce']         = $nonce;
+        $_SESSION['oauth_code_verifier'] = $codeVerifier;
+
+        $expires       = time() + 300;
+        $cookiePayload = self::base64UrlEncode((string)json_encode([
+            's' => $state,
+            'n' => $nonce,
+            'v' => $codeVerifier,
+            'e' => $expires,
+        ]));
+        $sig      = hash_hmac('sha256', $cookiePayload, self::oauthCookieKey($clientSecret));
         $isSecure = self::isHttpsRequest();
-        setcookie('ef_oauth_state', $state . '.' . $expires . '.' . $sig, [
+        setcookie('ef_oauth_state', $cookiePayload . '.' . $sig, [
             'expires'  => $expires,
             'path'     => '/',
             'secure'   => $isSecure,
@@ -445,13 +466,16 @@ class AuthController {
         ]);
 
         $params = [
-            'client_id'     => $clientId,
-            'redirect_uri'  => $redirectUri,
-            'response_type' => 'code',
-            'scope'         => 'openid email profile',
-            'state'         => $state,
-            'access_type'   => 'online',
-            'prompt'        => 'select_account',
+            'client_id'             => $clientId,
+            'redirect_uri'          => $redirectUri,
+            'response_type'         => 'code',
+            'scope'                 => 'openid email profile',
+            'state'                 => $state,
+            'nonce'                 => $nonce,
+            'code_challenge'        => $codeChallenge,
+            'code_challenge_method' => 'S256',
+            'access_type'           => 'online',
+            'prompt'                => 'select_account',
         ];
 
         $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params);
@@ -482,16 +506,18 @@ class AuthController {
 
         // 1. Handle error returned by Google (e.g. user denied consent: access_denied)
         if (!empty($_GET['error'])) {
-            unset($_SESSION['oauth_state']);
+            unset($_SESSION['oauth_state'], $_SESSION['oauth_nonce'], $_SESSION['oauth_code_verifier']);
             error_log('EquityFlow Google OAuth Provider Error: ' . (string)$_GET['error']);
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
             exit;
         }
 
-        // 2. Validate state token to defend against CSRF (session or signed one-time cookie)
-        $storedState = $_SESSION['oauth_state'] ?? null;
-        unset($_SESSION['oauth_state']); // One-time use
+        // 2. Validate state token (session or signed one-time cookie) and recover nonce + PKCE verifier
+        $storedState    = $_SESSION['oauth_state'] ?? null;
+        $storedNonce    = $_SESSION['oauth_nonce'] ?? null;
+        $storedVerifier = $_SESSION['oauth_code_verifier'] ?? null;
+        unset($_SESSION['oauth_state'], $_SESSION['oauth_nonce'], $_SESSION['oauth_code_verifier']); // One-time use
 
         $cookieRaw = (string)($_COOKIE['ef_oauth_state'] ?? '');
         $isSecure = self::isHttpsRequest();
@@ -506,25 +532,40 @@ class AuthController {
         }
 
         $receivedState = (string)($_GET['state'] ?? '');
-        $stateValid = !empty($storedState) && $receivedState !== '' && hash_equals((string)$storedState, $receivedState);
+        $stateValid    = false;
+        $expectedNonce = '';
+        $codeVerifier  = '';
 
-        if (!$stateValid && $receivedState !== '' && $cookieRaw !== '') {
-            $parts = explode('.', $cookieRaw, 3);
-            if (count($parts) === 3) {
-                [$cookieState, $cookieExp, $cookieSig] = $parts;
-                $expectedSig = hash_hmac('sha256', $cookieState . '|' . $cookieExp, (string)GOOGLE_CLIENT_SECRET);
-                if (
-                    ctype_digit($cookieExp) &&
-                    (int)$cookieExp >= time() &&
-                    hash_equals($expectedSig, $cookieSig) &&
-                    hash_equals($cookieState, $receivedState)
-                ) {
-                    $stateValid = true;
+        if (!empty($storedState) && $receivedState !== '' && hash_equals((string)$storedState, $receivedState)) {
+            $stateValid    = true;
+            $expectedNonce = (string)$storedNonce;
+            $codeVerifier  = (string)$storedVerifier;
+        } elseif ($receivedState !== '' && $cookieRaw !== '') {
+            $parts = explode('.', $cookieRaw, 2);
+            if (count($parts) === 2) {
+                [$cookiePayload, $cookieSig] = $parts;
+                $expectedSig = hash_hmac('sha256', $cookiePayload, self::oauthCookieKey((string)GOOGLE_CLIENT_SECRET));
+                if (hash_equals($expectedSig, $cookieSig)) {
+                    $decodedJson = base64_decode(strtr($cookiePayload, '-_', '+/'), true);
+                    $decoded     = is_string($decodedJson) ? json_decode($decodedJson, true) : null;
+                    if (
+                        is_array($decoded) &&
+                        isset($decoded['s'], $decoded['n'], $decoded['v'], $decoded['e']) &&
+                        is_string($decoded['s']) &&
+                        is_string($decoded['n']) &&
+                        is_string($decoded['v']) &&
+                        (int)$decoded['e'] >= time() &&
+                        hash_equals($decoded['s'], $receivedState)
+                    ) {
+                        $stateValid    = true;
+                        $expectedNonce = $decoded['n'];
+                        $codeVerifier  = $decoded['v'];
+                    }
                 }
             }
         }
 
-        if (!$stateValid) {
+        if (!$stateValid || $expectedNonce === '' || $codeVerifier === '') {
             error_log('EquityFlow Google OAuth: State verification failed or state mismatch.');
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
@@ -540,13 +581,14 @@ class AuthController {
             exit;
         }
 
-        // 4. Exchange authorization code for tokens
+        // 4. Exchange authorization code for tokens (with PKCE code_verifier)
         $tokenUrl = 'https://oauth2.googleapis.com/token';
         $postFields = [
             'code'          => $code,
             'client_id'     => GOOGLE_CLIENT_ID,
             'client_secret' => GOOGLE_CLIENT_SECRET,
             'redirect_uri'  => GOOGLE_REDIRECT_URI,
+            'code_verifier' => $codeVerifier,
             'grant_type'    => 'authorization_code',
         ];
 
@@ -607,6 +649,15 @@ class AuthController {
         $exp = isset($payload['exp']) ? (int)$payload['exp'] : 0;
         if ($exp <= time()) {
             error_log("EquityFlow Google OAuth: Token has expired (exp: {$exp}, current: " . time() . ").");
+            flash_set('error', t('google_failed'));
+            header('Location: index.php?page=login');
+            exit;
+        }
+
+        // Validate OIDC Nonce
+        $tokenNonce = (string)($payload['nonce'] ?? '');
+        if ($tokenNonce === '' || !hash_equals($expectedNonce, $tokenNonce)) {
+            error_log('EquityFlow Google OAuth: Invalid or missing OIDC nonce.');
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
             exit;
