@@ -171,8 +171,10 @@ class AuthController {
             return;
         }
 
-        // 6. Regenerate session ID safely
+        // 6. Regenerate session ID safely and rotate CSRF token
         regenerate_session_id_safe();
+        unset($_SESSION['csrf_token']);
+        csrf_token();
 
         // 7. Store user identity and last_activity timestamp in session
         $_SESSION['user_id']       = (int)$user['user_id'];
@@ -684,8 +686,10 @@ class AuthController {
             exit;
         }
 
-        // 7. Regenerate session ID, store user identity and last_activity, redirect to dashboard
+        // 7. Regenerate session ID, rotate CSRF token, store user identity and last_activity, redirect to dashboard
         regenerate_session_id_safe();
+        unset($_SESSION['csrf_token']);
+        csrf_token();
         $_SESSION['user_id']       = (int)$user['user_id'];
         $_SESSION['user_name']     = $user['name'];
         $_SESSION['email']         = $user['email'];
