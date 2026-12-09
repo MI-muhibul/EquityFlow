@@ -398,6 +398,10 @@ class AuthController {
             return;
         }
 
+        regenerate_session_id_safe();
+        unset($_SESSION['csrf_token']);
+        csrf_token();
+
         $successMsg = $hasPassword ? t('msg_password_changed') : t('msg_password_set');
         flash_set('success', $successMsg);
         header('Location: index.php?page=dashboard');
