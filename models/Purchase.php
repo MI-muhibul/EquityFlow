@@ -116,19 +116,32 @@ class Purchase
                 'SELECT prod_id, name, base_unit FROM products WHERE prod_id = :pid AND user_id = :uid FOR UPDATE'
             );
 
-            $preparedItems = [];
-            $totalAmount   = '0.00';
-
+            $lockProdIds = [];
             foreach ($items as $raw) {
-                $prodId = (int)($raw['prod_id'] ?? 0);
-                if ($prodId <= 0) {
+                $pid = (int)($raw['prod_id'] ?? 0);
+                if ($pid <= 0) {
                     throw new \InvalidArgumentException('Invalid product in purchase items.');
                 }
-                $stmtLockProd->execute([':pid' => $prodId, ':uid' => $userId]);
+                $lockProdIds[$pid] = $pid;
+            }
+            ksort($lockProdIds, SORT_NUMERIC);
+
+            $lockedProds = [];
+            foreach ($lockProdIds as $pid) {
+                $stmtLockProd->execute([':pid' => $pid, ':uid' => $userId]);
                 $prod = $stmtLockProd->fetch();
                 if (!$prod) {
                     throw new \RuntimeException('Product not found or unauthorized.');
                 }
+                $lockedProds[$pid] = $prod;
+            }
+
+            $preparedItems = [];
+            $totalAmount   = '0.00';
+
+            foreach ($items as $raw) {
+                $prodId = (int)$raw['prod_id'];
+                $prod   = $lockedProds[$prodId];
 
                 $inputQty   = self::toDec($raw['input_qty'] ?? 0, 2);
                 $convFactor = self::toDec($raw['conversion_factor'] ?? 1, 4);

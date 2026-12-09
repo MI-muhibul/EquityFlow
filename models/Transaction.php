@@ -171,15 +171,24 @@ class Transaction
                     'UPDATE products SET stock = stock - :qty WHERE prod_id = :id AND user_id = :uid'
                 );
 
+                $mergedItems = [];
                 foreach ($items as $item) {
                     $prodId = (int)($item['prod_id'] ?? 0);
                     $qty    = (float)($item['qty'] ?? 0.0);
-
-                    // Skip empty rows
                     if ($prodId <= 0 || $qty <= 0.0) {
                         continue;
                     }
+                    $qtyPart = number_format($qty, 2, '.', '');
+                    if (bccomp($qtyPart, '0.00', 2) <= 0) {
+                        continue;
+                    }
+                    $mergedItems[$prodId] = isset($mergedItems[$prodId])
+                        ? bcadd($mergedItems[$prodId], $qtyPart, 2)
+                        : $qtyPart;
+                }
+                ksort($mergedItems, SORT_NUMERIC);
 
+                foreach ($mergedItems as $prodId => $qtyDec) {
                     $stmtProd->execute([':id' => $prodId, ':uid' => $userId]);
                     $product = $stmtProd->fetch();
 
@@ -197,7 +206,6 @@ class Transaction
                     }
 
                     $availableStock = (float)$product['stock'];
-                    $qtyDec         = number_format($qty, 2, '.', '');
                     $availDec       = number_format($availableStock, 2, '.', '');
 
                     // Rule: Reject quantities above available stock
@@ -213,7 +221,7 @@ class Transaction
                             'error_params' => [
                                 ':product'   => $product['name'],
                                 ':stock'     => (string)$availableStock,
-                                ':requested' => (string)$qty,
+                                ':requested' => $qtyDec,
                             ],
                         ];
                     }
