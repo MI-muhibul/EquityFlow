@@ -245,7 +245,7 @@ class CustomerController
         $lastPaymentDate = Customer::getLastPaymentDate($id, $this->userId);
         $whatsappUrl     = Customer::buildWhatsAppReminderUrl($customer, $shopName);
 
-        $pageTitle  = e($customer['name']) . ' — ' . t('customer_profile_title');
+        $pageTitle  = $customer['name'] . ' — ' . t('customer_profile_title');
         $activePage = 'customers';
 
         require __DIR__ . '/../views/layout/header.php';
