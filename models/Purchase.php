@@ -29,6 +29,9 @@ class Purchase
         $neg = str_starts_with($val, '-');
         $abs = $neg ? substr($val, 1) : $val;
         $rounded = bcadd($abs, '0.005', 2);
+        if (bccomp($rounded, '0.00', 2) === 0) {
+            return '0.00';
+        }
         return $neg ? '-' . $rounded : $rounded;
     }
 
@@ -81,7 +84,11 @@ class Purchase
         }
 
         $purchaseDate = trim((string)($options['purchase_date'] ?? ''));
-        if ($purchaseDate === '') {
+        if (
+            $purchaseDate === '' ||
+            !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $purchaseDate, $dm) ||
+            !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])
+        ) {
             $purchaseDate = date('Y-m-d');
         }
         $note = trim((string)($options['note'] ?? ''));

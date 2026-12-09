@@ -339,7 +339,7 @@ class PurchaseController
                 $supplierId    = input_int($_POST, 'supplier_id', 1) ?? 0;
                 $supplierName  = input_string($_POST, 'supplier_name', 120, true) ?? '';
                 $invoiceNo     = input_string($_POST, 'invoice_no', 50) ?? '';
-                $purchaseDate  = input_string($_POST, 'purchase_date', 20) ?? date('Y-m-d');
+                $purchaseDate  = input_date($_POST, 'purchase_date') ?? date('Y-m-d');
                 $paidAmount    = input_decimal($_POST, 'paid_amount', 0.0) ?? 0.0;
                 $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
                 $note          = input_string($_POST, 'note', 255) ?? '';
