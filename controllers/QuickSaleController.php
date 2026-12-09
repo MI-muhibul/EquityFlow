@@ -287,8 +287,18 @@ class QuickSaleController
         $paymentMethod = input_string($_POST, 'payment_method', 20) ?? 'cash';
         $custId        = input_int($_POST, 'cust_id', 0) ?? 0;
         $discount      = input_decimal($_POST, 'discount', 0.0) ?? 0.0;
-        $paidRaw       = input_string($_POST, 'paid_amount', 30) ?? '';
-        $paidAmount    = $paidRaw !== '' ? input_decimal($_POST, 'paid_amount', 0.0) : null;
+        $paidRaw    = input_string($_POST, 'paid_amount', 30);
+        $paidAmount = null;
+        if ($paidRaw === null) {
+            flash_set('danger', t('error_invalid_number'));
+            $this->redirectToCounter();
+        } elseif ($paidRaw !== '') {
+            $paidAmount = input_decimal($_POST, 'paid_amount', 0.0, 9999999999.99);
+            if ($paidAmount === null) {
+                flash_set('danger', t('error_invalid_number'));
+                $this->redirectToCounter();
+            }
+        }
         $note          = input_string($_POST, 'note', 255) ?? '';
 
         // Consume form_id if present (still pass as idempotency_key to DB layer)
