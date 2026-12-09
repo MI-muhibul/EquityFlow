@@ -1146,13 +1146,15 @@ textarea:focus {
     }
 
     .form-control,
-    input,
-    select {
+    input {
         display: block;
         max-width: 100%;
     }
 
+    select,
     select.form-control {
+        display: inline-block;
+        max-width: 100%;
         white-space: nowrap;
     }
 
