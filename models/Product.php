@@ -719,21 +719,6 @@ class Product
     }
 
     /**
-     * Update stock to an exact non-negative value while logging an adjustment movement.
-     */
-    public static function updateStock(int $prodId, int $userId, float $newStock, bool $allowNegative = false): void
-    {
-        $res = self::recordMovement($prodId, $userId, 'adjustment', $newStock, [
-            'mode'           => 'set',
-            'allow_negative' => $allowNegative,
-            'reason'         => 'Manual stock set',
-        ]);
-        if (!$res['success']) {
-            throw new \RuntimeException($res['error_key'] ?? 'error_db_error');
-        }
-    }
-
-    /**
      * Fetch movement history for a product scoped to user_id.
      */
     public static function getMovements(int $prodId, int $userId, int $limit = 50): array
@@ -846,23 +831,6 @@ class Product
             'total_retail_value' => (float)$retailVal,
             'potential_profit'   => (float)bcsub($retailVal, $costVal, 2),
         ];
-    }
-
-    /**
-     * Fetch all batches (with different purchase costs & expiry dates) for a product.
-     */
-    public static function getBatches(int $prodId, int $userId): array
-    {
-        $pdo = Database::getConnection();
-        $stmt = $pdo->prepare(
-            'SELECT pb.*, p.invoice_no
-             FROM product_batches pb
-             LEFT JOIN purchases p ON pb.purchase_id = p.purchase_id AND p.user_id = pb.user_id
-             WHERE pb.prod_id = :pid AND pb.user_id = :uid
-             ORDER BY pb.created_at DESC, pb.batch_id DESC'
-        );
-        $stmt->execute([':pid' => $prodId, ':uid' => $userId]);
-        return $stmt->fetchAll();
     }
 
     /**

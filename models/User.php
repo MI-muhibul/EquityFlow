@@ -266,45 +266,6 @@ class User {
     }
 
     /**
-     * Set or update the user's security PIN.
-     * If $pin is empty string, clears the PIN (sets pin_hash to NULL).
-     *
-     * @param int $userId
-     * @param string $pin 4 to 6 digit string, or empty to clear
-     * @return bool
-     */
-    public static function setPin(int $userId, string $pin): bool {
-        $pdo = Database::getConnection();
-        $pinClean = trim($pin);
-        $pinHash  = $pinClean !== '' ? password_hash($pinClean, PASSWORD_DEFAULT) : null;
-
-        $stmt = $pdo->prepare('UPDATE users SET pin_hash = :pin_hash WHERE user_id = :id');
-        return $stmt->execute([
-            'pin_hash' => $pinHash,
-            'id'       => $userId,
-        ]);
-    }
-
-    /**
-     * Verify a submitted PIN against user's stored pin_hash.
-     *
-     * @param int $userId
-     * @param string $pin
-     * @return bool
-     */
-    public static function verifyPin(int $userId, string $pin): bool {
-        $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('SELECT pin_hash FROM users WHERE user_id = :id LIMIT 1');
-        $stmt->execute(['id' => $userId]);
-        $hash = $stmt->fetchColumn();
-
-        if (!$hash) {
-            return false;
-        }
-        return password_verify(trim($pin), (string)$hash);
-    }
-
-    /**
      * Check if an email+IP or user account is currently in a temporary lockout window.
      * Automatically resets expired lockouts (when locked_until <= NOW()).
      *
@@ -490,75 +451,5 @@ class User {
             'hash' => $newHash,
             'id'   => $userId,
         ]);
-    }
-
-    /**
-     * Unlock an account and reset failed attempts counter.
-     *
-     * @param int $userId
-     * @return void
-     */
-    public static function unlockUser(int $userId): void {
-        $pdo = Database::getConnection();
-        $stmt = $pdo->prepare('UPDATE users SET failed_attempts = 0, locked = 0 WHERE user_id = :id');
-        $stmt->execute(['id' => $userId]);
-    }
-
-    /**
-     * Safely delete a user account and all user-scoped child records in FK order.
-     * Preserves ON DELETE RESTRICT protection on standalone product/supplier deletes.
-     *
-     * @param int $userId
-     * @return bool True if the user row was deleted
-     */
-    public static function deleteAccount(int $userId): bool {
-        $pdo   = Database::getConnection();
-        $ownTx = !$pdo->inTransaction();
-        if ($ownTx) {
-            $pdo->beginTransaction();
-        }
-
-        try {
-            $queries = [
-                'DELETE qsi FROM quick_sale_items qsi JOIN quick_sales qs ON qsi.sale_id = qs.sale_id WHERE qs.user_id = ?',
-                'DELETE FROM quick_sales WHERE user_id = ?',
-                'DELETE si FROM sale_items si JOIN transactions t ON si.txn_id = t.txn_id JOIN customers c ON t.cust_id = c.cust_id WHERE c.user_id = ?',
-                'DELETE FROM ledger_entries WHERE owner_id = ?',
-                'DELETE t FROM transactions t JOIN customers c ON t.cust_id = c.cust_id WHERE c.user_id = ?',
-                'DELETE FROM supplier_payments WHERE user_id = ?',
-                'DELETE pi FROM purchase_items pi JOIN purchases p ON pi.purchase_id = p.purchase_id WHERE p.user_id = ?',
-                'DELETE FROM product_batches WHERE user_id = ?',
-                'DELETE FROM inventory_movements WHERE user_id = ?',
-                'DELETE FROM purchases WHERE user_id = ?',
-                'DELETE FROM cash_book_entries WHERE user_id = ?',
-                'DELETE FROM cash_book_daily WHERE user_id = ?',
-                'DELETE FROM expenses WHERE user_id = ?',
-                'DELETE FROM reports WHERE user_id = ?',
-                'DELETE FROM settings WHERE user_id = ?',
-                'DELETE FROM suppliers WHERE user_id = ?',
-                'DELETE FROM products WHERE user_id = ?',
-                'DELETE FROM customers WHERE user_id = ?',
-            ];
-
-            foreach ($queries as $sql) {
-                $stmt = $pdo->prepare($sql);
-                $stmt->execute([$userId]);
-            }
-
-            $delUser = $pdo->prepare('DELETE FROM users WHERE user_id = ?');
-            $delUser->execute([$userId]);
-            $deleted = $delUser->rowCount() > 0;
-
-            if ($ownTx) {
-                $pdo->commit();
-            }
-
-            return $deleted;
-        } catch (\Throwable $e) {
-            if ($ownTx && $pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
-        }
     }
 }

@@ -475,48 +475,6 @@ class Transaction
         }
     }
 
-    /**
-     * Reconcile a customer's stored balance against their transaction ledger
-     * and verify 1-to-1 ledger_entries audit coverage.
-     *
-     * @param int $custId
-     * @param int $userId
-     * @return array{balanced: bool, stored_balance: string, ledger_balance: string, txn_count: int, ledger_count: int}
-     */
-    public static function reconcileCustomerBalance(int $custId, int $userId): array
-    {
-        $pdo = Database::getConnection();
-
-        $stmtCust = $pdo->prepare('SELECT balance FROM customers WHERE cust_id = :id AND user_id = :uid LIMIT 1');
-        $stmtCust->execute([':id' => $custId, ':uid' => $userId]);
-        $stored = number_format((float)($stmtCust->fetchColumn() ?: 0.0), 2, '.', '');
-
-        $stmtLedger = $pdo->prepare("
-            SELECT
-                COALESCE(SUM(CASE WHEN t.type = 'credit' THEN t.amount ELSE -t.amount END), 0.00) AS net_balance,
-                COUNT(t.txn_id) AS txn_count,
-                COUNT(le.ledger_id) AS ledger_count
-            FROM transactions t
-            JOIN customers c ON t.cust_id = c.cust_id
-            LEFT JOIN ledger_entries le ON le.txn_id = t.txn_id AND le.owner_id = c.user_id
-            WHERE t.cust_id = :id AND c.user_id = :uid
-        ");
-        $stmtLedger->execute([':id' => $custId, ':uid' => $userId]);
-        $row = $stmtLedger->fetch();
-
-        $ledgerBal   = number_format((float)($row['net_balance'] ?? 0.0), 2, '.', '');
-        $txnCount    = (int)($row['txn_count'] ?? 0);
-        $ledgerCount = (int)($row['ledger_count'] ?? 0);
-
-        return [
-            'balanced'       => bccomp($stored, $ledgerBal, 2) === 0 && $txnCount === $ledgerCount,
-            'stored_balance' => $stored,
-            'ledger_balance' => $ledgerBal,
-            'txn_count'      => $txnCount,
-            'ledger_count'   => $ledgerCount,
-        ];
-    }
-
     // =========================================================================
     // paginate() — filtered list with 20-per-page pagination, scoped to user
     // =========================================================================
