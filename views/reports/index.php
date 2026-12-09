@@ -120,6 +120,8 @@ $todayProfitClass = $todayNetProfit >= 0 ? 'text-success' : 'text-danger';
                     <?php endforeach; ?>
                 </select>
             </div>
+
+            <noscript><button type="submit" class="btn btn-primary btn-sm"><?= e(t('filter_btn_apply')) ?></button></noscript>
         </form>
     </div>
 </div>

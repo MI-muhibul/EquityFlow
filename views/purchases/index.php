@@ -17,6 +17,7 @@
             <option value="unpaid" <?= $filters['payment_status'] === 'unpaid' ? 'selected' : '' ?>><?= e(t('pur_status_unpaid')) ?></option>
         </select>
         <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
+        <a href="index.php?page=purchases" class="btn-clear-filter"><?= e(t('filter_btn_clear')) ?></a>
     </form>
     </search>
 </div>
@@ -57,6 +58,7 @@
                 </tbody>
             </table>
         </div>
+        <?php $pagination = $result; include __DIR__ . '/../partials/pagination.php'; ?>
     <?php endif; ?>
 </div>
 

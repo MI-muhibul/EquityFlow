@@ -14,6 +14,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/Product.php';
 require_once __DIR__ . '/Supplier.php';
 
@@ -355,7 +356,6 @@ class Purchase
         $pdo     = Database::getConnection();
         $page    = max(1, $page);
         $perPage = max(1, min(100, $perPage));
-        $offset  = ($page - 1) * $perPage;
 
         $where  = ['p.user_id = :uid'];
         $params = [':uid' => $userId];
@@ -370,7 +370,7 @@ class Purchase
         }
         if (!empty($filters['q'])) {
             $where[] = '(p.invoice_no LIKE :q1 OR s.name LIKE :q2)';
-            $like = '%' . trim((string)$filters['q']) . '%';
+            $like = '%' . escape_like(trim((string)$filters['q'])) . '%';
             $params[':q1'] = $like;
             $params[':q2'] = $like;
         }
@@ -384,6 +384,10 @@ class Purchase
         );
         $stmtCount->execute($params);
         $total = (int)$stmtCount->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
 
         $stmtRows = $pdo->prepare(
             "SELECT p.*, s.name AS supplier_name
@@ -400,7 +404,7 @@ class Purchase
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => max(1, (int)ceil($total / $perPage)),
+            'total_pages' => $totalPages,
         ];
     }
 }

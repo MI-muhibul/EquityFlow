@@ -110,3 +110,39 @@ function input_int(array $src, string $key, int $min = PHP_INT_MIN, int $max = P
 
     return $val;
 }
+
+/**
+ * Extract and validate a calendar date in strict YYYY-MM-DD format.
+ *
+ * @param array<string, mixed> $src
+ * @param string $key
+ * @return string|null Validated YYYY-MM-DD string, or null if missing/invalid
+ */
+function input_date(array $src, string $key): ?string
+{
+    $val = input_string($src, $key, 20);
+    if ($val === null || $val === '') {
+        return null;
+    }
+
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $val, $m)) {
+        return null;
+    }
+
+    if (!checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+        return null;
+    }
+
+    return $val;
+}
+
+/**
+ * Escape SQL LIKE wildcard characters (\, %, _) for safe substring matching.
+ *
+ * @param string $value
+ * @return string
+ */
+function escape_like(string $value): string
+{
+    return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+}

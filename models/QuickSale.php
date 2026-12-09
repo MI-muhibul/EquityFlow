@@ -15,6 +15,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/input.php';
 require_once __DIR__ . '/Product.php';
 require_once __DIR__ . '/Transaction.php';
 
@@ -63,7 +64,7 @@ class QuickSale
             return $stmt->fetchAll();
         }
 
-        $like = '%' . $clean . '%';
+        $like = '%' . escape_like($clean) . '%';
         $stmt = $pdo->prepare(
             "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level, is_favorite
              FROM products
@@ -332,6 +333,10 @@ class QuickSale
                     false,
                     (float)$discountStr
                 );
+                if (empty($txResult['success']) || empty($txResult['txn_id'])) {
+                    $errKey = (string)($txResult['error_key'] ?? 'error_operation_failed');
+                    throw new \RuntimeException('Baki ledger transaction failed: ' . $errKey);
+                }
                 $linkedTxnId = (int)$txResult['txn_id'];
             } else {
                 // Walk-in cash/mobile payment: validate tendered amount & deduct stock once
@@ -480,7 +485,6 @@ class QuickSale
         $pdo = Database::getConnection();
         $page    = max(1, $page);
         $perPage = max(1, min(100, $perPage));
-        $offset  = ($page - 1) * $perPage;
 
         $where  = ['qs.user_id = :uid'];
         $params = [':uid' => $userId];
@@ -495,7 +499,7 @@ class QuickSale
         }
         if (!empty($filters['q'])) {
             $where[] = '(qs.receipt_no LIKE :q1 OR COALESCE(c.name, "") LIKE :q2)';
-            $like = '%' . trim((string)$filters['q']) . '%';
+            $like = '%' . escape_like(trim((string)$filters['q'])) . '%';
             $params[':q1'] = $like;
             $params[':q2'] = $like;
         }
@@ -509,6 +513,10 @@ class QuickSale
         );
         $stmtCount->execute($params);
         $total = (int)$stmtCount->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
 
         $stmtRows = $pdo->prepare(
             "SELECT qs.*, c.name AS customer_name,
@@ -526,7 +534,7 @@ class QuickSale
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => max(1, (int)ceil($total / $perPage)),
+            'total_pages' => $totalPages,
         ];
     }
 

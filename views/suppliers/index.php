@@ -18,6 +18,7 @@
             <span><?= e(t('sup_only_due')) ?></span>
         </label>
         <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
+        <a href="index.php?page=suppliers" class="btn-clear-filter"><?= e(t('filter_btn_clear')) ?></a>
     </form>
     </search>
 </div>
@@ -58,6 +59,7 @@
                 </tbody>
             </table>
         </div>
+        <?php $pagination = $result; include __DIR__ . '/../partials/pagination.php'; ?>
     <?php endif; ?>
 </div>
 

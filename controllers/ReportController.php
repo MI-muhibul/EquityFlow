@@ -61,11 +61,12 @@ class ReportController
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
-        $periodType = input_string($_GET, 'period', 20) ?? 'daily';
-        $refDate    = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
-        $csv        = Report::exportFinancialCsv($userId, $periodType, $refDate);
+        $periodType = input_string($_GET, 'period', 20) ?: 'daily';
+        $refDate    = input_date($_GET, 'date') ?? Expense::todayDhaka();
+        $periodInfo = Report::resolveDhakaPeriod($periodType, $refDate);
+        $csv        = Report::exportFinancialCsv($userId, $periodInfo['period_type'], $periodInfo['ref_date']);
 
-        $filename = 'equityflow-report-' . preg_replace('/[^a-z0-9_-]/i', '', $periodType) . '-' . date('Ymd') . '.csv';
+        $filename = 'equityflow-report-' . preg_replace('/[^a-z0-9_-]/i', '', $periodInfo['period_type']) . '-' . date('Ymd') . '.csv';
         header('Content-Type: text/csv; charset=UTF-8');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         echo $csv;
@@ -111,8 +112,8 @@ class ReportController
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
-        $periodType = input_string($_GET, 'period', 20) ?? 'daily';
-        $refDate    = input_string($_GET, 'date', 20) ?? Expense::todayDhaka();
+        $periodType = input_string($_GET, 'period', 20) ?: 'daily';
+        $refDate    = input_date($_GET, 'date') ?? Expense::todayDhaka();
 
         $reportData       = $this->buildProfitReportData($userId, $periodType, $refDate);
         $periodInfo       = $reportData['periodInfo'];
@@ -161,8 +162,8 @@ class ReportController
 
         // 6. Daily / Weekly / Monthly Financial Statement (Asia/Dhaka)
         $todayDhaka       = Expense::todayDhaka();
-        $periodType       = input_string($_GET, 'period', 20) ?? 'daily';
-        $refDate          = input_string($_GET, 'date', 20) ?? $todayDhaka;
+        $periodType       = input_string($_GET, 'period', 20) ?: 'daily';
+        $refDate          = input_date($_GET, 'date') ?? $todayDhaka;
         $reportData       = $this->buildProfitReportData($userId, $periodType, $refDate);
         $periodInfo       = $reportData['periodInfo'];
         $statement        = $reportData['statement'];

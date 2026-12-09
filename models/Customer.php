@@ -23,6 +23,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/input.php';
 
 class Customer
 {
@@ -42,7 +43,6 @@ class Customer
     {
         $pdo    = Database::getConnection();
         $page   = max(1, $page);
-        $offset = ($page - 1) * $perPage;
 
         // Always start with the ownership scope and exclude soft-deleted rows
         $where  = ['user_id = :uid', 'deleted_at IS NULL'];
@@ -53,11 +53,11 @@ class Customer
 
         if ($name !== '') {
             $where[]         = 'name LIKE :name';
-            $params[':name'] = '%' . $name . '%';
+            $params[':name'] = '%' . escape_like($name) . '%';
         }
         if ($phone !== '') {
             $where[]          = 'phone LIKE :phone';
-            $params[':phone'] = '%' . $phone . '%';
+            $params[':phone'] = '%' . escape_like($phone) . '%';
         }
 
         $whereSQL = 'WHERE ' . implode(' AND ', $where);
@@ -66,6 +66,10 @@ class Customer
         $countStmt = $pdo->prepare("SELECT COUNT(*) FROM customers {$whereSQL}");
         $countStmt->execute($params);
         $total = (int)$countStmt->fetchColumn();
+
+        $totalPages = $total > 0 ? (int)ceil($total / $perPage) : 1;
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
 
         // Fetch the page (LIMIT/OFFSET are cast to int — safe to interpolate)
         $listStmt = $pdo->prepare(
@@ -81,7 +85,7 @@ class Customer
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => $total > 0 ? (int)ceil($total / $perPage) : 1,
+            'total_pages' => $totalPages,
         ];
     }
 

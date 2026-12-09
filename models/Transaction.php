@@ -144,7 +144,9 @@ class Transaction
             $customer = $stmtCust->fetch();
 
             if (!$customer) {
-                if ($ownTx) $pdo->rollBack();
+                if ($ownTx && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 return [
                     'success'     => false,
                     'txn_id'      => null,
@@ -183,7 +185,9 @@ class Transaction
 
                     // If product does not exist or does not belong to user_id, fail
                     if (!$product) {
-                        $pdo->rollBack();
+                        if ($ownTx && $pdo->inTransaction()) {
+                            $pdo->rollBack();
+                        }
                         return [
                             'success'     => false,
                             'txn_id'      => null,
@@ -198,7 +202,9 @@ class Transaction
 
                     // Rule: Reject quantities above available stock
                     if (bccomp($qtyDec, $availDec, 2) > 0) {
-                        $pdo->rollBack();
+                        if ($ownTx && $pdo->inTransaction()) {
+                            $pdo->rollBack();
+                        }
                         return [
                             'success'      => false,
                             'txn_id'       => null,
@@ -244,7 +250,9 @@ class Transaction
             if (!empty($processedItems)) {
                 // Reject any attempt to bill more than the server-calculated subtotal
                 if (bccomp($directDec, '0.00', 2) > 0 && bccomp($directDec, $computedAmountDec, 2) > 0) {
-                    $pdo->rollBack();
+                    if ($ownTx && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     return [
                         'success'     => false,
                         'txn_id'      => null,
@@ -255,7 +263,9 @@ class Transaction
 
                 // Reject discount exceeding product subtotal
                 if (bccomp($discountDec, $computedAmountDec, 2) > 0) {
-                    $pdo->rollBack();
+                    if ($ownTx && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     return [
                         'success'     => false,
                         'txn_id'      => null,
@@ -272,7 +282,9 @@ class Transaction
                 $finalDec = bcsub($computedAmountDec, $discountDec, 2);
             } else {
                 if (bccomp($discountDec, '0.00', 2) > 0) {
-                    $pdo->rollBack();
+                    if ($ownTx && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     return [
                         'success'     => false,
                         'txn_id'      => null,
@@ -285,7 +297,9 @@ class Transaction
 
             // Rule: amount > 0
             if (bccomp($finalDec, '0.00', 2) <= 0) {
-                $pdo->rollBack();
+                if ($ownTx && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
                 return [
                     'success'     => false,
                     'txn_id'      => null,
@@ -300,7 +314,9 @@ class Transaction
 
                 // Rule: credit sale rejected if new balance would exceed credit_limit
                 if (bccomp($creditLimitDec, '0.00', 2) > 0 && bccomp($newBalanceDec, $creditLimitDec, 2) > 0) {
-                    $pdo->rollBack();
+                    if ($ownTx && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     return [
                         'success'     => false,
                         'txn_id'      => null,
@@ -311,7 +327,9 @@ class Transaction
             } else { // payment
                 // Rule: payment cannot exceed current balance
                 if (bccomp($finalDec, $currentBalanceDec, 2) > 0) {
-                    $pdo->rollBack();
+                    if ($ownTx && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
                     return [
                         'success'     => false,
                         'txn_id'      => null,
@@ -505,23 +523,22 @@ class Transaction
      */
     public static function paginate(int $userId, array $filters = [], int $page = 1, int $perPage = 20): array
     {
-        $pdo    = Database::getConnection();
-        $page   = max(1, $page);
-        $offset = ($page - 1) * $perPage;
+        $pdo  = Database::getConnection();
+        $page = max(1, $page);
 
         $where  = ['c.user_id = :uid'];
         $params = [':uid' => $userId];
 
-        $startDate = trim($filters['start_date'] ?? '');
-        $endDate   = trim($filters['end_date']   ?? '');
+        $startDate = trim((string)($filters['start_date'] ?? ''));
+        $endDate   = trim((string)($filters['end_date']   ?? ''));
         $custId    = (int) ($filters['cust_id'] ?? 0);
-        $type      = trim($filters['type'] ?? '');
+        $type      = trim((string)($filters['type'] ?? ''));
 
-        if ($startDate !== '') {
-            $where[]              = 't.created_at >= :start_date';
+        if ($startDate !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $startDate, $sm) && checkdate((int)$sm[2], (int)$sm[3], (int)$sm[1])) {
+            $where[]               = 't.created_at >= :start_date';
             $params[':start_date'] = $startDate . ' 00:00:00';
         }
-        if ($endDate !== '') {
+        if ($endDate !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $endDate, $em) && checkdate((int)$em[2], (int)$em[3], (int)$em[1])) {
             $where[]             = 't.created_at <= :end_date';
             $params[':end_date'] = $endDate . ' 23:59:59';
         }
@@ -545,6 +562,10 @@ class Transaction
         $countStmt->execute($params);
         $total = (int) $countStmt->fetchColumn();
 
+        $totalPages = $total > 0 ? (int) ceil($total / $perPage) : 1;
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
+
         // Page of rows — JOIN customers for display, scoped to user_id
         $listStmt = $pdo->prepare(
             "SELECT t.*, c.name AS customer_name, c.phone AS customer_phone
@@ -562,7 +583,7 @@ class Transaction
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => $total > 0 ? (int) ceil($total / $perPage) : 1,
+            'total_pages' => $totalPages,
         ];
     }
 

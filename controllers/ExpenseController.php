@@ -36,8 +36,8 @@ class ExpenseController
         $page   = max(1, input_int($_GET, 'p', 1) ?? 1);
         $filters = [
             'category' => input_string($_GET, 'category', 40) ?? '',
-            'from'     => input_string($_GET, 'from', 20) ?? '',
-            'to'       => input_string($_GET, 'to', 20) ?? '',
+            'from'     => input_date($_GET, 'from') ?? '',
+            'to'       => input_date($_GET, 'to') ?? '',
         ];
 
         $result     = Expense::paginate($userId, $filters, $page, 20);

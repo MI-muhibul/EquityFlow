@@ -33,10 +33,7 @@ class CashBookController
     {
         $userId = current_user_id();
         release_session_lock_for_get();
-        $date   = input_string($_GET, 'date', 20) ?? CashBook::todayDhaka();
-        if ($date === '') {
-            $date = CashBook::todayDhaka();
-        }
+        $date   = input_date($_GET, 'date') ?? CashBook::todayDhaka();
 
         $summary    = CashBook::getDailySummary($userId, $date);
         $activePage = 'cash-book';

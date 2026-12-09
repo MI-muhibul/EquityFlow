@@ -505,7 +505,7 @@
         credentials: 'same-origin'
       })
         .then(function (res) {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok || res.redirected) throw new Error('HTTP ' + res.status);
           return res.text();
         })
         .then(function (html) {

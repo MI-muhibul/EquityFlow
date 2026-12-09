@@ -78,6 +78,7 @@ $pmLabels = [
             <input type="date" name="from" value="<?= e($filters['from']) ?>" class="form-control" style="width: auto;" aria-label="<?= e(t('filter_start_date')) ?>">
             <input type="date" name="to" value="<?= e($filters['to']) ?>" class="form-control" style="width: auto;" aria-label="<?= e(t('filter_end_date')) ?>">
             <button type="submit" class="btn btn-secondary btn-sm"><?= e(t('pos_search_btn')) ?></button>
+            <a href="index.php?page=expenses" class="btn-clear-filter"><?= e(t('filter_btn_clear')) ?></a>
         </form>
         </search>
 
@@ -114,6 +115,7 @@ $pmLabels = [
                     </tbody>
                 </table>
             </div>
+            <?php $pagination = $result; include __DIR__ . '/../partials/pagination.php'; ?>
         <?php endif; ?>
     </div>
 </div>

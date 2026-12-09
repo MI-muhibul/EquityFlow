@@ -31,7 +31,11 @@ declare(strict_types=1);
             <input type="hidden" name="open_report" value="1">
             <input type="hidden" name="year" value="<?= (int)($selectedYear ?? date('Y')) ?>">
             <input type="hidden" name="month" value="<?= (int)($selectedMonth ?? date('n')) ?>">
-            <input type="hidden" name="period" value="daily">
+            <select name="period" class="form-control" style="width: auto;" aria-label="<?= e(t('report_period')) ?>">
+                <option value="daily" <?= ($periodInfo['period_type'] ?? 'daily') === 'daily' ? 'selected' : '' ?>><?= e(t('rep_daily')) ?></option>
+                <option value="weekly" <?= ($periodInfo['period_type'] ?? '') === 'weekly' ? 'selected' : '' ?>><?= e(t('rep_weekly')) ?></option>
+                <option value="monthly" <?= ($periodInfo['period_type'] ?? '') === 'monthly' ? 'selected' : '' ?>><?= e(t('rep_monthly')) ?></option>
+            </select>
             <input type="date" name="date" value="<?= e($periodInfo['ref_date']) ?>" class="form-control" style="width: auto;" aria-label="<?= e(t('date')) ?>">
             <button type="submit" class="btn btn-primary btn-sm" data-report-apply-btn><?= e(t('filter_btn_apply')) ?></button>
         </form>

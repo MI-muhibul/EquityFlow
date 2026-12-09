@@ -84,8 +84,8 @@ class TransactionController
         }
 
         $filters = [
-            'start_date' => input_string($_GET, 'start_date', 20) ?? '',
-            'end_date'   => input_string($_GET, 'end_date', 20) ?? '',
+            'start_date' => input_date($_GET, 'start_date') ?? '',
+            'end_date'   => input_date($_GET, 'end_date') ?? '',
             'cust_id'    => $custIdFilter,
             'type'       => input_string($_GET, 'type', 20) ?? '',
         ];

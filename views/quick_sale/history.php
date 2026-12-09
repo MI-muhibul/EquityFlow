@@ -50,6 +50,7 @@ $pmLabels = [
             <option value="voided" <?= ($filters['status'] === 'voided') ? 'selected' : '' ?>><?= e(t('pos_status_voided')) ?></option>
         </select>
         <button type="submit" class="btn btn-primary btn-sm"><?= e(t('pos_search_btn')) ?></button>
+        <a href="index.php?page=quick-sale&amp;action=history" class="btn-clear-filter"><?= e(t('filter_btn_clear')) ?></a>
     </form>
     </search>
 </div>
@@ -99,18 +100,7 @@ $pmLabels = [
             </table>
         </div>
 
-        <?php if ($result['total_pages'] > 1): ?>
-            <div class="d-flex justify-center gap-1 mt-2">
-                <?php for ($i = 1; $i <= $result['total_pages']; $i++): ?>
-                    <a
-                        href="index.php?page=quick-sale&amp;action=history&amp;p=<?= $i ?>&amp;q=<?= urlencode($filters['q']) ?>&amp;payment_method=<?= urlencode($filters['payment_method']) ?>&amp;status=<?= urlencode($filters['status']) ?>"
-                        class="btn btn-sm <?= ($i === $result['page']) ? 'btn-primary' : 'btn-ghost' ?>"
-                    >
-                        <?= $i ?>
-                    </a>
-                <?php endfor; ?>
-            </div>
-        <?php endif; ?>
+        <?php $pagination = $result; include __DIR__ . '/../partials/pagination.php'; ?>
     <?php endif; ?>
 </div>
 

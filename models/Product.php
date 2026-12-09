@@ -19,6 +19,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/input.php';
 
 class Product
 {
@@ -185,9 +186,8 @@ class Product
      */
     public static function paginate(int $userId, array $filters = [], int $page = 1, int $perPage = 20, ?int $knownTotal = null): array
     {
-        $pdo    = Database::getConnection();
-        $page   = max(1, $page);
-        $offset = ($page - 1) * $perPage;
+        $pdo  = Database::getConnection();
+        $page = max(1, $page);
 
         $where  = ['user_id = :uid'];
         $params = [':uid' => $userId];
@@ -197,8 +197,11 @@ class Product
         $status   = trim($filters['status']   ?? '');
 
         if ($name !== '') {
-            $where[]         = 'name LIKE :name';
-            $params[':name'] = '%' . $name . '%';
+            $like             = '%' . escape_like($name) . '%';
+            $where[]          = '(name LIKE :name1 OR sku LIKE :name2 OR barcode LIKE :name3)';
+            $params[':name1'] = $like;
+            $params[':name2'] = $like;
+            $params[':name3'] = $like;
         }
         if ($category !== '') {
             $where[]             = 'category = :category';
@@ -224,6 +227,10 @@ class Product
             $total = (int) $countStmt->fetchColumn();
         }
 
+        $totalPages = $total > 0 ? (int) ceil($total / $perPage) : 1;
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
+
         // Page rows scoped to user_id
         $listStmt = $pdo->prepare(
             "SELECT * FROM products {$whereSQL}
@@ -245,7 +252,7 @@ class Product
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => $total > 0 ? (int) ceil($total / $perPage) : 1,
+            'total_pages' => $totalPages,
         ];
     }
 

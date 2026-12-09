@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 require_once __DIR__ . '/../config/Database.php';
+require_once __DIR__ . '/../helpers/input.php';
 
 class Supplier
 {
@@ -38,16 +39,16 @@ class Supplier
         $pdo     = Database::getConnection();
         $page    = max(1, $page);
         $perPage = max(1, min(100, $perPage));
-        $offset  = ($page - 1) * $perPage;
 
         $where  = ['user_id = :uid'];
         $params = [':uid' => $userId];
 
         $q = trim((string)($filters['q'] ?? ''));
         if ($q !== '') {
+            $like         = '%' . escape_like($q) . '%';
             $where[]      = '(name LIKE :q1 OR phone LIKE :q2)';
-            $params[':q1'] = '%' . $q . '%';
-            $params[':q2'] = '%' . $q . '%';
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
         }
         if (!empty($filters['with_due'])) {
             $where[] = 'balance > 0';
@@ -58,6 +59,10 @@ class Supplier
         $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM suppliers WHERE {$whereSql}");
         $stmtCount->execute($params);
         $total = (int)$stmtCount->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
 
         $stmtRows = $pdo->prepare(
             "SELECT * FROM suppliers WHERE {$whereSql}
@@ -71,7 +76,7 @@ class Supplier
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => max(1, (int)ceil($total / $perPage)),
+            'total_pages' => $totalPages,
         ];
     }
 

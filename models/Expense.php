@@ -77,7 +77,6 @@ class Expense
         $pdo     = Database::getConnection();
         $page    = max(1, $page);
         $perPage = max(1, min(100, $perPage));
-        $offset  = ($page - 1) * $perPage;
 
         $where  = ['user_id = :uid'];
         $params = [':uid' => $userId];
@@ -86,13 +85,15 @@ class Expense
             $where[] = 'category = :cat';
             $params[':cat'] = $filters['category'];
         }
-        if (!empty($filters['from'])) {
+        $from = trim((string)($filters['from'] ?? ''));
+        if ($from !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $from, $fm) && checkdate((int)$fm[2], (int)$fm[3], (int)$fm[1])) {
             $where[] = 'expense_date >= :dfrom';
-            $params[':dfrom'] = $filters['from'];
+            $params[':dfrom'] = $from;
         }
-        if (!empty($filters['to'])) {
+        $to = trim((string)($filters['to'] ?? ''));
+        if ($to !== '' && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $to, $tm) && checkdate((int)$tm[2], (int)$tm[3], (int)$tm[1])) {
             $where[] = 'expense_date <= :dto';
-            $params[':dto'] = $filters['to'];
+            $params[':dto'] = $to;
         }
 
         $whereSql = implode(' AND ', $where);
@@ -100,6 +101,10 @@ class Expense
         $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM expenses WHERE {$whereSql}");
         $stmtCount->execute($params);
         $total = (int)$stmtCount->fetchColumn();
+
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page       = min($page, $totalPages);
+        $offset     = ($page - 1) * $perPage;
 
         $stmtRows = $pdo->prepare(
             "SELECT * FROM expenses WHERE {$whereSql}
@@ -113,7 +118,7 @@ class Expense
             'total'       => $total,
             'page'        => $page,
             'per_page'    => $perPage,
-            'total_pages' => max(1, (int)ceil($total / $perPage)),
+            'total_pages' => $totalPages,
         ];
     }
 
