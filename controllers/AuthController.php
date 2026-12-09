@@ -275,12 +275,8 @@ class AuthController {
         // 7. Check if email already exists
         $existing = User::findByEmail($email);
         if ($existing !== null) {
-            // If that account is Google-only (no password_hash or auth_provider=google), prompt to use Google
-            if ($existing['auth_provider'] === 'google' || empty($existing['password_hash'])) {
-                $this->showSignupForm(t('use_google_for_this_account'), $_POST);
-            } else {
-                $this->showSignupForm(t('account_exists'), $_POST);
-            }
+            // Generic conflict message: do not reveal whether the account uses local password or Google OAuth
+            $this->showSignupForm(t('account_exists'), $_POST);
             return;
         }
 
