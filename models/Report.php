@@ -714,6 +714,15 @@ class Report
         return $trends;
     }
 
+    private static function sanitizeCsvCell(string $val): string
+    {
+        $trimmed = ltrim($val, ' ');
+        if ($trimmed !== '' && preg_match('/^[\t\r=+\-@]/', $trimmed) === 1) {
+            return "'" . $val;
+        }
+        return $val;
+    }
+
     /**
      * Build Bangla-safe UTF-8 BOM CSV export for a period.
      */
@@ -751,12 +760,12 @@ class Report
         fputcsv($fh, []);
         fputcsv($fh, ['Expense Breakdown', 'Entries', 'Amount (BDT)']);
         foreach ($expBrk as $eb) {
-            fputcsv($fh, [(string)$eb['category'], (int)$eb['entry_count'], number_format((float)$eb['total_amount'], 2, '.', '')]);
+            fputcsv($fh, [self::sanitizeCsvCell((string)$eb['category']), (int)$eb['entry_count'], number_format((float)$eb['total_amount'], 2, '.', '')]);
         }
         fputcsv($fh, []);
         fputcsv($fh, ['Best-Selling Products', 'Qty Sold', 'Revenue (BDT)']);
         foreach ($perf['best_selling'] as $bp) {
-            fputcsv($fh, [(string)$bp['name'], number_format((float)$bp['qty_sold'], 2, '.', ''), number_format((float)$bp['sales_revenue'], 2, '.', '')]);
+            fputcsv($fh, [self::sanitizeCsvCell((string)$bp['name']), number_format((float)$bp['qty_sold'], 2, '.', ''), number_format((float)$bp['sales_revenue'], 2, '.', '')]);
         }
 
         rewind($fh);
