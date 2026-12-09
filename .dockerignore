@@ -10,3 +10,8 @@ backups/*.sql
 *.log
 *.zip
 *.md
+config/config.php
+Dockerfile
+render.yaml
+.dockerignore
+.gitignore
