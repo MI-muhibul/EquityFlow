@@ -272,16 +272,15 @@ class AuthController {
             return;
         }
 
-        // 7. Check if email already exists
-        $existing = User::findByEmail($email);
-        if ($existing !== null) {
-            // Generic conflict message: do not reveal whether the account uses local password or Google OAuth
-            $this->showSignupForm(t('account_exists'), $_POST);
-            return;
-        }
-
-        // 8. Create user account
+        // 7-8. Check existing email and create user account
         try {
+            $existing = User::findByEmail($email);
+            if ($existing !== null) {
+                // Generic conflict message: do not reveal whether the account uses local password or Google OAuth
+                $this->showSignupForm(t('account_exists'), $_POST);
+                return;
+            }
+
             User::create([
                 'name'          => $name,
                 'email'         => $email,
@@ -289,7 +288,7 @@ class AuthController {
                 'shop_name'     => $shopName,
                 'auth_provider' => 'local',
             ]);
-        } catch (PDOException $e) {
+        } catch (Throwable $e) {
             error_log('EquityFlow Signup Error: ' . $e->getMessage());
             $this->showSignupForm(t('error_db_error'), $_POST);
             return;
