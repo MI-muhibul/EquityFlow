@@ -303,15 +303,6 @@ img {
     font-weight: 600;
 }
 
-.nav-link-logout {
-    color: var(--clr-red);
-}
-
-.nav-link-logout:hover {
-    background: var(--clr-red-bg);
-    color: var(--clr-red);
-}
-
 /* Top-Right Hamburger Menu (Zero-JS Glass Dropdown) */
 .hamburger-dropdown {
     position: relative;
@@ -417,51 +408,6 @@ img {
 .menu-item-logout:hover {
     background: var(--clr-red-bg);
     color: var(--clr-red);
-}
-
-/* Top-Right Hamburger Menu (Settings & Sign Out) */
-.menu-dropdown {
-    position: relative;
-    display: inline-block;
-}
-
-.menu-btn {
-    border: 1px solid var(--border-mid);
-    padding: 0.4rem 0.55rem;
-    color: var(--text-high);
-    list-style: none;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.menu-btn::-webkit-details-marker {
-    display: none;
-}
-
-.menu-btn:hover {
-    border-color: var(--brand);
-    background: var(--bg-hover);
-}
-
-.menu-panel {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.45rem);
-    min-width: 170px;
-    background: rgba(13, 19, 34, 0.94);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--r-sm);
-    padding: 0.4rem;
-    box-shadow: var(--shadow-pop), var(--glass-highlight);
-    z-index: 210;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    animation: fadeSlideUp 0.18s var(--ease-spring) both;
 }
 
 .menu-item {
@@ -710,13 +656,6 @@ textarea:focus {
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
 }
 
-.form-help {
-    font-size: 0.78rem;
-    color: var(--text-low);
-    margin-top: 0.25rem;
-}
-
-
 /* --------------------------------------------------------------------------
    8. Centered Auth Card Layout (Login / Register / Profile)
    -------------------------------------------------------------------------- */
@@ -787,24 +726,6 @@ textarea:focus {
 .auth-divider:not(:empty)::after {
     margin-left: 0.75rem;
 }
-
-.auth-footer {
-    text-align: center;
-    margin-top: 1.5rem;
-    font-size: 0.88rem;
-    color: var(--text-mid);
-}
-
-.auth-footer a {
-    color: var(--clr-blue);
-    text-decoration: none;
-    font-weight: 600;
-}
-
-.auth-footer a:hover {
-    text-decoration: underline;
-}
-
 
 /* --------------------------------------------------------------------------
    9. Alerts & Flash Notifications
@@ -885,12 +806,6 @@ textarea:focus {
     background: var(--clr-red-bg);
     border: 1px solid var(--clr-red-border);
     color: var(--clr-red);
-}
-
-.badge-blue {
-    background: var(--clr-blue-bg);
-    border: 1px solid var(--clr-blue-border);
-    color: var(--clr-blue);
 }
 
 .badge-neutral {
@@ -1132,7 +1047,6 @@ textarea:focus {
     }
     .btn,
     .page-link,
-    .lang-btn,
     .form-control:not(select),
     .nav-link,
     .brand,
@@ -1327,7 +1241,7 @@ textarea {
     color: var(--text-primary);
 }
 
-h1, h2, h3, .brand, .brand *, .brand-name, .nav-link, .form-label, label {
+h1, h2, h3, .brand, .brand *, .nav-link, .form-label, label {
     color: var(--text-primary);
     -webkit-text-fill-color: var(--text-primary);
 }
@@ -1460,26 +1374,6 @@ body {
     margin-left: auto;
 }
 
-.theme-toggle-btn {
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--r-sm);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 1.1rem;
-    transition: background-color 0.16s ease-out, border-color 0.16s ease-out;
-}
-
-.theme-toggle-btn:hover {
-    background: var(--bg-hover);
-    border-color: var(--border-strong);
-}
-
 .btn-primary {
     background: var(--accent-primary);
     color: var(--accent-primary-text);
@@ -1521,10 +1415,6 @@ a.btn-primary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
     gap: 1rem;
-}
-
-.card-container {
-    container-type: inline-size;
 }
 
 @container (min-width: 480px) {
@@ -1633,7 +1523,6 @@ html[data-theme="light"] h2,
 html[data-theme="light"] h3,
 html[data-theme="light"] .brand,
 html[data-theme="light"] .brand *,
-html[data-theme="light"] .brand-name,
 html[data-theme="light"] .hamburger-btn,
 html[data-theme="light"] .nav-link,
 html[data-theme="light"] .form-label,
@@ -1773,26 +1662,6 @@ html[data-theme="dark"] .alert-success {
     @view-transition {
         navigation: auto;
     }
-}
-
-.ef-nav-progress {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 3px;
-    background: var(--accent-primary, #047857);
-    transform-origin: 0 50%;
-    transform: scaleX(0);
-    opacity: 0;
-    z-index: 9999;
-    pointer-events: none;
-    transition: transform 0.25s ease, opacity 0.15s ease;
-}
-
-.ef-nav-progress.is-loading {
-    opacity: 1;
-    transform: scaleX(0.75);
 }
 
 /* Native <dialog> Modal (New Customer Popup) */
@@ -2061,7 +1930,6 @@ html[data-theme="dark"] .nav-link.active {
     margin-left: auto;
 }
 
-.header-action-pill,
 .hamburger-btn {
     display: inline-flex;
     align-items: center;
@@ -2084,13 +1952,11 @@ html[data-theme="dark"] .nav-link.active {
     transition: background-color 0.16s ease-out, border-color 0.16s ease-out;
 }
 
-.header-action-pill:hover,
 .hamburger-btn:hover {
     background: var(--bg-hover);
     border-color: var(--accent-primary);
 }
 
-html[data-theme="light"] .header-action-pill,
 html[data-theme="light"] .hamburger-btn {
     color: #1C1917;
 }
@@ -2130,8 +1996,7 @@ html[data-theme="light"] .hamburger-btn {
         justify-content: space-between;
     }
 
-    .app-header .app-nav,
-    .header-desktop-only {
+    .app-header .app-nav {
         display: none;
     }
 
@@ -2312,14 +2177,6 @@ body:has(.ledger-auth-shell) .flash-container {
     box-shadow: none !important;
 }
 
-.auth-footer a {
-    color: #047857;
-}
-
-html[data-theme="dark"] .auth-footer a {
-    color: #34D399;
-}
-
 /* Page 2: Equal-height KPI Grid (20px gap) & Crisp Badge Borders */
 .grid-stats {
     gap: 20px;
@@ -2343,10 +2200,6 @@ html[data-theme="dark"] .auth-footer a {
 
 .badge-danger {
     border-color: var(--clr-red-border);
-}
-
-.badge-warning {
-    border-color: var(--clr-amber-border);
 }
 
 /* Page 3, 4 & 5: Filter Bar Baseline Alignment & Card Padding */
