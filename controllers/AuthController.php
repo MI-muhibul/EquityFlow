@@ -437,6 +437,25 @@ class AuthController {
 
         $redirectUri = defined('GOOGLE_REDIRECT_URI') ? GOOGLE_REDIRECT_URI : '';
 
+        // On localhost, ensure the OAuth flow starts on the same host as GOOGLE_REDIRECT_URI
+        // (e.g. redirect 127.0.0.1:8000 -> localhost:8000) so session & state cookies match on callback.
+        if (defined('APP_ENV') && APP_ENV === 'local' && $redirectUri !== '') {
+            $targetHost = (string)(parse_url($redirectUri, PHP_URL_HOST) ?? '');
+            $targetPort = parse_url($redirectUri, PHP_URL_PORT);
+            $requestHostRaw = (string)($_SERVER['HTTP_HOST'] ?? '');
+            $requestHost = strtolower((string)(parse_url('http://' . $requestHostRaw, PHP_URL_HOST) ?? ''));
+            $requestPort = parse_url('http://' . $requestHostRaw, PHP_URL_PORT);
+            if (
+                $targetHost !== '' &&
+                strcasecmp($targetHost, 'localhost') === 0 &&
+                $requestHost === '127.0.0.1' &&
+                $targetPort === $requestPort
+            ) {
+                header('Location: ' . rtrim((string)APP_URL, '/') . '/index.php?page=google-login');
+                exit;
+            }
+        }
+
         // Generate and persist random state, OIDC nonce, and PKCE verifier in session + signed HttpOnly cookie
         $state        = bin2hex(random_bytes(16));
         $nonce        = bin2hex(random_bytes(16));
@@ -565,7 +584,14 @@ class AuthController {
         }
 
         if (!$stateValid || $expectedNonce === '' || $codeVerifier === '') {
-            error_log('EquityFlow Google OAuth: State verification failed or state mismatch.');
+            error_log(sprintf(
+                'EquityFlow Google OAuth: State verification failed (hasSessionState=%s, sessionMatch=%s, hasCookie=%s, receivedStateLen=%d, host=%s).',
+                !empty($storedState) ? '1' : '0',
+                (!empty($storedState) && $receivedState !== '' && hash_equals((string)$storedState, $receivedState)) ? '1' : '0',
+                $cookieRaw !== '' ? '1' : '0',
+                strlen($receivedState),
+                (string)($_SERVER['HTTP_HOST'] ?? '')
+            ));
             flash_set('error', t('google_failed'));
             header('Location: index.php?page=login');
             exit;
@@ -840,6 +866,7 @@ class AuthController {
 
         $candidates = [
             'C:\\xampp\\php\\extras\\ssl\\cacert.pem',
+            'C:\\xampp\\apache\\bin\\curl-ca-bundle.crt',
             'C:\\xampp\\perl\\vendor\\lib\\Mozilla\\CA\\cacert.pem',
             'C:\\xampp\\phpMyAdmin\\vendor\\composer\\ca-bundle\\res\\cacert.pem',
         ];
