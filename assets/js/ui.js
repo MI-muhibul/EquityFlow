@@ -589,11 +589,13 @@
       if (!root || typeof window.fetch !== 'function') return;
 
       var input = root.querySelector('[data-qs-search-input]');
+      var categorySelect = root.querySelector('[data-qs-category-select]');
       var listWrap = root.querySelector('[data-qs-product-list]');
       if (!input || !listWrap) return;
 
       var csrf = root.getAttribute('data-qs-csrf') || '';
       var noProductsText = root.getAttribute('data-qs-no-products') || 'No products found';
+      var selectCategoryHint = root.getAttribute('data-qs-select-category-hint') || 'Select a category or click search to view products.';
       var stockLabel = root.getAttribute('data-qs-stock-label') || 'Stock';
       var outOfStockLabel = root.getAttribute('data-qs-out-of-stock') || 'Out of stock';
       var favoritesLabel = root.getAttribute('data-qs-favorites-label') || 'Favorites';
@@ -603,7 +605,16 @@
       var timer = null;
       var reqSeq = 0;
       var activeController = null;
-      var lastLoadedQuery = null;
+      var lastLoadedKey = null;
+
+      function renderMessage(text) {
+        listWrap.innerHTML = '';
+        var p = document.createElement('p');
+        p.className = 'text-muted text-center';
+        p.style.padding = '1.5rem 0';
+        p.textContent = text;
+        listWrap.appendChild(p);
+      }
 
       function createHidden(name, value) {
         var hid = document.createElement('input');
@@ -624,16 +635,12 @@
         return form;
       }
 
-      function renderProducts(items, query) {
-        listWrap.innerHTML = '';
+      function renderProducts(items, query, category) {
         if (!items || items.length === 0) {
-          var empty = document.createElement('p');
-          empty.className = 'text-muted text-center';
-          empty.style.padding = '1.5rem 0';
-          empty.textContent = noProductsText;
-          listWrap.appendChild(empty);
+          renderMessage(noProductsText);
           return;
         }
+        listWrap.innerHTML = '';
 
         var container = document.createElement('div');
         container.style.display = 'flex';
@@ -642,7 +649,9 @@
         container.style.maxHeight = '540px';
         container.style.overflowY = 'auto';
 
-        var actionUrl = 'index.php?page=quick-sale' + (query !== '' ? '&q=' + encodeURIComponent(query) : '');
+        var actionUrl = 'index.php?page=quick-sale'
+          + (query !== '' ? '&q=' + encodeURIComponent(query) : '')
+          + (category !== '' ? '&category=' + encodeURIComponent(category) : '');
 
         items.forEach(function (prod) {
           var stockVal = Number(prod.stock || 0);
@@ -698,7 +707,8 @@
             var favForm = createActionForm(actionUrl, {
               cart_action: 'toggle_favorite',
               prod_id: String(prod.prod_id),
-              q: query
+              q: query,
+              category: category
             });
             var favBtn = document.createElement('button');
             favBtn.type = 'submit';
@@ -715,7 +725,8 @@
                   cart_action: 'add_item',
                   prod_id: String(prod.prod_id),
                   qty: String(quickQty),
-                  q: query
+                  q: query,
+                  category: category
                 });
                 var qBtn = document.createElement('button');
                 qBtn.type = 'submit';
@@ -730,7 +741,8 @@
             var customForm = createActionForm(actionUrl, {
               cart_action: 'add_item',
               prod_id: String(prod.prod_id),
-              q: query
+              q: query,
+              category: category
             });
             customForm.className = 'd-flex align-center gap-1';
 
@@ -774,43 +786,59 @@
         listWrap.appendChild(container);
       }
 
-      function fetchSuggestions(force) {
+      function fetchSuggestions(force, allowEmptyAll) {
         var query = input.value.trim();
-        if (!force && query === lastLoadedQuery) return;
-        lastLoadedQuery = query;
+        var category = categorySelect ? categorySelect.value.trim() : '';
+        if (query === '' && category === '' && !allowEmptyAll) {
+          lastLoadedKey = null;
+          if (activeController && typeof activeController.abort === 'function') {
+            activeController.abort();
+          }
+          renderMessage(selectCategoryHint);
+          return;
+        }
+        var key = query + '|' + category;
+        if (!force && key === lastLoadedKey) return;
+        lastLoadedKey = key;
         var mySeq = ++reqSeq;
         if (activeController && typeof activeController.abort === 'function') {
           activeController.abort();
         }
         activeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
 
-        fetch('index.php?page=quick-sale&action=search_products&q=' + encodeURIComponent(query), {
+        var url = 'index.php?page=quick-sale&action=search_products&q=' + encodeURIComponent(query)
+          + (category !== '' ? '&category=' + encodeURIComponent(category) : '');
+
+        fetch(url, {
           credentials: 'same-origin',
           signal: activeController ? activeController.signal : undefined
         })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (data) {
             if (mySeq !== reqSeq || !data || !Array.isArray(data.items)) return;
-            renderProducts(data.items, query);
+            renderProducts(data.items, query, category);
           })
           .catch(function () {});
       }
 
+      if (categorySelect) {
+        categorySelect.addEventListener('change', function () {
+          clearTimeout(timer);
+          fetchSuggestions(true, false);
+        });
+      }
       input.addEventListener('click', function () {
-        fetchSuggestions(true);
-      });
-      input.addEventListener('focus', function () {
-        fetchSuggestions(false);
+        fetchSuggestions(true, true);
       });
       input.addEventListener('input', function () {
         clearTimeout(timer);
         timer = setTimeout(function () {
-          fetchSuggestions(true);
+          fetchSuggestions(true, false);
         }, 180);
       });
       input.addEventListener('search', function () {
         clearTimeout(timer);
-        fetchSuggestions(true);
+        fetchSuggestions(true, false);
       });
     })();
   });

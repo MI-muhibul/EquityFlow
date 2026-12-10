@@ -57,15 +57,31 @@ require __DIR__ . '/../layout/header.php';
         data-qs-search-root
         data-qs-csrf="<?= e(csrf_token()) ?>"
         data-qs-no-products="<?= e(t('pos_no_products')) ?>"
+        data-qs-select-category-hint="<?= e(t('pos_select_category_hint')) ?>"
         data-qs-stock-label="<?= e(t('stock')) ?>"
         data-qs-out-of-stock="<?= e(t('pos_out_of_stock')) ?>"
         data-qs-favorites-label="<?= e(t('pos_favorites')) ?>"
         data-qs-qty-label="<?= e(t('pos_qty')) ?>"
         data-qs-add-label="<?= e(t('pos_add_btn')) ?>"
     >
-        <search>
-        <form method="get" action="index.php" class="d-flex gap-1 mb-2 flex-wrap">
+        <search style="display: block; margin-bottom: 1rem;">
+        <form method="get" action="index.php" class="d-flex gap-1 flex-wrap align-center">
             <input type="hidden" name="page" value="quick-sale">
+            <select
+                name="category"
+                class="form-control"
+                style="width: auto; min-width: 170px; min-height: 44px;"
+                aria-label="<?= e(t('pos_filter_category')) ?>"
+                data-qs-category-select
+            >
+                <option value=""><?= e(t('pos_select_category')) ?></option>
+                <option value="all" <?= $selectedCategory === 'all' ? 'selected' : '' ?>><?= e(t('pos_all_categories')) ?></option>
+                <?php foreach ($categories as $cat): ?>
+                    <option value="<?= e((string)$cat) ?>" <?= $selectedCategory === (string)$cat ? 'selected' : '' ?>>
+                        <?= e((string)$cat) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
             <input
                 type="search"
                 name="q"
@@ -76,12 +92,11 @@ require __DIR__ . '/../layout/header.php';
                 style="flex: 1; min-width: 180px; min-height: 44px;"
                 autocomplete="off"
                 data-qs-search-input
-                autofocus
             >
             <button type="submit" class="btn btn-primary" style="min-height: 44px;">
                 <?= e(t('pos_search_btn')) ?>
             </button>
-            <?php if ($searchQuery !== ''): ?>
+            <?php if ($searchQuery !== '' || $selectedCategory !== ''): ?>
                 <a href="index.php?page=quick-sale" class="btn btn-ghost" style="min-height: 44px; display: inline-flex; align-items: center;">
                     <?= e(t('pos_reset_btn')) ?>
                 </a>
@@ -90,9 +105,15 @@ require __DIR__ . '/../layout/header.php';
         </search>
 
         <div data-qs-product-list>
-        <?php if (empty($products)): ?>
+        <?php if ($searchQuery === '' && $selectedCategory === ''): ?>
+            <p class="text-muted text-center" style="padding: 1.5rem 0;"><?= e(t('pos_select_category_hint')) ?></p>
+        <?php elseif (empty($products)): ?>
             <p class="text-muted text-center" style="padding: 1.5rem 0;"><?= e(t('pos_no_products')) ?></p>
         <?php else: ?>
+            <?php
+            $qsActionSuffix = ($searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '')
+                . ($selectedCategory !== '' ? '&category=' . urlencode($selectedCategory) : '');
+            ?>
             <div style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 540px; overflow-y: auto;">
                 <?php foreach ($products as $prod): ?>
                     <?php
@@ -121,34 +142,37 @@ require __DIR__ . '/../layout/header.php';
 
                             <?php if ($inStock): ?>
                                 <div class="d-flex align-center gap-1 flex-wrap">
-                                    <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>">
+                                    <form method="post" action="index.php?page=quick-sale<?= $qsActionSuffix ?>">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="cart_action" value="toggle_favorite">
                                         <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
                                         <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                        <input type="hidden" name="category" value="<?= e($selectedCategory) ?>">
                                         <button type="submit" class="btn btn-ghost btn-sm" title="<?= e(t('pos_favorites')) ?>" style="min-height: 42px;">
                                             <?= !empty($prod['is_favorite']) ? '★' : '☆' ?>
                                         </button>
                                     </form>
                                     <?php foreach ([0.5, 1, 2, 5] as $quickQty): ?>
                                         <?php if ($stockVal >= $quickQty): ?>
-                                            <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>">
+                                            <form method="post" action="index.php?page=quick-sale<?= $qsActionSuffix ?>">
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="cart_action" value="add_item">
                                                 <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
                                                 <input type="hidden" name="qty" value="<?= $quickQty ?>">
                                                 <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                                <input type="hidden" name="category" value="<?= e($selectedCategory) ?>">
                                                 <button type="submit" class="btn btn-secondary btn-sm" style="min-height: 42px;">
                                                     +<?= $quickQty ?>
                                                 </button>
                                             </form>
                                         <?php endif; ?>
                                     <?php endforeach; ?>
-                                    <form method="post" action="index.php?page=quick-sale<?= $searchQuery !== '' ? '&q=' . urlencode($searchQuery) : '' ?>" class="d-flex align-center gap-1">
+                                    <form method="post" action="index.php?page=quick-sale<?= $qsActionSuffix ?>" class="d-flex align-center gap-1">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="cart_action" value="add_item">
                                         <input type="hidden" name="prod_id" value="<?= (int)$prod['prod_id'] ?>">
                                         <input type="hidden" name="q" value="<?= e($searchQuery) ?>">
+                                        <input type="hidden" name="category" value="<?= e($selectedCategory) ?>">
                                         <input
                                             type="number"
                                             name="qty"

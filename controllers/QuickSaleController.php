@@ -75,11 +75,14 @@ class QuickSaleController
         return $_SESSION['pos_cart'][$userId];
     }
 
-    private function redirectToCounter(string $query = ''): void
+    private function redirectToCounter(string $query = '', string $category = ''): void
     {
         $url = 'index.php?page=quick-sale';
         if ($query !== '') {
             $url .= '&q=' . urlencode($query);
+        }
+        if ($category !== '') {
+            $url .= '&category=' . urlencode($category);
         }
         header('Location: ' . $url);
         exit;
@@ -90,18 +93,20 @@ class QuickSaleController
      */
     public function index(): void
     {
-        $userId      = current_user_id();
-        $searchQuery = input_string($_GET, 'q', 100) ?? '';
-        $cart        = &$this->getCart($userId);
+        $userId           = current_user_id();
+        $searchQuery      = input_string($_GET, 'q', 100) ?? '';
+        $selectedCategory = input_string($_GET, 'category', 100) ?? '';
+        $cart             = &$this->getCart($userId);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!csrf_verify($_POST['csrf_token'] ?? null)) {
                 flash_set('danger', t('error_csrf'));
-                $this->redirectToCounter($searchQuery);
+                $this->redirectToCounter($searchQuery, $selectedCategory);
             }
 
-            $cartAction = input_string($_POST, 'cart_action', 40) ?? '';
-            $postQuery  = input_string($_POST, 'q', 100) ?? $searchQuery;
+            $cartAction   = input_string($_POST, 'cart_action', 40) ?? '';
+            $postQuery    = input_string($_POST, 'q', 100) ?? $searchQuery;
+            $postCategory = input_string($_POST, 'category', 100) ?? $selectedCategory;
 
             switch ($cartAction) {
                 case 'add_item':
@@ -124,7 +129,7 @@ class QuickSaleController
                             $cart['items'][$prodId] = $newQty;
                         }
                     }
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
 
                 case 'update_qty':
@@ -143,13 +148,13 @@ class QuickSaleController
                             $cart['items'][$prodId] = round($qty, 2);
                         }
                     }
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
 
                 case 'remove_item':
                     $prodId = input_int($_POST, 'prod_id', 1) ?? 0;
                     unset($cart['items'][$prodId]);
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
 
                 case 'clear_cart':
@@ -157,7 +162,7 @@ class QuickSaleController
                     $cart['discount']       = '0.00';
                     $cart['payment_method'] = 'cash';
                     $cart['cust_id']        = 0;
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
 
                 case 'apply_discount':
@@ -168,7 +173,7 @@ class QuickSaleController
                         $cart['payment_method'] = $pm;
                     }
                     $cart['cust_id'] = input_int($_POST, 'cust_id', 0) ?? 0;
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
 
                 case 'toggle_favorite':
@@ -176,7 +181,7 @@ class QuickSaleController
                     if ($prodId > 0) {
                         Product::toggleFavorite($prodId, $userId);
                     }
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
 
                 case 'repeat_sale':
@@ -198,12 +203,15 @@ class QuickSaleController
                         }
                         flash_set('success', t('pos_repeat_loaded'));
                     }
-                    $this->redirectToCounter($postQuery);
+                    $this->redirectToCounter($postQuery, $postCategory);
                     break;
             }
         }
 
-        $products    = QuickSale::searchProducts($userId, $searchQuery, 30);
+        $categories  = Product::allCategories($userId);
+        $products    = ($searchQuery === '' && $selectedCategory === '')
+            ? []
+            : QuickSale::searchProducts($userId, $searchQuery, 30, $selectedCategory);
         $convenience = QuickSale::getConvenienceProducts($userId);
 
         // Hydrate cart items with live DB prices & stock
@@ -257,7 +265,8 @@ class QuickSaleController
         }
 
         $q        = input_string($_GET, 'q', 100) ?? '';
-        $products = QuickSale::searchProducts($userId, $q, 30);
+        $category = input_string($_GET, 'category', 100) ?? '';
+        $products = QuickSale::searchProducts($userId, $q, 30, $category);
 
         $items = array_map(static function (array $prod): array {
             $stockVal = (float)$prod['stock'];

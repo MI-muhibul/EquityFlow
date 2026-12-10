@@ -46,30 +46,48 @@ class QuickSale
     /**
      * Fast product search for POS counter (by name, SKU, barcode, or category).
      */
-    public static function searchProducts(int $userId, string $query = '', int $limit = 30): array
+    public static function searchProducts(int $userId, string $query = '', int $limit = 30, string $category = ''): array
     {
         $pdo = Database::getConnection();
         $clean = trim($query);
+        $cat = trim($category);
         $limit = max(1, min(100, $limit));
 
+        $where = ['user_id = :uid'];
+        $params = [':uid' => $userId];
+
+        if ($cat !== '' && $cat !== 'all') {
+            $where[] = 'category = :category';
+            $params[':category'] = $cat;
+        }
+
         if ($clean === '') {
+            $whereSQL = implode(' AND ', $where);
             $stmt = $pdo->prepare(
                 "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level, is_favorite
                  FROM products
-                 WHERE user_id = :uid
+                 WHERE {$whereSQL}
                  ORDER BY is_favorite DESC, (stock > 0) DESC, name ASC
                  LIMIT {$limit}"
             );
-            $stmt->execute([':uid' => $userId]);
+            $stmt->execute($params);
             return $stmt->fetchAll();
         }
 
         $like = '%' . escape_like($clean) . '%';
+        $where[] = '(name LIKE :q1 OR sku LIKE :q2 OR barcode LIKE :q3 OR category LIKE :q4)';
+        $whereSQL = implode(' AND ', $where);
+        $params[':q1'] = $like;
+        $params[':q2'] = $like;
+        $params[':q3'] = $like;
+        $params[':q4'] = $like;
+        $params[':exact1'] = $clean;
+        $params[':exact2'] = $clean;
+
         $stmt = $pdo->prepare(
             "SELECT prod_id, name, sku, barcode, category, base_unit, retail_price, cost_price, stock, min_stock, reorder_level, is_favorite
              FROM products
-             WHERE user_id = :uid
-               AND (name LIKE :q1 OR sku LIKE :q2 OR barcode LIKE :q3 OR category LIKE :q4)
+             WHERE {$whereSQL}
              ORDER BY
                (LOWER(COALESCE(barcode, '')) = LOWER(:exact1) OR LOWER(COALESCE(sku, '')) = LOWER(:exact2)) DESC,
                is_favorite DESC,
@@ -77,15 +95,7 @@ class QuickSale
                name ASC
              LIMIT {$limit}"
         );
-        $stmt->execute([
-            ':uid'    => $userId,
-            ':q1'     => $like,
-            ':q2'     => $like,
-            ':q3'     => $like,
-            ':q4'     => $like,
-            ':exact1' => $clean,
-            ':exact2' => $clean,
-        ]);
+        $stmt->execute($params);
         return $stmt->fetchAll();
     }
 

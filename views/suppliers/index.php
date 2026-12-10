@@ -1,6 +1,6 @@
 <?php require __DIR__ . '/../layout/header.php'; ?>
 
-<div class="d-flex justify-between align-center flex-wrap gap-1 mb-2">
+<div class="d-flex justify-between align-center flex-wrap gap-1 mb-2" style="margin-bottom: 1.25rem;">
     <h1 class="mb-0"><?= e(t('sup_title')) ?></h1>
     <div class="d-flex flex-wrap align-center gap-1">
         <button type="button" class="btn btn-secondary btn-sm" data-open-dialog="new-purchase-dialog">+ <?= e(t('pur_create')) ?></button>
@@ -8,7 +8,7 @@
     </div>
 </div>
 
-<div class="card mb-2">
+<div class="card mb-2" style="margin-bottom: 1.25rem;">
     <search>
     <form method="get" action="index.php" class="d-flex flex-wrap gap-1 align-center">
         <input type="hidden" name="page" value="suppliers">
