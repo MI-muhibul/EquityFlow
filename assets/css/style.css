@@ -1680,6 +1680,10 @@ html[data-theme="dark"] .alert-success {
     display: block;
 }
 
+.ef-password-wrap:has(input:user-invalid) ~ .error-msg {
+    display: block;
+}
+
 :is(input, select, textarea):user-valid {
     border-color: var(--status-success);
 }
@@ -2475,6 +2479,72 @@ html[data-theme="dark"] select.form-control {
 html[data-theme="dark"] select option {
     background-color: #232B38;
     color: #F1F5F9;
+}
+
+/* Password Visibility Toggle (Eye Icon) */
+.ef-password-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+
+.ef-password-wrap input {
+    width: 100%;
+    padding-inline-end: 44px !important;
+}
+
+.ef-password-wrap input::-ms-reveal,
+.ef-password-wrap input::-ms-clear {
+    display: none;
+}
+
+.ef-password-toggle {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 4px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.16s ease-out, background-color 0.16s ease-out;
+}
+
+.ef-password-toggle:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+
+.ef-password-toggle:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+    color: var(--text-primary);
+}
+
+.ef-password-toggle svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    pointer-events: none;
+}
+
+.ef-password-toggle .ef-eye-open {
+    display: none;
+}
+
+.ef-password-toggle.is-visible .ef-eye-open {
+    display: block;
+}
+
+.ef-password-toggle.is-visible .ef-eye-closed {
+    display: none;
 }
 
 
