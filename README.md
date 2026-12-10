@@ -89,8 +89,6 @@ All amounts are formatted in Bangladeshi Taka (৳) with two decimal places.
 |---|---|
 | ![Monthly Report](assets/images/screenshots/reports.png) | ![Settings](assets/images/screenshots/settings.png) |
 
-> *Note: Place your PNG screenshots in `assets/images/screenshots/` with the filenames shown above.*
-
 ## Tech Stack
 
 | Layer | Technology |
