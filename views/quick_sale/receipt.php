@@ -54,26 +54,26 @@ $pmLabel = $pmLabels[$sale['payment_method']] ?? (string)$sale['payment_method']
     </div>
 
     <div style="font-size: 0.9rem; margin-bottom: 1rem;">
-        <div class="d-flex justify-between mb-1">
+        <div class="d-flex justify-between gap-1 mb-1">
             <span class="text-muted"><?= e(t('pos_receipt_no')) ?>:</span>
             <strong><?= e((string)$sale['receipt_no']) ?></strong>
         </div>
-        <div class="d-flex justify-between mb-1">
+        <div class="d-flex justify-between gap-1 mb-1">
             <span class="text-muted"><?= e(t('date')) ?>:</span>
             <span><?= e((string)$sale['created_at']) ?></span>
         </div>
-        <div class="d-flex justify-between mb-1">
+        <div class="d-flex justify-between gap-1 mb-1">
             <span class="text-muted"><?= e(t('customer')) ?>:</span>
-            <span><?= !empty($sale['customer_name']) ? e((string)$sale['customer_name']) : e(t('pos_walk_in')) ?></span>
+            <span class="text-right"><?= !empty($sale['customer_name']) ? e((string)$sale['customer_name']) : e(t('pos_walk_in')) ?></span>
         </div>
-        <div class="d-flex justify-between">
+        <div class="d-flex justify-between gap-1">
             <span class="text-muted"><?= e(t('pos_payment_method')) ?>:</span>
             <strong><?= e($pmLabel) ?></strong>
         </div>
     </div>
 
     <div class="table-responsive mb-2">
-        <table class="table">
+        <table class="table" style="min-width: 0;">
             <thead>
                 <tr>
                     <th><?= e(t('product_name')) ?></th>
@@ -115,7 +115,7 @@ $pmLabel = $pmLabels[$sale['payment_method']] ?? (string)$sale['payment_method']
         </div>
         <?php if ($sale['payment_method'] !== 'baki'): ?>
             <div class="d-flex justify-between mb-1">
-                <span class="text-muted"><?= e(t('pos_paid_amount')) ?></span>
+                <span class="text-muted"><?= e(t('pos_amount_received')) ?></span>
                 <span><?= e(format_money((float)$sale['paid_amount'])) ?></span>
             </div>
             <div class="d-flex justify-between">

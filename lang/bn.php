@@ -374,6 +374,7 @@ return [
     'pos_select_customer'             => 'ক্রেতা (বাকির জন্য আবশ্যক)',
     'pos_choose_customer'             => '-- ক্রেতা নির্বাচন করুন --',
     'pos_paid_amount'                 => 'প্রাপ্ত টাকা (ঐচ্ছিক)',
+    'pos_amount_received'             => 'প্রাপ্ত টাকা',
     'pos_paid_hint'                   => 'সঠিক টাকা হলে খালি রাখুন',
     'pos_note'                        => 'নোট (ঐচ্ছিক)',
     'pos_complete_sale'               => 'বিক্রি সম্পন্ন করুন',

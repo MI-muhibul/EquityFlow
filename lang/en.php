@@ -373,6 +373,7 @@ return [
     'pos_select_customer'             => 'Customer (Required for Baki)',
     'pos_choose_customer'             => '-- Select Customer --',
     'pos_paid_amount'                 => 'Amount Received (Optional)',
+    'pos_amount_received'             => 'Amount Received',
     'pos_paid_hint'                   => 'Leave blank for exact total',
     'pos_note'                        => 'Note (Optional)',
     'pos_complete_sale'               => 'Complete Sale',
