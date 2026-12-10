@@ -23,7 +23,7 @@ $toggleLang  = ($currentLang === 'bn') ? 'en' : 'bn';
 
         <!-- Brand Identity Badge -->
         <div class="hero-badge">
-            <span style="color: var(--accent-primary); font-weight: 700;"><?= e(t('currency_symbol')) ?></span>
+            <img src="assets/images/equityflow-icon.svg" alt="" width="20" height="20" style="border-radius: 5px; flex-shrink: 0;" aria-hidden="true">
             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);"><?= e(t('app_tagline')) ?></span>
         </div>
 

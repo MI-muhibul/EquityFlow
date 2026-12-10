@@ -253,8 +253,34 @@ img {
     transition: opacity 0.16s ease-out;
 }
 
-.brand:hover .brand-mark {
+.brand:hover .brand-mark,
+.brand:hover .brand-logo-icon,
+.brand:hover .brand-logo-horizontal {
     opacity: 0.92;
+}
+
+.brand-logo-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    display: block;
+    transition: opacity 0.16s ease-out;
+}
+
+.brand-logo-horizontal {
+    height: 38px;
+    width: auto;
+    display: block;
+    transition: opacity 0.16s ease-out;
+}
+
+html[data-theme="light"] .brand-logo-dark {
+    display: none;
+}
+
+html:not([data-theme="light"]) .brand-logo-light {
+    display: none;
 }
 
 .brand-text strong {

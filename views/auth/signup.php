@@ -97,19 +97,12 @@ require_once __DIR__ . '/../layout/header.php';
         margin-bottom: 0.9rem;
     }
 
-    .ledger-brand-icon {
+    .ledger-brand-icon-img {
         width: 44px;
         height: 44px;
         border-radius: 12px;
-        background: #047857;
-        color: #FFFFFF;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.35rem;
-        font-weight: 700;
         flex-shrink: 0;
-        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.25);
+        display: block;
     }
 
     .ledger-brand-meta strong {
@@ -402,7 +395,7 @@ require_once __DIR__ . '/../layout/header.php';
     <div class="ledger-auth-card">
         <div class="ledger-auth-header">
             <div class="ledger-brand-row">
-                <div class="ledger-brand-icon" aria-hidden="true"><?= e(t('currency_symbol')) ?></div>
+                <img src="assets/images/equityflow-icon.svg" alt="" class="ledger-brand-icon-img" width="44" height="44" aria-hidden="true">
                 <div class="ledger-brand-meta">
                     <strong><?= e(t('app_name')) ?></strong>
                     <span><?= e(t('app_tagline')) ?></span>

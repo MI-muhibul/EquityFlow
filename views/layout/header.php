@@ -74,7 +74,7 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
     <meta name="color-scheme" content="light dark">
     <script src="assets/js/theme-init.js?v=<?= (int)@filemtime(__DIR__ . '/../../assets/js/theme-init.js') ?>"></script>
     <meta name="description" content="<?= e(t('meta_description')) ?>">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38' font-family='sans-serif' fill='%23ffffff'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="assets/images/equityflow-icon.svg">
     <title><?= $htmlTitle ?></title>
 
     <!-- Unified EN + BN Font Stack (Inter + Hind Siliguri) -->
@@ -124,10 +124,15 @@ $currentTheme = $_SESSION['theme'] ?? 'light';
             : t('app_name');
         ?>
         <a href="index.php?page=<?= $isLoggedIn ? 'dashboard' : 'home' ?>" class="brand">
-            <div class="brand-mark" aria-hidden="true"><?= e(t('currency_symbol')) ?></div>
-            <div class="brand-text">
-                <strong title="<?= e($brandTitle) ?>"><?= e($brandTitle) ?></strong>
-            </div>
+            <?php if ($isLoggedIn): ?>
+                <img src="assets/images/equityflow-icon.svg" alt="" class="brand-logo-icon" width="34" height="34" aria-hidden="true">
+                <div class="brand-text">
+                    <strong title="<?= e($brandTitle) ?>"><?= e($brandTitle) ?></strong>
+                </div>
+            <?php else: ?>
+                <img src="assets/images/equityflow-horizontal-dark.svg" alt="<?= e(t('app_name')) ?>" class="brand-logo-horizontal brand-logo-dark" height="38">
+                <img src="assets/images/equityflow-horizontal.svg" alt="<?= e(t('app_name')) ?>" class="brand-logo-horizontal brand-logo-light" height="38">
+            <?php endif; ?>
         </a>
 
         <!-- Main Navigation -->
