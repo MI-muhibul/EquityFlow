@@ -65,8 +65,8 @@ $pmLabels = [
     </div>
 
     <div class="card">
-        <search>
-        <form method="get" action="index.php" class="d-flex flex-wrap gap-1 mb-2">
+        <search style="display: block; margin-bottom: 1.25rem;">
+        <form method="get" action="index.php" class="d-flex flex-wrap align-center gap-1">
             <input type="hidden" name="page" value="expenses">
             <select name="category" class="form-control" style="width: auto;" aria-label="<?= e(t('exp_category')) ?>">
                 <option value=""><?= e(t('exp_all_categories')) ?></option>

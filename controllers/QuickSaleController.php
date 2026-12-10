@@ -28,6 +28,9 @@ class QuickSaleController
         $action = input_string($_GET, 'action', 40) ?? 'index';
 
         switch ($action) {
+            case 'search_products':
+                $this->searchProducts();
+                break;
             case 'checkout':
                 $this->checkout();
                 break;
@@ -241,6 +244,41 @@ class QuickSaleController
         $activePage = 'quick-sale';
         $pageTitle  = t('pos_title');
         require __DIR__ . '/../views/quick_sale/index.php';
+    }
+
+    /**
+     * JSON endpoint for live Quick Sale product suggestions.
+     */
+    public function searchProducts(): void
+    {
+        $userId = current_user_id();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        $q        = input_string($_GET, 'q', 100) ?? '';
+        $products = QuickSale::searchProducts($userId, $q, 30);
+
+        $items = array_map(static function (array $prod): array {
+            $stockVal = (float)$prod['stock'];
+            return [
+                'prod_id'         => (int)$prod['prod_id'],
+                'name'            => (string)$prod['name'],
+                'sku'             => (string)($prod['sku'] ?? ''),
+                'base_unit'       => (string)$prod['base_unit'],
+                'unit_label'      => t('unit_' . (string)$prod['base_unit']),
+                'retail_price'    => (float)$prod['retail_price'],
+                'price_formatted' => format_money((float)$prod['retail_price']),
+                'stock'           => $stockVal,
+                'stock_formatted' => format_qty($stockVal),
+                'is_favorite'     => !empty($prod['is_favorite']),
+            ];
+        }, $products);
+
+        http_response_code(200);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['items' => $items], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     /**

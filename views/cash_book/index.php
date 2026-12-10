@@ -87,7 +87,7 @@
                     <label for="cb_note" class="form-label"><?= e(t('pos_note')) ?></label>
                     <input type="text" id="cb_note" name="note" class="form-control" maxlength="255">
                 </div>
-                <button type="submit" class="btn btn-secondary" style="width: 100%;"><?= e(t('cb_save_entry')) ?></button>
+                <button type="submit" class="btn btn-danger btn-sm"><?= e(t('cb_save_entry')) ?></button>
             </form>
         </div>
     </div>

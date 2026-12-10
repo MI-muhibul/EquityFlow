@@ -582,5 +582,236 @@
     }
 
     initPasswordToggles(document);
+
+    // Quick Sale: show & live-filter suggested products on search focus/click/input without clicking Search
+    (function initQuickSaleSearch() {
+      var root = document.querySelector('[data-qs-search-root]');
+      if (!root || typeof window.fetch !== 'function') return;
+
+      var input = root.querySelector('[data-qs-search-input]');
+      var listWrap = root.querySelector('[data-qs-product-list]');
+      if (!input || !listWrap) return;
+
+      var csrf = root.getAttribute('data-qs-csrf') || '';
+      var noProductsText = root.getAttribute('data-qs-no-products') || 'No products found';
+      var stockLabel = root.getAttribute('data-qs-stock-label') || 'Stock';
+      var outOfStockLabel = root.getAttribute('data-qs-out-of-stock') || 'Out of stock';
+      var favoritesLabel = root.getAttribute('data-qs-favorites-label') || 'Favorites';
+      var qtyLabel = root.getAttribute('data-qs-qty-label') || 'Qty';
+      var addLabel = root.getAttribute('data-qs-add-label') || '+ Add';
+
+      var timer = null;
+      var reqSeq = 0;
+      var activeController = null;
+      var lastLoadedQuery = null;
+
+      function createHidden(name, value) {
+        var hid = document.createElement('input');
+        hid.type = 'hidden';
+        hid.name = name;
+        hid.value = value;
+        return hid;
+      }
+
+      function createActionForm(actionUrl, fields) {
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = actionUrl;
+        form.appendChild(createHidden('csrf_token', csrf));
+        Object.keys(fields).forEach(function (k) {
+          form.appendChild(createHidden(k, fields[k]));
+        });
+        return form;
+      }
+
+      function renderProducts(items, query) {
+        listWrap.innerHTML = '';
+        if (!items || items.length === 0) {
+          var empty = document.createElement('p');
+          empty.className = 'text-muted text-center';
+          empty.style.padding = '1.5rem 0';
+          empty.textContent = noProductsText;
+          listWrap.appendChild(empty);
+          return;
+        }
+
+        var container = document.createElement('div');
+        container.style.display = 'flex';
+        container.style.flexDirection = 'column';
+        container.style.gap = '0.65rem';
+        container.style.maxHeight = '540px';
+        container.style.overflowY = 'auto';
+
+        var actionUrl = 'index.php?page=quick-sale' + (query !== '' ? '&q=' + encodeURIComponent(query) : '');
+
+        items.forEach(function (prod) {
+          var stockVal = Number(prod.stock || 0);
+          var inStock = stockVal > 0;
+
+          var card = document.createElement('div');
+          card.style.border = '1px solid rgba(255,255,255,0.18)';
+          card.style.borderRadius = '10px';
+          card.style.padding = '0.7rem 0.85rem';
+          card.style.background = 'rgba(255,255,255,0.04)';
+
+          var row = document.createElement('div');
+          row.className = 'd-flex justify-between align-center flex-wrap gap-1';
+
+          var info = document.createElement('div');
+          info.style.minWidth = '140px';
+          info.style.flex = '1';
+
+          var nameEl = document.createElement('div');
+          nameEl.style.fontWeight = '600';
+          nameEl.style.fontSize = '0.98rem';
+          nameEl.textContent = String(prod.name || '');
+
+          var meta = document.createElement('div');
+          meta.className = 'text-muted';
+          meta.style.fontSize = '0.8rem';
+          meta.appendChild(document.createTextNode(
+            String(prod.price_formatted || '') + ' / ' + String(prod.unit_label || '') + ' \u00b7 '
+          ));
+
+          var stockSpan = document.createElement('span');
+          if (inStock) {
+            stockSpan.className = 'text-success';
+            stockSpan.textContent = stockLabel + ': ' + String(prod.stock_formatted || '');
+          } else {
+            stockSpan.className = 'text-danger';
+            stockSpan.textContent = outOfStockLabel;
+          }
+          meta.appendChild(stockSpan);
+
+          if (prod.sku) {
+            meta.appendChild(document.createTextNode(' \u00b7 SKU: ' + String(prod.sku)));
+          }
+
+          info.appendChild(nameEl);
+          info.appendChild(meta);
+          row.appendChild(info);
+
+          if (inStock) {
+            var actions = document.createElement('div');
+            actions.className = 'd-flex align-center gap-1 flex-wrap';
+
+            var favForm = createActionForm(actionUrl, {
+              cart_action: 'toggle_favorite',
+              prod_id: String(prod.prod_id),
+              q: query
+            });
+            var favBtn = document.createElement('button');
+            favBtn.type = 'submit';
+            favBtn.className = 'btn btn-ghost btn-sm';
+            favBtn.title = favoritesLabel;
+            favBtn.style.minHeight = '42px';
+            favBtn.textContent = prod.is_favorite ? '\u2605' : '\u2606';
+            favForm.appendChild(favBtn);
+            actions.appendChild(favForm);
+
+            [0.5, 1, 2, 5].forEach(function (quickQty) {
+              if (stockVal >= quickQty) {
+                var qForm = createActionForm(actionUrl, {
+                  cart_action: 'add_item',
+                  prod_id: String(prod.prod_id),
+                  qty: String(quickQty),
+                  q: query
+                });
+                var qBtn = document.createElement('button');
+                qBtn.type = 'submit';
+                qBtn.className = 'btn btn-secondary btn-sm';
+                qBtn.style.minHeight = '42px';
+                qBtn.textContent = '+' + String(quickQty);
+                qForm.appendChild(qBtn);
+                actions.appendChild(qForm);
+              }
+            });
+
+            var customForm = createActionForm(actionUrl, {
+              cart_action: 'add_item',
+              prod_id: String(prod.prod_id),
+              q: query
+            });
+            customForm.className = 'd-flex align-center gap-1';
+
+            var qtyInput = document.createElement('input');
+            qtyInput.type = 'number';
+            qtyInput.name = 'qty';
+            qtyInput.value = '1';
+            qtyInput.min = '0.01';
+            qtyInput.max = stockVal.toFixed(2);
+            qtyInput.step = 'any';
+            qtyInput.required = true;
+            qtyInput.className = 'form-control';
+            qtyInput.style.width = '70px';
+            qtyInput.style.minHeight = '42px';
+            qtyInput.style.textAlign = 'center';
+            qtyInput.setAttribute('aria-label', qtyLabel);
+
+            var addBtn = document.createElement('button');
+            addBtn.type = 'submit';
+            addBtn.className = 'btn btn-primary';
+            addBtn.style.minHeight = '42px';
+            addBtn.style.minWidth = '70px';
+            addBtn.textContent = addLabel;
+
+            customForm.appendChild(qtyInput);
+            customForm.appendChild(addBtn);
+            actions.appendChild(customForm);
+
+            row.appendChild(actions);
+          } else {
+            var oos = document.createElement('span');
+            oos.className = 'badge badge-danger';
+            oos.textContent = outOfStockLabel;
+            row.appendChild(oos);
+          }
+
+          card.appendChild(row);
+          container.appendChild(card);
+        });
+
+        listWrap.appendChild(container);
+      }
+
+      function fetchSuggestions(force) {
+        var query = input.value.trim();
+        if (!force && query === lastLoadedQuery) return;
+        lastLoadedQuery = query;
+        var mySeq = ++reqSeq;
+        if (activeController && typeof activeController.abort === 'function') {
+          activeController.abort();
+        }
+        activeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+        fetch('index.php?page=quick-sale&action=search_products&q=' + encodeURIComponent(query), {
+          credentials: 'same-origin',
+          signal: activeController ? activeController.signal : undefined
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (mySeq !== reqSeq || !data || !Array.isArray(data.items)) return;
+            renderProducts(data.items, query);
+          })
+          .catch(function () {});
+      }
+
+      input.addEventListener('click', function () {
+        fetchSuggestions(true);
+      });
+      input.addEventListener('focus', function () {
+        fetchSuggestions(false);
+      });
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          fetchSuggestions(true);
+        }, 180);
+      });
+      input.addEventListener('search', function () {
+        clearTimeout(timer);
+        fetchSuggestions(true);
+      });
+    })();
   });
 })();

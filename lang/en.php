@@ -384,6 +384,7 @@ return [
     'pos_receipt_no'                  => 'Receipt No',
     'pos_print_receipt'               => 'Print Receipt',
     'pos_new_sale'                    => 'Start Another Sale',
+    'pos_confirm_btn'                 => 'Confirm',
     'pos_change_amount'               => 'Change',
     'pos_status_completed'            => 'Completed',
     'pos_status_voided'               => 'Voided',

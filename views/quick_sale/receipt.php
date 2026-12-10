@@ -20,9 +20,6 @@ $pmLabel = $pmLabels[$sale['payment_method']] ?? (string)$sale['payment_method']
 <div class="d-flex justify-between align-center flex-wrap gap-1 mb-2 no-print">
     <h1 class="mb-0"><?= e(t('pos_receipt_title')) ?></h1>
     <div class="d-flex gap-1 flex-wrap">
-        <a href="index.php?page=quick-sale" class="btn btn-primary btn-sm">
-            + <?= e(t('pos_new_sale')) ?>
-        </a>
         <form method="post" action="index.php?page=quick-sale" style="display: inline;">
             <?= csrf_field() ?>
             <input type="hidden" name="cart_action" value="repeat_sale">
@@ -130,6 +127,11 @@ $pmLabel = $pmLabels[$sale['payment_method']] ?? (string)$sale['payment_method']
             <strong><?= e(t('pos_status_voided')) ?>:</strong> <?= e((string)$sale['void_reason']) ?>
             <div style="font-size: 0.8rem;"><?= e(t('pos_voided_at')) ?>: <?= e((string)$sale['voided_at']) ?></div>
         </div>
+        <div class="no-print mt-2">
+            <a href="index.php?page=quick-sale" class="btn btn-primary btn-sm">
+                <?= e(t('pos_confirm_btn')) ?>
+            </a>
+        </div>
     <?php else: ?>
         <div class="no-print mt-2" style="border-top: 1px solid rgba(255,255,255,0.12); padding-top: 1rem;">
             <p class="text-muted mb-1" style="font-size: 0.85rem;">
@@ -150,9 +152,14 @@ $pmLabel = $pmLabels[$sale['payment_method']] ?? (string)$sale['payment_method']
                         maxlength="255"
                     >
                 </div>
-                <button type="submit" class="btn btn-danger btn-sm">
-                    <?= e(t('pos_void_confirm')) ?>
-                </button>
+                <div class="d-flex justify-between align-center flex-wrap gap-1">
+                    <button type="submit" class="btn btn-danger btn-sm">
+                        <?= e(t('pos_void_confirm')) ?>
+                    </button>
+                    <a href="index.php?page=quick-sale" class="btn btn-primary btn-sm">
+                        <?= e(t('pos_confirm_btn')) ?>
+                    </a>
+                </div>
             </form>
         </div>
     <?php endif; ?>

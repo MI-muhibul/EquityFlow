@@ -52,7 +52,17 @@ require __DIR__ . '/../layout/header.php';
 
 <div class="grid-2" style="align-items: start; gap: 1.25rem;">
     <!-- Left Column: Fast Product Search & Quick Add -->
-    <div class="card">
+    <div
+        class="card"
+        data-qs-search-root
+        data-qs-csrf="<?= e(csrf_token()) ?>"
+        data-qs-no-products="<?= e(t('pos_no_products')) ?>"
+        data-qs-stock-label="<?= e(t('stock')) ?>"
+        data-qs-out-of-stock="<?= e(t('pos_out_of_stock')) ?>"
+        data-qs-favorites-label="<?= e(t('pos_favorites')) ?>"
+        data-qs-qty-label="<?= e(t('pos_qty')) ?>"
+        data-qs-add-label="<?= e(t('pos_add_btn')) ?>"
+    >
         <search>
         <form method="get" action="index.php" class="d-flex gap-1 mb-2 flex-wrap">
             <input type="hidden" name="page" value="quick-sale">
@@ -64,6 +74,8 @@ require __DIR__ . '/../layout/header.php';
                 aria-label="<?= e(t('pos_search_placeholder')) ?>"
                 class="form-control"
                 style="flex: 1; min-width: 180px; min-height: 44px;"
+                autocomplete="off"
+                data-qs-search-input
                 autofocus
             >
             <button type="submit" class="btn btn-primary" style="min-height: 44px;">
@@ -77,6 +89,7 @@ require __DIR__ . '/../layout/header.php';
         </form>
         </search>
 
+        <div data-qs-product-list>
         <?php if (empty($products)): ?>
             <p class="text-muted text-center" style="padding: 1.5rem 0;"><?= e(t('pos_no_products')) ?></p>
         <?php else: ?>
@@ -161,6 +174,7 @@ require __DIR__ . '/../layout/header.php';
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
+        </div>
     </div>
 
     <!-- Right Column: Current Bill, Discount, Payment & Checkout -->

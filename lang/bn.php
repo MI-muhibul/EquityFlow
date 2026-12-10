@@ -385,6 +385,7 @@ return [
     'pos_receipt_no'                  => 'রসিদ নং',
     'pos_print_receipt'               => 'রসিদ প্রিন্ট করুন',
     'pos_new_sale'                    => 'নতুন বিক্রি শুরু করুন',
+    'pos_confirm_btn'                 => 'নিশ্চিত করুন',
     'pos_change_amount'               => 'ফেরত টাকা',
     'pos_status_completed'            => 'সম্পন্ন',
     'pos_status_voided'               => 'বাতিল (Void)',
